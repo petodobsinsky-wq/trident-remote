@@ -371,6 +371,10 @@ function blockState(id){
   const h = blob[hOff];
   return { hOff, header:h, model:h&0x3F, enabled:(h&0x40)===0 };
 }
+// Trident.exe device constants (0x4468a6): last factory cab 28, USER 29, and cab numbers from 30 on are the
+// 32 IR library slots (0x47f933: number - 30 = library slot), so the library follows USER in the cab list.
+(()=>{ const C=DATA.blocks.CAB, U=C.models.find(m=>m.name==="USER"); if (U && !C.models.some(m=>m.lib!==undefined))
+  for (let i=0;i<32;i++) C.models.push({...U, id:30+i, name:"IR "+String(i+1).padStart(2,"0"), lib:i}); })();
 function modelOf(id, modelId){ return DATA.blocks[id].models.find(m=>m.id===modelId); }
 function selectorFor(id, modelId){ const m=modelOf(id,modelId); return m?m.sel:0; }
 
@@ -1102,12 +1106,12 @@ const CAB_SPEC=[
 let lastMicPos=null;
 function artCab(model){
   const name=model?model.name:"CAB", W=320, H=196;
-  if (name==="USER"){
+  if (name==="USER" || model?.lib!==undefined){
     let s=DEFS+`<rect x="64" y="16" width="192" height="150" rx="12" fill="#14161a" stroke="#3a3e47"/><rect x="74" y="26" width="172" height="104" rx="6" fill="#0b0c0f"/>`;
     for (let i=0;i<9;i++) s+=`<line x1="74" y1="${26+i*13}" x2="246" y2="${26+i*13}" stroke="#1d2027"/>`;
     let d="M80 78"; for (let i=0;i<=44;i++){ const x=80+i*3.7, a=Math.exp(-i/8)*44*Math.cos(i*1.3); d+=` L${x.toFixed(1)} ${(78-a).toFixed(1)}`; }
     s+=`<path d="${d}" fill="none" stroke="#f0a030" stroke-width="2.2" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px #f0a030)"/>`;
-    s+=`<text x="160" y="152" text-anchor="middle" font-family="${FONT_SANS}" font-weight="800" font-size="13" letter-spacing="2" fill="#cfd3da">USER IR</text>`;
+    s+=`<text x="160" y="152" text-anchor="middle" font-family="${FONT_SANS}" font-weight="800" font-size="13" letter-spacing="2" fill="#cfd3da">${model?.lib!==undefined ? "KNIŽNICA · "+escX(name) : "USER IR"}</text>`;
     return svg(W,H,s,"art art-cab");
   }
   const n=speakersOf(name), sp=(CAB_SPEC.find(c=>c[0].test(name))||[0,"#202024","#4b4b52","mesh","#555555"]);
@@ -1291,7 +1295,7 @@ function renderBlock(id){
   });
   let head=[sw];
   const sel=el("select");
-  B.models.forEach(m=>{ const inf=id==="AMP"&&AMP_INFO[m.id]; sel.append(el("option",{value:m.id}, m.name+(inf&&inf[0]?" · "+inf[0]:""))); });
+  B.models.forEach(m=>{ const inf=id==="AMP"&&AMP_INFO[m.id], ln=m.lib!==undefined&&irLib?irLib[m.lib]:""; sel.append(el("option",{value:m.id}, (m.lib!==undefined?"Knižnica ":"")+m.name+(inf&&inf[0]?" · "+inf[0]:"")+(ln?" · "+ln:""))); });
   if (!model) sel.append(el("option",{value:st.model},"? ("+st.model+")"));
   sel.value=String(st.model);
   sel.addEventListener("change", ()=>{
@@ -1482,7 +1486,7 @@ async function irLoadLib(){
       if (!r){ names.push(null); continue; }
       const b=unpack3(r.slice(7,-1)), flag=b[0]|(b[1]<<8), nm=String.fromCharCode(...b.slice(4,36).filter(x=>x>=32&&x<127)).trim();
       names.push(flag||nm ? (nm||"(bez názvu)") : ""); }
-    irLib=names; diag("Zoznam IR: "+names.map((n,i)=>(i+1)+"="+(n===null?"?":n||"—")).join(", "));
+    irLib=names; if (blob) render(curSlot); diag("Zoznam IR: "+names.map((n,i)=>(i+1)+"="+(n===null?"?":n||"—")).join(", "));
   } catch(e){ toast("✗ "+e.message,"bad"); }
   irBusy=false; refreshIr("");
 }
@@ -1532,6 +1536,7 @@ async function irUpload(){
     diag("IR „"+nm+"“ nahraná do "+where);
     toast("✓ IR nahraná do "+where,"ok");
     if (lib && irLib) irLib[slot]=nm;
+    if (lib && blob) render(curSlot);
     irFile=null; irBusy=false; refreshIr("");
   } catch(e){ diag("IR import: "+e.message); toast("✗ IR: "+e.message,"bad"); irBusy=false; refreshIr(""); }
 }
@@ -1556,7 +1561,7 @@ function renderIr(model){
     box.append(go);
   }
   if (irProg) box.append(el("div",{class:"note"},irProg));
-  box.append(el("div",{class:"note"}, (model===29?"":"Nahratú IR počuť, keď je kabinet nastavený na USER. ")+"Súbor sa prepočíta na 48 kHz mono a použije sa prvých 2048 vzoriek (43 ms), ako v editore NUX. Knižnica IR má 32 miest."));
+  box.append(el("div",{class:"note"}, "IR presetu hrá pri kabinete USER, IR z knižnice pri kabinete „Knižnica IR 01–32“ (hneď za USER v zozname kabinetov). "+"Súbor sa prepočíta na 48 kHz mono a použije sa prvých 2048 vzoriek (43 ms), ako v editore NUX. Knižnica IR má 32 miest."));
   return box;
 }
 // ---------- Backup ----------

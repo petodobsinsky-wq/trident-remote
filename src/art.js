@@ -635,12 +635,12 @@ const CAB_SPEC=[
 let lastMicPos=null;
 function artCab(model){
   const name=model?model.name:"CAB", W=320, H=196;
-  if (name==="USER"){
+  if (name==="USER" || model?.lib!==undefined){
     let s=DEFS+`<rect x="64" y="16" width="192" height="150" rx="12" fill="#14161a" stroke="#3a3e47"/><rect x="74" y="26" width="172" height="104" rx="6" fill="#0b0c0f"/>`;
     for (let i=0;i<9;i++) s+=`<line x1="74" y1="${26+i*13}" x2="246" y2="${26+i*13}" stroke="#1d2027"/>`;
     let d="M80 78"; for (let i=0;i<=44;i++){ const x=80+i*3.7, a=Math.exp(-i/8)*44*Math.cos(i*1.3); d+=` L${x.toFixed(1)} ${(78-a).toFixed(1)}`; }
     s+=`<path d="${d}" fill="none" stroke="#f0a030" stroke-width="2.2" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px #f0a030)"/>`;
-    s+=`<text x="160" y="152" text-anchor="middle" font-family="${FONT_SANS}" font-weight="800" font-size="13" letter-spacing="2" fill="#cfd3da">USER IR</text>`;
+    s+=`<text x="160" y="152" text-anchor="middle" font-family="${FONT_SANS}" font-weight="800" font-size="13" letter-spacing="2" fill="#cfd3da">${model?.lib!==undefined ? "KNIŽNICA · "+escX(name) : "USER IR"}</text>`;
     return svg(W,H,s,"art art-cab");
   }
   const n=speakersOf(name), sp=(CAB_SPEC.find(c=>c[0].test(name))||[0,"#202024","#4b4b52","mesh","#555555"]);
