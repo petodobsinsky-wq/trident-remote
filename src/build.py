@@ -3,7 +3,9 @@ import json, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
 page = (root / "src" / "page.html").read_text(encoding="utf-8")
 data = json.loads((root / "src" / "trident-data.json").read_text(encoding="utf-8"))
-out = page.replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))
+art = (root / "src" / "art.js").read_text(encoding="utf-8")
+assert "/*ART*/" in page, "art placeholder not found"
+out = page.replace("/*ART*/", art).replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))
 assert out != page, "data placeholder not found"
 (root / "index.html").write_text(out, encoding="utf-8")
 print("index.html", len(out), "B")

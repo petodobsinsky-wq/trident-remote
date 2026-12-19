@@ -99,6 +99,11 @@ button.warn{background:#b3261e !important;border-color:#e0574f !important;color:
 #sheet .sh b{flex:1;font-size:16px}
 body.loaded .brand small{display:none}
 .ampinfo{font-size:14px;line-height:1.45;color:#e6d9c4;background:rgba(0,0,0,.25);border-left:3px solid var(--acc);border-radius:8px;padding:8px 10px;margin:8px 0 4px}
+.artbox{display:flex;align-items:center;justify-content:center;gap:4px;margin:6px 0 4px;position:relative}
+.artbox svg.art{width:100%;max-width:420px;height:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+.artbox.withmic svg.art-cab{flex:1;min-width:0}
+.artbox svg.art-mic{width:64px;flex:none}
+.artbox .micname{position:absolute;right:4px;bottom:0;font-size:11px;font-weight:700;color:#cfd3da;letter-spacing:.5px}
 </style>
 </head>
 <body>
@@ -358,6 +363,7 @@ async function loadNames(){
   namesLoading=false; renderPresetBar(); diag("Zoznam presetov načítaný ("+slotCount+")");
 }
 
+/*ART*/
 // ---------- UI ----------
 function el(tag, attrs={}, ...kids){ const e=document.createElement(tag); for (const [k,v] of Object.entries(attrs)){ if (k.startsWith("on")) e.addEventListener(k.slice(2),v); else if (k==="style") e.style.cssText=v; else e.setAttribute(k,v); } kids.flat().forEach(k=>e.append(k)); return e; }
 function presetName(src){
@@ -451,6 +457,7 @@ function renderBlock(id){
   if (B.models.length>1) head=[sel, sw]; else head=[el("div",{class:"mname"},model?model.name:BLOCK_NAME[id]), sw];
   const p=pedalShell(id, id==="SR"?"S/R":id, BLOCK_COLOR[id], st.enabled, head);
   const body=el("div",{class:"pb"});
+  const art=artFor(id, model, st); if (art) body.append(art);
   if (id==="AMP" && AMP_INFO[st.model]) body.append(el("div",{class:"ampinfo"}, AMP_INFO[st.model][1]));
   if (id==="EQ") body.append(el("div",{class:"note"},"Úpravu EQ zatiaľ treba robiť v editore na PC."));
   else if (model) for (const c of model.controls) body.append(renderControl(c, blob[c.off], (v)=>{
@@ -488,8 +495,8 @@ function renderControl(c, value, commit){
   const min=c.min??0, max=c.max??100;
   const r=el("input",{type:"range",min,max,step:1}); r.value=Math.min(max,Math.max(min,value));
   const paint=()=>r.style.setProperty("--p", ((r.value-min)/(max-min||1)*100)+"%"); paint();
-  const set=(v,send)=>{ v=Math.min(max,Math.max(min,v)); r.value=v; paint(); valEl.textContent=fmt(c,v); if (send) commit(v); };
-  r.addEventListener("input",()=>{ valEl.textContent=fmt(c,+r.value); paint(); });
+  const set=(v,send)=>{ v=Math.min(max,Math.max(min,v)); r.value=v; paint(); valEl.textContent=fmt(c,v); if (c.off!=null) artKnob(c.off,v); if (send) commit(v); };
+  r.addEventListener("input",()=>{ valEl.textContent=fmt(c,+r.value); paint(); if (c.off!=null) artKnob(c.off,+r.value); });
   r.addEventListener("change",()=>commit(+r.value));
   r.addEventListener("pointerdown",()=>touching++); r.addEventListener("touchstart",()=>touching++,{passive:true});
   const release=()=>setTimeout(()=>{ touching=Math.max(0,touching-1); },300);
