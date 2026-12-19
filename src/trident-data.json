@@ -529,6 +529,18 @@
      "sel": 0,
      "controls": [
       {
+       "k": 3,
+       "label": "MODE",
+       "kind": "select",
+       "options": [
+        "SERIAL",
+        "PARAL.",
+        "BRANCH"
+       ],
+       "row": 35,
+       "off": 67
+      },
+      {
        "k": 1,
        "label": "SEND",
        "min": 0,

@@ -215,6 +215,7 @@ function onMidi(ev){
     if (i>=0){ const p=pending.splice(i,1)[0]; clearTimeout(p.timer); p.resolve(m); return; }
   }
   const st = m[0]&0xF0;
+  if (st===0xB0 && m[1]===100){ expLive(m[2]); return; }
   if (st===0xC0 || (isTrident(m) && m[4]===CMD.NOTIFY) || st===0xB0) scheduleRead(st===0xB0 ? 400 : 250);
 }
 async function connect(){
@@ -512,6 +513,7 @@ function renderExp(){
   const p=pedalShell("EXP","EXP",["#3a2f4a","#221c2c"],true,[el("div",{class:"mname"},"Expression pedál")]);
   p.querySelector(".led").style.visibility="hidden";
   const body=el("div",{class:"pb"});
+  const ab=el("div",{class:"artbox"}); ab.innerHTML=artExp(v); body.append(ab);
   const ctrls=[
     {row:11,label:"MODULE",kind:"select",options:EXP_MODULES.map(m=>m[0]),i:0},
     {row:12,label:"PARA",kind:"select",options:mod[1],i:1},
@@ -520,6 +522,7 @@ function renderExp(){
     {row:15,label:"MAX",min:0,max:100,i:4}];
   for (const c of ctrls) body.append(renderControl(c, v[c.i], val=>{
     sendRow(c.row, val, "EXP "+c.label+" = "+fmt(c,val), sysexOk===false?null:{off:o+c.i, expect:val});
+    if (blob && c.row!==11){ blob[o+c.i]=val; expLive(expPos); }
     if (c.row===11 && blob){ blob[o]=val; blob[o+1]=0; if (sysexOk===false) renderNoSysex(); else render(curSlot); }
   }));
   p.append(body); return p;
