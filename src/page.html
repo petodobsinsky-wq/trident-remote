@@ -78,6 +78,8 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .pedal[data-id="BACKUP"] .pb > button,.pedal[data-id="BACKUP"] .pb > select{width:100%;margin:6px 0;min-height:44px}
 .pedal[data-id="BACKUP"] .pb > .cl{margin-top:14px}
 .bsrc{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.irbox{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.irbox button{min-height:40px}
 .bsrc button{flex:1 1 140px;min-height:40px;font-size:13px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
 .card h2{font-size:13px;letter-spacing:1px;margin:0 0 8px;color:var(--acc)}
@@ -245,7 +247,7 @@ function request(cmd, op=OP_READ, payload=[], timeout=1500){
 function onMidi(ev){
   const m = Array.from(ev.data);
   if (m.length===1) return;
-  if (isTrident(m) && (m[5]===OP_REPLY || (m[4]===CMD.HANDSHAKE && m[5]===0x03))){
+  if (isTrident(m) && (m[5]===OP_REPLY || (m[5]===0x03 && (m[4]===CMD.HANDSHAKE || m[4]===IR_DATA || m[4]===IR_NAME)))){
     const i = pending.findIndex(p=>p.cmd===m[4] && (p.slot===undefined || (p.slot===m[6] && m.length>=190)));
     if (i>=0){ const p=pending.splice(i,1)[0]; clearTimeout(p.timer); p.resolve(m); return; }
   }
@@ -566,6 +568,7 @@ function renderBlock(id){
   else if (model) for (const c of model.controls) body.append(renderControl(c, blob[c.off], (v)=>{
     sendRow(c.row, v, (model.name+" "+c.label+" = "+fmt(c,v)), {off:c.off, expect:v});
   }));
+  if (id==="CAB") body.append(renderIr(st.model));
   if (body.childNodes.length) p.append(body);
   return p;
 }
@@ -718,6 +721,77 @@ function renderSaveSheet(){
   const upd=()=>{ btn.disabled = +sel.value===curSlot; }; sel.addEventListener("change",upd); upd();
   body.append(el("div",{class:"ctl"}, el("div",{class:"lbl"},el("span",{},"ULOŽIŤ NA INÉ MIESTO")), sel, btn));
   body.append(el("div",{class:"note"},"Uloženie prepíše vybrané miesto v pedáli natrvalo. Pred ťuknutím skontrolujte číslo."));
+}
+// ---------- IR import ----------
+// From Trident.exe: the file is converted to 48 kHz mono (0x4418f4), 2048 samples are read and stored reversed
+// (0x441cb0), the level is set by 10^(-0.5*(log10|X|max + log10|X|min)) over bins 136..1023 (0x441ac0), then
+// 64 frames "10 01" each carry slot, offset and 32 float32 samples, every pair of bytes packed into 3 bytes
+// (0x441f10); the pedal answers each with "10 03" (03 in byte 6 = error). Last, "09 01 <slot>" sends flag 1
+// and the 32-byte IR name packed the same way (0x441160).
+const IR_DATA=0x10, IR_NAME=0x09, IR_N=2048;
+let irFile=null, irBusy=false, irProg="";
+function pack3(bytes){ const o=[]; for (let i=0;i<bytes.length;i+=2){ const v=(bytes[i]<<8)|(bytes[i+1]||0); o.push(v>>14, (v>>7)&0x7F, v&0x7F); } return o; }
+function fftMag2(x){
+  const n=x.length, re=Float64Array.from(x), im=new Float64Array(n);
+  for (let i=1,j=0;i<n;i++){ let b=n>>1; for (;j&b;b>>=1) j^=b; j^=b; if (i<j){ [re[i],re[j]]=[re[j],re[i]]; } }
+  for (let len=2;len<=n;len<<=1){ const a=-2*Math.PI/len, wr=Math.cos(a), wi=Math.sin(a);
+    for (let i=0;i<n;i+=len){ let cr=1, ci=0;
+      for (let k=0;k<len/2;k++){ const u=i+k, v=u+len/2, tr=re[v]*cr-im[v]*ci, ti=re[v]*ci+im[v]*cr;
+        re[v]=re[u]-tr; im[v]=im[u]-ti; re[u]+=tr; im[u]+=ti; const t=cr*wr-ci*wi; ci=cr*wi+ci*wr; cr=t; } } }
+  return k=>re[k]*re[k]+im[k]*im[k];
+}
+async function irPrepare(file){
+  const ctx=new OfflineAudioContext(1, 1, 48000);
+  const ab=await ctx.decodeAudioData(await file.arrayBuffer());
+  const len=Math.min(ab.length, IR_N), buf=new Float32Array(IR_N);
+  for (let c=0;c<ab.numberOfChannels;c++){ const d=ab.getChannelData(c); for (let i=0;i<len;i++) buf[IR_N-1-i]+=d[i]/ab.numberOfChannels; }
+  const P=fftMag2(buf); let mx=-1e10, mn=1e10;
+  for (let k=136;k<1024;k++){ const v=P(k); if (v>mx) mx=v; if (v<mn) mn=v; }
+  mn=Math.max(mn,1e-12); mx=Math.max(mx,1e-12);
+  const g=Math.pow(10, -0.5*(Math.log10(Math.sqrt(mx))+Math.log10(Math.sqrt(mn))));
+  for (let i=0;i<IR_N;i++) buf[i]*=g;
+  return {buf, rate:ab.sampleRate, len:ab.length, gain:g};
+}
+function irName(file){ return (file.name.replace(/\.[^.]*$/,"").replace(/[^\x20-\x7E]/g,"_")).slice(0,31); }
+async function irUpload(){
+  if (!irFile || irBusy) return;
+  if (!slotKnown){ toast("✗ Číslo aktuálneho presetu nie je známe","bad"); return; }
+  irBusy=true; const slot=curSlot; refreshIr("Pripravujem súbor…");
+  try {
+    await waitIdle();
+    const {buf}=await irPrepare(irFile);
+    const fb=new Uint8Array(buf.buffer);
+    for (let off=0; off<IR_N; off+=32){
+      const bytes=[slot,0, off&0xFF, off>>8, ...fb.subarray(off*4, off*4+128)];
+      let r=null;
+      for (let t=0;t<3 && !r;t++){ try { r=await request(IR_DATA, 0x01, pack3(bytes), 1000); } catch(e){ if (t===2) throw new Error("pedál neodpovedá (časť "+(off/32+1)+"/64)"); } }
+      if (r[6]===3) throw new Error("pedál IR odmietol (časť "+(off/32+1)+"/64)");
+      refreshIr("Nahrávam IR… "+Math.round((off+32)/IR_N*100)+" %");
+    }
+    const nm=irName(irFile), nb=new Array(32).fill(0); for (let i=0;i<nm.length;i++) nb[i]=nm.charCodeAt(i);
+    const r=await request(IR_NAME, 0x01, [slot, ...pack3([1,0,0,0, ...nb])], 1500);
+    if (r[6]===3) throw new Error("pedál odmietol názov IR");
+    diag("IR „"+nm+"“ nahraná do presetu "+(slot+1));
+    toast("✓ IR nahraná do presetu "+String(slot+1).padStart(2,"0"),"ok");
+    irFile=null; irBusy=false; refreshIr("");
+  } catch(e){ diag("IR import: "+e.message); toast("✗ IR: "+e.message,"bad"); irBusy=false; refreshIr(""); }
+}
+function refreshIr(msg){ irProg=msg; const o=document.querySelector(".irbox"); if (o) o.replaceWith(renderIr(blob?blockState("CAB").model:0)); }
+function renderIr(model){
+  const box=el("div",{class:"irbox"});
+  box.append(el("div",{class:"cl"},el("span",{},"VLASTNÁ IR")));
+  const file=el("input",{type:"file",accept:".wav,audio/wav,audio/x-wav,audio/*",style:"display:none"});
+  const pick=el("button",{type:"button"}, irFile ? "Súbor: "+irFile.name : "Vybrať WAV súbor…"); pick.onclick=()=>file.click();
+  file.onchange=()=>{ irFile=file.files[0]||null; refreshIr(""); };
+  box.append(pick,file);
+  if (irFile){
+    const n=String(curSlot+1).padStart(2,"0");
+    const go=confirmButton("Nahrať IR do presetu "+n,"Ťuknite znova: nahrať do "+n, irUpload); if (irBusy) go.disabled=true;
+    box.append(go);
+  }
+  if (irProg) box.append(el("div",{class:"note"},irProg));
+  box.append(el("div",{class:"note"}, (model===29?"":"Nahratú IR počuť, keď je kabinet nastavený na USER. ")+"Súbor sa prepočíta na 48 kHz mono a použije sa prvých 2048 vzoriek (43 ms), ako v editore NUX."));
+  return box;
 }
 // ---------- Backup ----------
 // Each preset is read with "0B 00 <slot>" and written back unchanged with "0B 01 <slot> <182 B>", as the

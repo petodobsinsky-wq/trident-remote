@@ -24,6 +24,7 @@ Funguje aj v Chrome alebo Edge na PC či Macu.
 - **Uloženie presetu** (tlačidlo Uložiť hore): premenovanie (max. 16 znakov), uloženie do aktuálneho miesta alebo na iné miesto (správy 0B 01 a 07 01 ako v originálnom editore), s dvojitým potvrdením a overením.
 - **Prehľad reťazca** hore: krabičky v poradí z pedálu (LED = zapnutý), ťuknutím sa otvorí daný blok. Otvorený je vždy len jeden blok, so šípkami na prechod k susednému.
 - **Poradie efektov:** tlačidlo ✎ Poradie zobrazí šípky ▲ ▼ v hlavičkách blokov (správa 0D z originálneho editora).
+- **Import vlastnej IR** (blok CAB): WAV sa prepočíta na 48 kHz mono, použije sa 2048 vzoriek, hlasitosť sa upraví ako v originálnom editore a nahrá sa do aktuálneho presetu (správy 10 01 a 09 01).
 - **CAB:** Low Cut a High Cut sa zobrazujú v Hz, Level v dB (tabuľky z originálneho editora).
 - **Prepínanie presetov** (◀ ▶ alebo zoznam s názvami všetkých presetov).
 - Patch Level a smerovanie **Delay / Reverb** (Parallel / DLY → RVB / RVB → DLY).
@@ -31,7 +32,7 @@ Funguje aj v Chrome alebo Edge na PC či Macu.
 
 Zmeny sa robia v aktuálnom presete. Natrvalo ich uložíte uložením presetu na pedáli.
 
-Zatiaľ nevie: úpravu EQ, zmenu poradia efektov, ukladanie presetov, wah pedál, Harmony key.
+Zatiaľ nevie: Harmony key.
 
 ## Ako to funguje
 
