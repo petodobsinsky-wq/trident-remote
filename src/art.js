@@ -920,7 +920,7 @@ function artUsb(g){
 }
 // ===== expression pedal calibration =====
 function artCal(mn,mx,live,step){
-  const W=320,H=112,F=FONT_SANS, pt=live==null?(step===2?1:0):live/127;
+  const W=320,H=112,F=FONT_SANS, raw=step>0&&step<3, pt=live==null?(step===2?1:0):Math.min(1,live/(raw?100:127));
   const rock=rockerInner("#2b2d33","#f0a030",step===1?"HEEL DOWN":step===2?"TOE DOWN":"EXP",-(4+12*pt));
   let c=`<rect width="${W}" height="${H}" rx="10" fill="#15171c"/>`;
   c+=`<g transform="translate(-14 4) scale(.62)">${rock}</g>`;
@@ -931,7 +931,7 @@ function artCal(mn,mx,live,step){
   c+=`<line x1="${X(mn)}" y1="${by-6}" x2="${X(mn)}" y2="${by+14}" stroke="#4cc38a" stroke-width="1.6"/><text x="${X(mn)}" y="${by+24}" text-anchor="middle" font-size="7" font-family="${F}" fill="#4cc38a">${mn}</text>`;
   c+=`<line x1="${X(mx)}" y1="${by-6}" x2="${X(mx)}" y2="${by+14}" stroke="#ef6b6b" stroke-width="1.6"/><text x="${X(mx)}" y="${by+24}" text-anchor="middle" font-size="7" font-family="${F}" fill="#ef6b6b">${mx}</text>`;
   c+=`<text x="${bx}" y="${by-10}" font-size="5.5" font-family="${F}" fill="#8d93a0">0</text><text x="${bx+bw}" y="${by-10}" text-anchor="end" font-size="5.5" font-family="${F}" fill="#8d93a0">100</text>`;
-  if (live!=null){ const v=Math.round(live/127*100); c+=`<circle cx="${X(v)}" cy="${by+4}" r="5" fill="#fff" stroke="#f0a030" stroke-width="2"/><text x="${X(v)}" y="${by+40}" text-anchor="middle" font-size="7" font-weight="800" font-family="${F}" fill="#fff">now ${v}</text>`; }
+  if (live!=null){ const v=raw?Math.min(100,Math.round(live)):Math.round(live/127*100); c+=`<circle cx="${X(v)}" cy="${by+4}" r="5" fill="#fff" stroke="#f0a030" stroke-width="2"/><text x="${X(v)}" y="${by+40}" text-anchor="middle" font-size="7" font-weight="800" font-family="${F}" fill="#fff">now ${v}</text>`; }
   else c+=`<text x="${bx}" y="${by+40}" font-size="6" font-family="${F}" fill="#8d93a0">move the pedal to see it here</text>`;
   return svg(W,H,c,"art art-set art-cal");
 }
