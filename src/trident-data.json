@@ -1,0 +1,5111 @@
+{
+ "blocks": {
+  "NG": {
+   "enableRow": 0,
+   "typeRow": 16,
+   "selOff": null,
+   "headers": [
+    14,
+    14,
+    14
+   ],
+   "models": [
+    {
+     "id": 1,
+     "name": "NOISE GATE",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "SENS",
+       "min": 0,
+       "max": 100,
+       "row": 17,
+       "off": 39
+      },
+      {
+       "k": 2,
+       "label": "DECAY",
+       "min": 0,
+       "max": 100,
+       "row": 18,
+       "off": 40
+      }
+     ]
+    }
+   ]
+  },
+  "BST": {
+   "enableRow": 1,
+   "typeRow": 19,
+   "selOff": null,
+   "headers": [
+    15,
+    15,
+    15
+   ],
+   "models": [
+    {
+     "id": 1,
+     "name": "KATANA",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "VOLUME",
+       "min": 0,
+       "max": 100,
+       "row": 20,
+       "off": 42
+      },
+      {
+       "k": 2,
+       "label": "BOOST",
+       "kind": "toggle",
+       "min": 0,
+       "max": 100,
+       "row": 21,
+       "off": 43
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "name": "RC BST",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 20,
+       "off": 42
+      },
+      {
+       "k": 2,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 21,
+       "off": 43
+      },
+      {
+       "k": 3,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 22,
+       "off": 44
+      },
+      {
+       "k": 4,
+       "label": "TREBLE",
+       "min": 0,
+       "max": 100,
+       "row": 23,
+       "off": 45
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "name": "AC BST",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 20,
+       "off": 42
+      },
+      {
+       "k": 2,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 21,
+       "off": 43
+      },
+      {
+       "k": 3,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 22,
+       "off": 44
+      },
+      {
+       "k": 4,
+       "label": "TREBLE",
+       "min": 0,
+       "max": 100,
+       "row": 23,
+       "off": 45
+      }
+     ]
+    },
+    {
+     "id": 4,
+     "name": "T SCREAMER",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 20,
+       "off": 42
+      },
+      {
+       "k": 2,
+       "label": "TONE",
+       "min": 0,
+       "max": 100,
+       "row": 21,
+       "off": 43
+      },
+      {
+       "k": 3,
+       "label": "DRIVE",
+       "min": 0,
+       "max": 100,
+       "row": 22,
+       "off": 44
+      }
+     ]
+    },
+    {
+     "id": 5,
+     "name": "BLUES DRIVE",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 20,
+       "off": 42
+      },
+      {
+       "k": 2,
+       "label": "TONE",
+       "min": 0,
+       "max": 100,
+       "row": 21,
+       "off": 43
+      },
+      {
+       "k": 3,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 22,
+       "off": 44
+      }
+     ]
+    },
+    {
+     "id": 6,
+     "name": "MORNING DRIVE",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 20,
+       "off": 42
+      },
+      {
+       "k": 2,
+       "label": "TONE",
+       "min": 0,
+       "max": 100,
+       "row": 21,
+       "off": 43
+      },
+      {
+       "k": 3,
+       "label": "DRIVE",
+       "min": 0,
+       "max": 100,
+       "row": 22,
+       "off": 44
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "name": "RED DIRT",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 20,
+       "off": 42
+      },
+      {
+       "k": 2,
+       "label": "TONE",
+       "min": 0,
+       "max": 100,
+       "row": 21,
+       "off": 43
+      },
+      {
+       "k": 3,
+       "label": "DRIVE",
+       "min": 0,
+       "max": 100,
+       "row": 22,
+       "off": 44
+      }
+     ]
+    }
+   ]
+  },
+  "FX": {
+   "enableRow": 2,
+   "typeRow": 24,
+   "selOff": 46,
+   "headers": [
+    16,
+    17,
+    18
+   ],
+   "models": [
+    {
+     "id": 1,
+     "name": "RED COMP",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "SENSITIVITY",
+       "min": 0,
+       "max": 100,
+       "row": 25,
+       "off": 48
+      },
+      {
+       "k": 2,
+       "label": "OUTPUT",
+       "min": 0,
+       "max": 100,
+       "row": 26,
+       "off": 49
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "name": "K COMP",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "SUSTAIN",
+       "min": 0,
+       "max": 100,
+       "row": 25,
+       "off": 48
+      },
+      {
+       "k": 2,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 26,
+       "off": 49
+      },
+      {
+       "k": 3,
+       "label": "SWITCH",
+       "kind": "toggle",
+       "min": 0,
+       "max": 100,
+       "row": 27,
+       "off": 50
+      },
+      {
+       "k": 4,
+       "label": "CLIPPING",
+       "min": 0,
+       "max": 100,
+       "row": 28,
+       "off": 51
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "name": "STUDIO COMP",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "THR",
+       "min": 0,
+       "max": 100,
+       "row": 25,
+       "off": 48
+      },
+      {
+       "k": 2,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 26,
+       "off": 49
+      },
+      {
+       "k": 3,
+       "label": "RATIO",
+       "min": 0,
+       "max": 100,
+       "row": 27,
+       "off": 50
+      },
+      {
+       "k": 4,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 28,
+       "off": 51
+      },
+      {
+       "k": 5,
+       "label": "ATTACK",
+       "min": 0,
+       "max": 100,
+       "row": 29,
+       "off": 52
+      },
+      {
+       "k": 6,
+       "label": "RELEASE",
+       "min": 0,
+       "max": 100,
+       "row": 30,
+       "off": 53
+      }
+     ]
+    },
+    {
+     "id": 4,
+     "name": "DR.Q",
+     "sel": 1,
+     "controls": [
+      {
+       "k": 1,
+       "label": "SENS",
+       "min": 0,
+       "max": 100,
+       "row": 25,
+       "off": 55
+      },
+      {
+       "k": 2,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 26,
+       "off": 56
+      },
+      {
+       "k": 3,
+       "label": "TRIM",
+       "min": 0,
+       "max": 100,
+       "row": 27,
+       "off": 57
+      }
+     ]
+    },
+    {
+     "id": 5,
+     "name": "WAH",
+     "sel": 1,
+     "controls": [
+      {
+       "k": 1,
+       "label": "SWEEP",
+       "min": 0,
+       "max": 100,
+       "row": 25,
+       "off": 55
+      }
+     ]
+    },
+    {
+     "id": 6,
+     "name": "PITCH BENDER",
+     "sel": 2,
+     "controls": [
+      {
+       "k": 1,
+       "label": "SENS",
+       "min": 0,
+       "max": 100,
+       "row": 25,
+       "off": 59
+      },
+      {
+       "k": 2,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 26,
+       "off": 60
+      },
+      {
+       "k": 3,
+       "label": "SWITCH",
+       "kind": "toggle",
+       "min": 0,
+       "max": 100,
+       "row": 27,
+       "off": 61
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "name": "HARMONY",
+     "sel": 2,
+     "controls": [
+      {
+       "k": 2,
+       "label": "BALANCE",
+       "min": 0,
+       "max": 100,
+       "row": 26,
+       "off": 60
+      },
+      {
+       "k": 3,
+       "label": "HARMO",
+       "min": 0,
+       "max": 9,
+       "row": 27,
+       "off": 61
+      },
+      {
+       "k": 4,
+       "label": "SWITCH",
+       "kind": "toggle",
+       "min": 0,
+       "max": 100,
+       "row": 28,
+       "off": 62
+      }
+     ]
+    }
+   ]
+  },
+  "SR": {
+   "enableRow": 3,
+   "typeRow": 31,
+   "selOff": null,
+   "headers": [
+    19,
+    19,
+    19
+   ],
+   "models": [
+    {
+     "id": 1,
+     "name": "SEND RETURN",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "SEND",
+       "min": 0,
+       "max": 100,
+       "row": 32,
+       "off": 64
+      },
+      {
+       "k": 2,
+       "label": "RETURN",
+       "min": 0,
+       "max": 100,
+       "row": 33,
+       "off": 65
+      }
+     ]
+    }
+   ]
+  },
+  "AMP": {
+   "enableRow": 4,
+   "typeRow": 36,
+   "selOff": null,
+   "headers": [
+    20,
+    20,
+    20
+   ],
+   "models": [
+    {
+     "id": 1,
+     "name": "JAZZ CLEAN",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "INPUT",
+       "kind": "select",
+       "options": [
+        "INPUT HIGH",
+        "INPUT LOW"
+       ],
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "BRIGHT",
+       "kind": "toggle",
+       "min": 0,
+       "max": 1,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "name": "DELUXE RVB",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "INPUT",
+       "kind": "select",
+       "options": [
+        "INPUT HIGH",
+        "INPUT LOW"
+       ],
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "BIAS",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "name": "BASS MATE",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "INPUT",
+       "kind": "select",
+       "options": [
+        "INPUT BRIGHT 1",
+        "INPUT BRIGHT 2",
+        "INPUT NORMAL 1",
+        "INPUT NORMAL 2",
+        "JUMPER BRIGHT 1",
+        "JUMPER BRIGHT 2",
+        "JUMPER NORMAL 1",
+        "JUMPER NORMAL 2"
+       ],
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "NORMAL",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "BRIGHT",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "BIAS",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      },
+      {
+       "k": 8,
+       "label": "PRES",
+       "min": 0,
+       "max": 100,
+       "row": 44,
+       "off": 76
+      },
+      {
+       "k": 9,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 45,
+       "off": 77
+      }
+     ]
+    },
+    {
+     "id": 4,
+     "name": "TWEEDY",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "INPUT",
+       "kind": "select",
+       "options": [
+        "INPUT INST 1",
+        "INPUT INST 2",
+        "INPUT MIC 1",
+        "INPUT MIC 2",
+        "JUMPER INST 1",
+        "JUMPER INST 2",
+        "JUMPER MIC 1",
+        "JUMPER MIC 2"
+       ],
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "INST",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "MIC",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "TONE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      }
+     ]
+    },
+    {
+     "id": 5,
+     "name": "TWIN RVB",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "INPUT",
+       "kind": "select",
+       "options": [
+        "INPUT HIGH",
+        "INPUT LOW"
+       ],
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "BRIGHT",
+       "kind": "toggle",
+       "min": 0,
+       "max": 1,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      },
+      {
+       "k": 8,
+       "label": "BIAS",
+       "min": 0,
+       "max": 100,
+       "row": 44,
+       "off": 76
+      }
+     ]
+    },
+    {
+     "id": 6,
+     "name": "HIWIRE",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "INPUT",
+       "kind": "select",
+       "options": [
+        "INPUT BRIGHT 1",
+        "INPUT BRIGHT 2",
+        "INPUT NORMAL 1",
+        "INPUT NORMAL 2",
+        "JUMPER BRIGHT 1",
+        "JUMPER BRIGHT 2",
+        "JUMPER NORMAL 1",
+        "JUMPER NORMAL 2"
+       ],
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "NORMAL",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "BRIGHT",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      },
+      {
+       "k": 8,
+       "label": "MASTER",
+       "min": 0,
+       "max": 100,
+       "row": 44,
+       "off": 76
+      },
+      {
+       "k": 9,
+       "label": "PRES",
+       "min": 0,
+       "max": 100,
+       "row": 45,
+       "off": 77
+      },
+      {
+       "k": 10,
+       "label": "PARAM 10",
+       "min": 0,
+       "max": 100,
+       "row": 46,
+       "off": 78
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "name": "CALI. CRUNCH",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "INPUT",
+       "kind": "select",
+       "options": [
+        "INPUT HIGH",
+        "INPUT LOW"
+       ],
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "VOL1",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "VOL2",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "MASTER",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      },
+      {
+       "k": 8,
+       "label": "PRES",
+       "min": 0,
+       "max": 100,
+       "row": 44,
+       "off": 76
+      },
+      {
+       "k": 9,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 45,
+       "off": 77
+      },
+      {
+       "k": 10,
+       "label": "BIAS",
+       "min": 0,
+       "max": 100,
+       "row": 46,
+       "off": 78
+      }
+     ]
+    },
+    {
+     "id": 8,
+     "name": "CLASS A 15",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "INPUT",
+       "kind": "select",
+       "options": [
+        "INPUT HIGH",
+        "INPUT LOW"
+       ],
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "MASTER",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "CUT",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "name": "CLASS A 30",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "INPUT",
+       "kind": "select",
+       "options": [
+        "INPUT HIGH",
+        "INPUT LOW"
+       ],
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "MASTER",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "CUT",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "name": "PLEXI 100W",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "INPUT",
+       "kind": "select",
+       "options": [
+        "INPUT BRIGHT 1",
+        "INPUT BRIGHT 2",
+        "INPUT NORMAL 1",
+        "INPUT NORMAL 2",
+        "JUMPER BRIGHT 1",
+        "JUMPER BRIGHT 2",
+        "JUMPER NORMAL 1",
+        "JUMPER NORMAL 2"
+       ],
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "NORMAL",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "BRIGHT",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "BIAS",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      },
+      {
+       "k": 8,
+       "label": "PRES",
+       "min": 0,
+       "max": 100,
+       "row": 44,
+       "off": 76
+      },
+      {
+       "k": 9,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 45,
+       "off": 77
+      }
+     ]
+    },
+    {
+     "id": 11,
+     "name": "PLEXI 45",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "INPUT",
+       "kind": "select",
+       "options": [
+        "INPUT BRIGHT 1",
+        "INPUT BRIGHT 2",
+        "INPUT NORMAL 1",
+        "INPUT NORMAL 2",
+        "JUMPER BRIGHT 1",
+        "JUMPER BRIGHT 2",
+        "JUMPER NORMAL 1",
+        "JUMPER NORMAL 2"
+       ],
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "NORMAL",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "BRIGHT",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "BIAS",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      },
+      {
+       "k": 8,
+       "label": "PRES",
+       "min": 0,
+       "max": 100,
+       "row": 44,
+       "off": 76
+      },
+      {
+       "k": 9,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 45,
+       "off": 77
+      }
+     ]
+    },
+    {
+     "id": 12,
+     "name": "BRIT 800",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "INPUT",
+       "kind": "select",
+       "options": [
+        "INPUT HIGH",
+        "INPUT LOW"
+       ],
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "MASTER",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      },
+      {
+       "k": 8,
+       "label": "PRES",
+       "min": 0,
+       "max": 100,
+       "row": 44,
+       "off": 76
+      },
+      {
+       "k": 9,
+       "label": "BIAS",
+       "min": 0,
+       "max": 100,
+       "row": 45,
+       "off": 77
+      }
+     ]
+    },
+    {
+     "id": 13,
+     "name": "1987X 50W",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "INPUT",
+       "kind": "select",
+       "options": [
+        "INPUT BRIGHT 1",
+        "INPUT BRIGHT 2",
+        "INPUT NORMAL 1",
+        "INPUT NORMAL 2",
+        "JUMPER BRIGHT 1",
+        "JUMPER BRIGHT 2",
+        "JUMPER NORMAL 1",
+        "JUMPER NORMAL 2"
+       ],
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "NORMAL",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "BRIGHT",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "BIAS",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      },
+      {
+       "k": 8,
+       "label": "PRES",
+       "min": 0,
+       "max": 100,
+       "row": 44,
+       "off": 76
+      },
+      {
+       "k": 9,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 45,
+       "off": 77
+      }
+     ]
+    },
+    {
+     "id": 14,
+     "name": "SLO 100",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "MASTER",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "PRES",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      },
+      {
+       "k": 8,
+       "label": "DEEP",
+       "min": 0,
+       "max": 100,
+       "row": 44,
+       "off": 76
+      },
+      {
+       "k": 9,
+       "label": "BIAS",
+       "min": 0,
+       "max": 100,
+       "row": 45,
+       "off": 77
+      }
+     ]
+    },
+    {
+     "id": 15,
+     "name": "FIREMAN",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "MASTER",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "PRES",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      },
+      {
+       "k": 8,
+       "label": "BIAS",
+       "min": 0,
+       "max": 100,
+       "row": 44,
+       "off": 76
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "name": "DUAL RECT",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "MASTER",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "PRES",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      },
+      {
+       "k": 8,
+       "label": "BIAS",
+       "min": 0,
+       "max": 100,
+       "row": 44,
+       "off": 76
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "name": "DIE VH4",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "MASTER",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "PRES",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      },
+      {
+       "k": 8,
+       "label": "DEEP",
+       "min": 0,
+       "max": 100,
+       "row": 44,
+       "off": 76
+      },
+      {
+       "k": 9,
+       "label": "BIAS",
+       "min": 0,
+       "max": 100,
+       "row": 45,
+       "off": 77
+      }
+     ]
+    },
+    {
+     "id": 18,
+     "name": "VIBRO KING",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "INPUT",
+       "kind": "select",
+       "options": [
+        "INPUT HIGH",
+        "INPUT LOW"
+       ],
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "BIAS",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      }
+     ]
+    },
+    {
+     "id": 19,
+     "name": "BUDDA",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "MASTER",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "CUT",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      }
+     ]
+    },
+    {
+     "id": 20,
+     "name": "MR.Z 38",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "INPUT",
+       "kind": "select",
+       "options": [
+        "INPUT HIGH",
+        "INPUT LOW"
+       ],
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "MASTER",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "CUT",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      }
+     ]
+    },
+    {
+     "id": 21,
+     "name": "PRINCETONE",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "INPUT",
+       "kind": "select",
+       "options": [
+        "INPUT HIGH",
+        "INPUT LOW"
+       ],
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "BIAS",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      }
+     ]
+    },
+    {
+     "id": 22,
+     "name": "BRIT BLUES",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "INPUT",
+       "kind": "select",
+       "options": [
+        "INPUT BRIGHT 1",
+        "INPUT BRIGHT 2",
+        "INPUT NORMAL 1",
+        "INPUT NORMAL 2",
+        "JUMPER BRIGHT 1",
+        "JUMPER BRIGHT 2",
+        "JUMPER NORMAL 1",
+        "JUMPER NORMAL 2"
+       ],
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "NORMAL",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "BRIGHT",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "BIAS",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      },
+      {
+       "k": 8,
+       "label": "PRES",
+       "min": 0,
+       "max": 100,
+       "row": 44,
+       "off": 76
+      },
+      {
+       "k": 9,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 45,
+       "off": 77
+      }
+     ]
+    },
+    {
+     "id": 23,
+     "name": "MATCH D30",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "INPUT",
+       "kind": "select",
+       "options": [
+        "INPUT HIGH",
+        "INPUT LOW"
+       ],
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "MASTER",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "CUT",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      }
+     ]
+    },
+    {
+     "id": 24,
+     "name": "BRIT 2000",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "MASTER",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "PRES",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      },
+      {
+       "k": 8,
+       "label": "DEEP",
+       "min": 0,
+       "max": 100,
+       "row": 44,
+       "off": 76
+      },
+      {
+       "k": 9,
+       "label": "BIAS",
+       "min": 0,
+       "max": 100,
+       "row": 45,
+       "off": 77
+      }
+     ]
+    },
+    {
+     "id": 25,
+     "name": "UBER HIGAIN",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "MASTER",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "PRES",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      },
+      {
+       "k": 8,
+       "label": "DEEP",
+       "min": 0,
+       "max": 100,
+       "row": 44,
+       "off": 76
+      },
+      {
+       "k": 9,
+       "label": "BIAS",
+       "min": 0,
+       "max": 100,
+       "row": 45,
+       "off": 77
+      }
+     ]
+    },
+    {
+     "id": 26,
+     "name": "VIVO",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "MASTER",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "PRES",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      },
+      {
+       "k": 8,
+       "label": "DEEP",
+       "min": 0,
+       "max": 100,
+       "row": 44,
+       "off": 76
+      },
+      {
+       "k": 9,
+       "label": "BIAS",
+       "min": 0,
+       "max": 100,
+       "row": 45,
+       "off": 77
+      }
+     ]
+    },
+    {
+     "id": 27,
+     "name": "LIONSTAR",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "DRIVE",
+       "min": 0,
+       "max": 100,
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "PARAM 2",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      },
+      {
+       "k": 7,
+       "label": "MASTER",
+       "min": 0,
+       "max": 100,
+       "row": 43,
+       "off": 75
+      },
+      {
+       "k": 8,
+       "label": "PRES",
+       "min": 0,
+       "max": 100,
+       "row": 44,
+       "off": 76
+      },
+      {
+       "k": 9,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 45,
+       "off": 77
+      },
+      {
+       "k": 10,
+       "label": "BIAS",
+       "min": 0,
+       "max": 100,
+       "row": 46,
+       "off": 78
+      }
+     ]
+    },
+    {
+     "id": 28,
+     "name": "STAGEMAN",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 37,
+       "off": 69
+      },
+      {
+       "k": 2,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 38,
+       "off": 70
+      },
+      {
+       "k": 3,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 39,
+       "off": 71
+      },
+      {
+       "k": 4,
+       "label": "MIDDLE",
+       "min": 0,
+       "max": 100,
+       "row": 40,
+       "off": 72
+      },
+      {
+       "k": 5,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 41,
+       "off": 73
+      },
+      {
+       "k": 6,
+       "label": "PRES",
+       "min": 0,
+       "max": 100,
+       "row": 42,
+       "off": 74
+      }
+     ]
+    }
+   ]
+  },
+  "CAB": {
+   "enableRow": 5,
+   "typeRow": 48,
+   "selOff": null,
+   "headers": [
+    21,
+    21,
+    21
+   ],
+   "models": [
+    {
+     "id": 1,
+     "name": "JAZZ 212",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "name": "BLACK 112",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "name": "TWEED 410",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 4,
+     "name": "TWEED 112",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 5,
+     "name": "TWIN 212",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 6,
+     "name": "CUSTOM 412",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "name": "CALI 112",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 8,
+     "name": "BLUE 112",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "name": "BLUE 212",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "name": "GREEN 412",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 11,
+     "name": "G12L 412",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 12,
+     "name": "T75 412",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 13,
+     "name": "V30 412",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 14,
+     "name": "SLO 412",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 15,
+     "name": "HBE 412",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "name": "RECT 412",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "name": "BOTM 412",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 18,
+     "name": "VIBRO 212",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 19,
+     "name": "EVL 112",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 20,
+     "name": "BUTQ 212",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 21,
+     "name": "PRINCE 112",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 22,
+     "name": "BRIT 212",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 23,
+     "name": "DC 212",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 24,
+     "name": "G12M 412",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 25,
+     "name": "UBER 412",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 26,
+     "name": "PV 412",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 27,
+     "name": "LS 112",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 28,
+     "name": "M-D45",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIC",
+       "kind": "select",
+       "options": [
+        "SM57",
+        "E906",
+        "U87",
+        "C414"
+       ],
+       "row": 49,
+       "off": 81
+      },
+      {
+       "k": 2,
+       "label": "MIC POSITION",
+       "kind": "select",
+       "options": [
+        "EDGE",
+        "MIDDLE",
+        "CENTER"
+       ],
+       "row": 50,
+       "off": 82
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    },
+    {
+     "id": 29,
+     "name": "USER",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 51,
+       "off": 83
+      },
+      {
+       "k": 4,
+       "label": "LOW CUT",
+       "min": 0,
+       "max": 100,
+       "row": 52,
+       "off": 84
+      },
+      {
+       "k": 5,
+       "label": "HIGH CUT",
+       "min": 0,
+       "max": 100,
+       "row": 53,
+       "off": 85
+      }
+     ]
+    }
+   ]
+  },
+  "EQ": {
+   "enableRow": 6,
+   "typeRow": 55,
+   "selOff": null,
+   "headers": [
+    22,
+    22,
+    22
+   ],
+   "models": [
+    {
+     "id": 1,
+     "name": "7-BAND EQ",
+     "sel": 0,
+     "controls": []
+    },
+    {
+     "id": 2,
+     "name": "PARA EQ",
+     "sel": 0,
+     "controls": []
+    }
+   ]
+  },
+  "MOD": {
+   "enableRow": 7,
+   "typeRow": 80,
+   "selOff": 112,
+   "headers": [
+    23,
+    24,
+    25
+   ],
+   "models": [
+    {
+     "id": 1,
+     "name": "CE-1",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "RATE",
+       "min": 0,
+       "max": 100,
+       "row": 81,
+       "off": 114
+      },
+      {
+       "k": 2,
+       "label": "DEPTH",
+       "min": 0,
+       "max": 100,
+       "row": 82,
+       "off": 115
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 83,
+       "off": 116
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "name": "ST CHORUS",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "RATE",
+       "min": 0,
+       "max": 100,
+       "row": 81,
+       "off": 114
+      },
+      {
+       "k": 2,
+       "label": "DEPTH",
+       "min": 0,
+       "max": 100,
+       "row": 82,
+       "off": 115
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 83,
+       "off": 116
+      },
+      {
+       "k": 4,
+       "label": "BASS",
+       "min": 0,
+       "max": 100,
+       "row": 84,
+       "off": 117
+      },
+      {
+       "k": 5,
+       "label": "TREB",
+       "min": 0,
+       "max": 100,
+       "row": 85,
+       "off": 118
+      },
+      {
+       "k": 6,
+       "label": "HPF",
+       "kind": "toggle",
+       "min": 0,
+       "max": 100,
+       "row": 86,
+       "off": 119
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "name": "FLANGER",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "RATE",
+       "min": 0,
+       "max": 100,
+       "row": 81,
+       "off": 114
+      },
+      {
+       "k": 2,
+       "label": "DEPTH",
+       "min": 0,
+       "max": 100,
+       "row": 82,
+       "off": 115
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 83,
+       "off": 116
+      },
+      {
+       "k": 4,
+       "label": "F.BACK",
+       "min": 0,
+       "max": 100,
+       "row": 84,
+       "off": 117
+      }
+     ]
+    },
+    {
+     "id": 4,
+     "name": "CHORUS+",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "RATE",
+       "min": 0,
+       "max": 100,
+       "row": 81,
+       "off": 114
+      },
+      {
+       "k": 2,
+       "label": "DEPTH",
+       "min": 0,
+       "max": 100,
+       "row": 82,
+       "off": 115
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 83,
+       "off": 116
+      }
+     ]
+    },
+    {
+     "id": 5,
+     "name": "ROTARY SPK",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "RATE",
+       "min": 0,
+       "max": 100,
+       "row": 81,
+       "off": 114
+      },
+      {
+       "k": 2,
+       "label": "DEPTH",
+       "min": 0,
+       "max": 100,
+       "row": 82,
+       "off": 115
+      }
+     ]
+    },
+    {
+     "id": 6,
+     "name": "VIBRATO",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "RATE",
+       "min": 0,
+       "max": 100,
+       "row": 81,
+       "off": 114
+      },
+      {
+       "k": 2,
+       "label": "DEPTH",
+       "min": 0,
+       "max": 100,
+       "row": 82,
+       "off": 115
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "name": "DETUNE",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "SHIFT-L",
+       "min": 0,
+       "max": 100,
+       "row": 81,
+       "off": 114
+      },
+      {
+       "k": 2,
+       "label": "SHIFT-R",
+       "min": 0,
+       "max": 100,
+       "row": 82,
+       "off": 115
+      },
+      {
+       "k": 3,
+       "label": "MIX",
+       "min": 0,
+       "max": 100,
+       "row": 83,
+       "off": 116
+      }
+     ]
+    },
+    {
+     "id": 8,
+     "name": "CE-2",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "RATE",
+       "min": 0,
+       "max": 100,
+       "row": 81,
+       "off": 114
+      },
+      {
+       "k": 2,
+       "label": "DEPTH",
+       "min": 0,
+       "max": 100,
+       "row": 82,
+       "off": 115
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "name": "SCH-1",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "RATE",
+       "min": 0,
+       "max": 100,
+       "row": 81,
+       "off": 114
+      },
+      {
+       "k": 2,
+       "label": "DEPTH",
+       "min": 0,
+       "max": 100,
+       "row": 82,
+       "off": 115
+      },
+      {
+       "k": 3,
+       "label": "TONE",
+       "min": 0,
+       "max": 100,
+       "row": 83,
+       "off": 116
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "name": "TREMOLO",
+     "sel": 1,
+     "controls": [
+      {
+       "k": 1,
+       "label": "RATE",
+       "min": 0,
+       "max": 100,
+       "row": 81,
+       "off": 121
+      },
+      {
+       "k": 2,
+       "label": "DEPTH",
+       "min": 0,
+       "max": 100,
+       "row": 82,
+       "off": 122
+      }
+     ]
+    },
+    {
+     "id": 11,
+     "name": "PHASE 90",
+     "sel": 2,
+     "controls": [
+      {
+       "k": 1,
+       "label": "SPEED",
+       "min": 0,
+       "max": 100,
+       "row": 81,
+       "off": 124
+      },
+      {
+       "k": 2,
+       "label": "INTENSITY",
+       "min": 0,
+       "max": 100,
+       "row": 82,
+       "off": 125
+      }
+     ]
+    },
+    {
+     "id": 12,
+     "name": "PHASE 100",
+     "sel": 2,
+     "controls": [
+      {
+       "k": 1,
+       "label": "SPEED",
+       "min": 0,
+       "max": 100,
+       "row": 81,
+       "off": 124
+      },
+      {
+       "k": 2,
+       "label": "INTENSITY",
+       "min": 0,
+       "max": 100,
+       "row": 82,
+       "off": 125
+      }
+     ]
+    },
+    {
+     "id": 13,
+     "name": "U-VIBE",
+     "sel": 2,
+     "controls": [
+      {
+       "k": 1,
+       "label": "SPEED",
+       "min": 0,
+       "max": 100,
+       "row": 81,
+       "off": 124
+      },
+      {
+       "k": 2,
+       "label": "DEPTH",
+       "min": 0,
+       "max": 100,
+       "row": 82,
+       "off": 125
+      },
+      {
+       "k": 3,
+       "label": "VOLUME",
+       "min": 0,
+       "max": 100,
+       "row": 83,
+       "off": 126
+      },
+      {
+       "k": 4,
+       "label": "SWITCH",
+       "kind": "toggle",
+       "min": 0,
+       "max": 100,
+       "row": 84,
+       "off": 127
+      }
+     ]
+    }
+   ]
+  },
+  "DLY": {
+   "enableRow": 8,
+   "typeRow": 87,
+   "selOff": 128,
+   "headers": [
+    26,
+    27,
+    28
+   ],
+   "models": [
+    {
+     "id": 1,
+     "name": "ANALOG DELAY",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 88,
+       "off": 130
+      },
+      {
+       "k": 2,
+       "label": "TIME",
+       "min": 0,
+       "max": 100,
+       "row": 89,
+       "off": 131
+      },
+      {
+       "k": 3,
+       "label": "REPEAT",
+       "min": 0,
+       "max": 100,
+       "row": 90,
+       "off": 132
+      },
+      {
+       "k": 4,
+       "label": "NOTA (SUB D)",
+       "kind": "select",
+       "options": [
+        "1/32",
+        "1/8 T",
+        "1/16",
+        "1/4 T",
+        "1/8",
+        "1/8 D",
+        "1/4"
+       ],
+       "extra": true,
+       "row": 91,
+       "off": 133
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "name": "MODULATION",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 88,
+       "off": 130
+      },
+      {
+       "k": 2,
+       "label": "TIME",
+       "min": 0,
+       "max": 100,
+       "row": 89,
+       "off": 131
+      },
+      {
+       "k": 3,
+       "label": "REPEAT",
+       "min": 0,
+       "max": 100,
+       "row": 90,
+       "off": 132
+      },
+      {
+       "k": 4,
+       "label": "MOD",
+       "min": 0,
+       "max": 100,
+       "row": 91,
+       "off": 133
+      },
+      {
+       "k": 5,
+       "label": "NOTA (SUB D)",
+       "kind": "select",
+       "options": [
+        "1/32",
+        "1/8 T",
+        "1/16",
+        "1/4 T",
+        "1/8",
+        "1/8 D",
+        "1/4"
+       ],
+       "extra": true,
+       "row": 92,
+       "off": 134
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "name": "TAPE ECHO",
+     "sel": 1,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 88,
+       "off": 136
+      },
+      {
+       "k": 2,
+       "label": "TIME",
+       "min": 0,
+       "max": 100,
+       "row": 89,
+       "off": 137
+      },
+      {
+       "k": 3,
+       "label": "REPEAT",
+       "min": 0,
+       "max": 100,
+       "row": 90,
+       "off": 138
+      },
+      {
+       "k": 4,
+       "label": "NOTA (SUB D)",
+       "kind": "select",
+       "options": [
+        "1/32",
+        "1/8 T",
+        "1/16",
+        "1/4 T",
+        "1/8",
+        "1/8 D",
+        "1/4"
+       ],
+       "extra": true,
+       "row": 91,
+       "off": 139
+      }
+     ]
+    },
+    {
+     "id": 4,
+     "name": "DIGI DELAY",
+     "sel": 2,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 88,
+       "off": 141
+      },
+      {
+       "k": 2,
+       "label": "TIME",
+       "min": 0,
+       "max": 100,
+       "row": 89,
+       "off": 142
+      },
+      {
+       "k": 3,
+       "label": "REPEAT",
+       "min": 0,
+       "max": 100,
+       "row": 90,
+       "off": 143
+      },
+      {
+       "k": 4,
+       "label": "NOTA (SUB D)",
+       "kind": "select",
+       "options": [
+        "1/32",
+        "1/8 T",
+        "1/16",
+        "1/4 T",
+        "1/8",
+        "1/8 D",
+        "1/4"
+       ],
+       "extra": true,
+       "row": 91,
+       "off": 144
+      }
+     ]
+    },
+    {
+     "id": 5,
+     "name": "PAN DELAY",
+     "sel": 2,
+     "controls": [
+      {
+       "k": 1,
+       "label": "D.LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 88,
+       "off": 141
+      },
+      {
+       "k": 2,
+       "label": "TIME",
+       "min": 0,
+       "max": 100,
+       "row": 89,
+       "off": 142
+      },
+      {
+       "k": 3,
+       "label": "REPEAT",
+       "min": 0,
+       "max": 100,
+       "row": 90,
+       "off": 143
+      },
+      {
+       "k": 4,
+       "label": "NOTA (SUB D)",
+       "kind": "select",
+       "options": [
+        "1/32",
+        "1/8 T",
+        "1/16",
+        "1/4 T",
+        "1/8",
+        "1/8 D",
+        "1/4"
+       ],
+       "extra": true,
+       "row": 91,
+       "off": 144
+      }
+     ]
+    }
+   ]
+  },
+  "RVB": {
+   "enableRow": 9,
+   "typeRow": 93,
+   "selOff": 145,
+   "headers": [
+    29,
+    30,
+    31
+   ],
+   "models": [
+    {
+     "id": 1,
+     "name": "SPRING",
+     "sel": 0,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 94,
+       "off": 147
+      },
+      {
+       "k": 2,
+       "label": "DECAY",
+       "min": 0,
+       "max": 100,
+       "row": 95,
+       "off": 148
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "name": "PLATE",
+     "sel": 1,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 94,
+       "off": 150
+      },
+      {
+       "k": 2,
+       "label": "DECAY",
+       "min": 0,
+       "max": 100,
+       "row": 95,
+       "off": 151
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "name": "SHIMMER",
+     "sel": 1,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIX",
+       "min": 0,
+       "max": 100,
+       "row": 94,
+       "off": 150
+      },
+      {
+       "k": 2,
+       "label": "DECAY",
+       "min": 0,
+       "max": 100,
+       "row": 95,
+       "off": 151
+      },
+      {
+       "k": 3,
+       "label": "SHIM",
+       "min": 0,
+       "max": 100,
+       "row": 96,
+       "off": 152
+      }
+     ]
+    },
+    {
+     "id": 4,
+     "name": "ROOM",
+     "sel": 2,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 94,
+       "off": 154
+      },
+      {
+       "k": 2,
+       "label": "DECAY",
+       "min": 0,
+       "max": 100,
+       "row": 95,
+       "off": 155
+      },
+      {
+       "k": 3,
+       "label": "TONE",
+       "min": 0,
+       "max": 100,
+       "row": 96,
+       "off": 156
+      }
+     ]
+    },
+    {
+     "id": 5,
+     "name": "HALL",
+     "sel": 2,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 94,
+       "off": 154
+      },
+      {
+       "k": 2,
+       "label": "DECAY",
+       "min": 0,
+       "max": 100,
+       "row": 95,
+       "off": 155
+      },
+      {
+       "k": 3,
+       "label": "LIVELINESS",
+       "min": 0,
+       "max": 100,
+       "row": 96,
+       "off": 156
+      },
+      {
+       "k": 4,
+       "label": "PRE.D",
+       "min": 0,
+       "max": 100,
+       "row": 97,
+       "off": 157
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "exp": {
+  "off": 33,
+  "rows": [
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "patchLevel": {
+  "row": 99,
+  "off": 180
+ }
+}

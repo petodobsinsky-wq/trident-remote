@@ -1,1 +1,37 @@
-# trident-remote
+# Trident Remote
+
+Neoficiálny ovládač pre multiefekt **NUX Trident (NME-5)** v prehliadači, určený hlavne pre iPhone a iPad.
+
+**Stránka:** https://petodobsinsky-wq.github.io/trident-remote/
+
+## Ako použiť na iPhone / iPade
+
+1. Pripojte Trident cez adaptér Lightning na USB (alebo USB-C kábel).
+2. Otvorte stránku v aplikácii **MIDIWeb Browser** z App Store. Safari Web MIDI nepodporuje.
+3. Kliknite na **Pripojiť**.
+
+Funguje aj v Chrome alebo Edge na PC či Macu.
+
+## Čo vie
+
+- Všetky bloky (NG, BST, FX, S/R, AMP, CAB, MOD, DLY, RVB): zapnutie, výber modelu, parametre posuvníkmi s presnou hodnotou a tlačidlami −/+.
+- **Nota delayu (SUB D)** pre všetky delaye: 1/32, 1/8 T, 1/16, 1/4 T, 1/8, 1/8 D, 1/4.
+- **Expression pedál** presetu: Module, Para, Taper, Min, Max.
+- Patch Level.
+- Po každej zmene si preset znova prečíta a ukáže, či ju pedál prijal (✓ / ✗).
+
+Zmeny sa robia v aktuálnom presete. Natrvalo ich uložíte uložením presetu na pedáli.
+
+Zatiaľ nevie: úpravu EQ, ukladanie presetov, wah pedál, Harmony key.
+
+## Ako to funguje
+
+Zmeny sa posielajú ako MIDI CC podľa tabuľky CC, ktorú si stránka prečíta z pedálu. Aktuálny preset sa číta cez SysEx (`F0 43 58 70 0C 00 F7`).
+Zoznamy modelov, ovládače, rozsahy a pozície parametrov v presete boli zistené z oficiálneho editora NUX Trident 2.0.1 a overené na hardvéri.
+Stránka neobsahuje žiadny kód ani grafiku od NUX.
+
+## Úpravy
+
+Zdroj je v `src/`. Po zmene spustite `python3 src/build.py`, ktorý vytvorí `index.html`.
+
+Projekt nie je spojený so spoločnosťou NUX / Cherub Technology. Používate ho na vlastné riziko.

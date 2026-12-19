@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#121316">
+<title>Trident Remote</title>
+<style>
+:root{--bg:#121316;--card:#1c1e23;--line:#2c2f36;--txt:#eceef2;--mute:#8d93a0;--ok:#4cc38a;--bad:#ef6b6b;--acc:#f0a030}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:10;background:rgba(18,19,22,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 8px) 14px 10px}
+.top{display:flex;align-items:center;gap:10px}
+.brand{font-weight:700;letter-spacing:.5px}
+.brand small{display:block;font-weight:400;color:var(--mute);font-size:12px;letter-spacing:0}
+.top .sp{flex:1}
+button{font:inherit;color:var(--txt);background:#2a2d34;border:1px solid #3a3e47;border-radius:10px;padding:9px 14px;min-height:40px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#1a1205;font-weight:700}
+button:disabled{opacity:.45}
+#status{font-size:13px;color:var(--mute);margin-top:6px;min-height:18px}
+#status.on{color:var(--ok)}#status.err{color:var(--bad)}
+#preset{display:flex;align-items:baseline;gap:8px;margin-top:4px}
+#preset b{font-size:20px;letter-spacing:.5px}
+#preset span{color:var(--mute);font-size:13px}
+main{padding:12px 12px calc(env(safe-area-inset-bottom) + 90px);max-width:760px;margin:0 auto}
+.pedal{background:linear-gradient(180deg,var(--pc,#2a2d34) 0,var(--pc2,#1f2126) 100%);border:1px solid rgba(255,255,255,.08);border-radius:18px;margin:12px 0;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
+.pedal.off{filter:saturate(.25) brightness(.8)}
+.ph{display:flex;align-items:center;gap:10px;padding:12px 14px 10px}
+.led{width:14px;height:14px;border-radius:50%;background:#3a1515;box-shadow:inset 0 0 3px #000;flex:none}
+.pedal:not(.off) .led{background:#ff3b30;box-shadow:0 0 10px #ff3b30,inset 0 0 2px #fff8}
+.ph .tag{font-weight:800;font-size:13px;letter-spacing:1px;opacity:.85;min-width:34px}
+.ph select{flex:1;min-width:0}
+select{font:inherit;color:var(--txt);background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:9px 10px;min-height:40px;width:100%;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#aaa 50%),linear-gradient(135deg,#aaa 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
+.sw{position:relative;width:54px;height:32px;flex:none}
+.sw input{opacity:0;width:0;height:0;position:absolute}
+.sw span{position:absolute;inset:0;background:#444a55;border-radius:16px;transition:.15s}
+.sw span:before{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked+span{background:var(--ok)}
+.sw input:checked+span:before{transform:translateX(22px)}
+.pb{background:rgba(0,0,0,.28);padding:6px 14px 12px;border-top:1px solid rgba(255,255,255,.06)}
+.ctl{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.ctl:last-child{border-bottom:0}
+.cl{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;letter-spacing:.8px;color:#c9ccd3;font-weight:600;margin-bottom:4px}
+.cl .val{font-size:17px;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:0}
+.cl .new{color:var(--acc);font-size:11px;letter-spacing:.3px;font-weight:600}
+.row{display:flex;align-items:center;gap:8px}
+.row button{min-width:44px;padding:6px 0;font-size:20px;line-height:1}
+input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:34px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--acc) var(--p,50%),#3b3f48 var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#f4f5f7;margin-top:-10px;box-shadow:0 1px 4px #000a}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:#3b3f48}
+input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:var(--acc)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#f4f5f7;border:0}
+.note{color:var(--mute);font-size:13px;margin:6px 2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
+.card h2{font-size:13px;letter-spacing:1px;margin:0 0 8px;color:var(--acc)}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);transform:translateX(-50%);background:#24272e;border:1px solid #3a3e47;border-radius:12px;padding:10px 14px;font-size:14px;max-width:92vw;box-shadow:0 8px 24px #0008;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}#toast.ok{border-color:var(--ok)}#toast.bad{border-color:var(--bad)}
+#diag{font:12px/1.5 ui-monospace,Menlo,monospace;color:#b8bcc6;white-space:pre-wrap;max-height:220px;overflow:auto;background:#0d0e10;border-radius:8px;padding:8px;margin-top:8px}
+details summary{cursor:pointer;color:var(--mute)}
+.exp .pc{--pc:#3a2f4a;--pc2:#221c2c}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand">TRIDENT REMOTE<small>neoficiálny ovládač pre NUX Trident</small></div>
+    <div class="sp"></div>
+    <button id="btnRead" disabled title="Načítať znova">↻</button>
+    <button id="btnConnect" class="pri">Pripojiť</button>
+  </div>
+  <div id="preset"></div>
+  <div id="status">Nepripojené</div>
+</header>
+<main>
+  <div id="intro" class="card">
+    <h2>AKO ZAČAŤ</h2>
+    <div class="note">1. Pripojte Trident k iPhonu alebo iPadu cez adaptér Lightning na USB.<br>2. Otvorte túto stránku v aplikácii MIDIWeb Browser (Safari MIDI nepodporuje).<br>3. Kliknite na <b>Pripojiť</b>.</div>
+    <div class="note">Zmeny sa robia v aktuálnom presete. Natrvalo ich uložíte uložením presetu na pedáli.</div>
+  </div>
+  <div id="pedals"></div>
+  <div class="card">
+    <details id="diagBox"><summary>Diagnostika spojenia</summary>
+      <div class="row" style="margin-top:8px"><button id="btnTest" disabled>Test spojenia</button><button id="btnCopy">Kopírovať</button></div>
+      <div id="diag"></div>
+    </details>
+  </div>
+</main>
+<div id="toast"></div>
+<script>
+const DATA = {"blocks":{"NG":{"enableRow":0,"typeRow":16,"selOff":null,"headers":[14,14,14],"models":[{"id":1,"name":"NOISE GATE","sel":0,"controls":[{"k":1,"label":"SENS","min":0,"max":100,"row":17,"off":39},{"k":2,"label":"DECAY","min":0,"max":100,"row":18,"off":40}]}]},"BST":{"enableRow":1,"typeRow":19,"selOff":null,"headers":[15,15,15],"models":[{"id":1,"name":"KATANA","sel":0,"controls":[{"k":1,"label":"VOLUME","min":0,"max":100,"row":20,"off":42},{"k":2,"label":"BOOST","kind":"toggle","min":0,"max":100,"row":21,"off":43}]},{"id":2,"name":"RC BST","sel":0,"controls":[{"k":1,"label":"LEVEL","min":0,"max":100,"row":20,"off":42},{"k":2,"label":"GAIN","min":0,"max":100,"row":21,"off":43},{"k":3,"label":"BASS","min":0,"max":100,"row":22,"off":44},{"k":4,"label":"TREBLE","min":0,"max":100,"row":23,"off":45}]},{"id":3,"name":"AC BST","sel":0,"controls":[{"k":1,"label":"LEVEL","min":0,"max":100,"row":20,"off":42},{"k":2,"label":"GAIN","min":0,"max":100,"row":21,"off":43},{"k":3,"label":"BASS","min":0,"max":100,"row":22,"off":44},{"k":4,"label":"TREBLE","min":0,"max":100,"row":23,"off":45}]},{"id":4,"name":"T SCREAMER","sel":0,"controls":[{"k":1,"label":"LEVEL","min":0,"max":100,"row":20,"off":42},{"k":2,"label":"TONE","min":0,"max":100,"row":21,"off":43},{"k":3,"label":"DRIVE","min":0,"max":100,"row":22,"off":44}]},{"id":5,"name":"BLUES DRIVE","sel":0,"controls":[{"k":1,"label":"LEVEL","min":0,"max":100,"row":20,"off":42},{"k":2,"label":"TONE","min":0,"max":100,"row":21,"off":43},{"k":3,"label":"GAIN","min":0,"max":100,"row":22,"off":44}]},{"id":6,"name":"MORNING DRIVE","sel":0,"controls":[{"k":1,"label":"LEVEL","min":0,"max":100,"row":20,"off":42},{"k":2,"label":"TONE","min":0,"max":100,"row":21,"off":43},{"k":3,"label":"DRIVE","min":0,"max":100,"row":22,"off":44}]},{"id":7,"name":"RED DIRT","sel":0,"controls":[{"k":1,"label":"LEVEL","min":0,"max":100,"row":20,"off":42},{"k":2,"label":"TONE","min":0,"max":100,"row":21,"off":43},{"k":3,"label":"DRIVE","min":0,"max":100,"row":22,"off":44}]}]},"FX":{"enableRow":2,"typeRow":24,"selOff":46,"headers":[16,17,18],"models":[{"id":1,"name":"RED COMP","sel":0,"controls":[{"k":1,"label":"SENSITIVITY","min":0,"max":100,"row":25,"off":48},{"k":2,"label":"OUTPUT","min":0,"max":100,"row":26,"off":49}]},{"id":2,"name":"K COMP","sel":0,"controls":[{"k":1,"label":"SUSTAIN","min":0,"max":100,"row":25,"off":48},{"k":2,"label":"LEVEL","min":0,"max":100,"row":26,"off":49},{"k":3,"label":"SWITCH","kind":"toggle","min":0,"max":100,"row":27,"off":50},{"k":4,"label":"CLIPPING","min":0,"max":100,"row":28,"off":51}]},{"id":3,"name":"STUDIO COMP","sel":0,"controls":[{"k":1,"label":"THR","min":0,"max":100,"row":25,"off":48},{"k":2,"label":"LEVEL","min":0,"max":100,"row":26,"off":49},{"k":3,"label":"RATIO","min":0,"max":100,"row":27,"off":50},{"k":4,"label":"GAIN","min":0,"max":100,"row":28,"off":51},{"k":5,"label":"ATTACK","min":0,"max":100,"row":29,"off":52},{"k":6,"label":"RELEASE","min":0,"max":100,"row":30,"off":53}]},{"id":4,"name":"DR.Q","sel":1,"controls":[{"k":1,"label":"SENS","min":0,"max":100,"row":25,"off":55},{"k":2,"label":"LEVEL","min":0,"max":100,"row":26,"off":56},{"k":3,"label":"TRIM","min":0,"max":100,"row":27,"off":57}]},{"id":5,"name":"WAH","sel":1,"controls":[{"k":1,"label":"SWEEP","min":0,"max":100,"row":25,"off":55}]},{"id":6,"name":"PITCH BENDER","sel":2,"controls":[{"k":1,"label":"SENS","min":0,"max":100,"row":25,"off":59},{"k":2,"label":"LEVEL","min":0,"max":100,"row":26,"off":60},{"k":3,"label":"SWITCH","kind":"toggle","min":0,"max":100,"row":27,"off":61}]},{"id":7,"name":"HARMONY","sel":2,"controls":[{"k":2,"label":"BALANCE","min":0,"max":100,"row":26,"off":60},{"k":3,"label":"HARMO","min":0,"max":9,"row":27,"off":61},{"k":4,"label":"SWITCH","kind":"toggle","min":0,"max":100,"row":28,"off":62}]}]},"SR":{"enableRow":3,"typeRow":31,"selOff":null,"headers":[19,19,19],"models":[{"id":1,"name":"SEND RETURN","sel":0,"controls":[{"k":1,"label":"SEND","min":0,"max":100,"row":32,"off":64},{"k":2,"label":"RETURN","min":0,"max":100,"row":33,"off":65}]}]},"AMP":{"enableRow":4,"typeRow":36,"selOff":null,"headers":[20,20,20],"models":[{"id":1,"name":"JAZZ CLEAN","sel":0,"controls":[{"k":1,"label":"INPUT","kind":"select","options":["INPUT HIGH","INPUT LOW"],"row":37,"off":69},{"k":2,"label":"BRIGHT","kind":"toggle","min":0,"max":1,"row":38,"off":70},{"k":3,"label":"GAIN","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"MIDDLE","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"TREB","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"LEVEL","min":0,"max":100,"row":43,"off":75}]},{"id":2,"name":"DELUXE RVB","sel":0,"controls":[{"k":1,"label":"INPUT","kind":"select","options":["INPUT HIGH","INPUT LOW"],"row":37,"off":69},{"k":2,"label":"GAIN","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"LEVEL","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"TREB","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"BIAS","min":0,"max":100,"row":42,"off":74}]},{"id":3,"name":"BASS MATE","sel":0,"controls":[{"k":1,"label":"INPUT","kind":"select","options":["INPUT BRIGHT 1","INPUT BRIGHT 2","INPUT NORMAL 1","INPUT NORMAL 2","JUMPER BRIGHT 1","JUMPER BRIGHT 2","JUMPER NORMAL 1","JUMPER NORMAL 2"],"row":37,"off":69},{"k":2,"label":"NORMAL","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"BRIGHT","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"MIDDLE","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"TREB","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"BIAS","min":0,"max":100,"row":43,"off":75},{"k":8,"label":"PRES","min":0,"max":100,"row":44,"off":76},{"k":9,"label":"LEVEL","min":0,"max":100,"row":45,"off":77}]},{"id":4,"name":"TWEEDY","sel":0,"controls":[{"k":1,"label":"INPUT","kind":"select","options":["INPUT INST 1","INPUT INST 2","INPUT MIC 1","INPUT MIC 2","JUMPER INST 1","JUMPER INST 2","JUMPER MIC 1","JUMPER MIC 2"],"row":37,"off":69},{"k":2,"label":"INST","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"MIC","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"LEVEL","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"TONE","min":0,"max":100,"row":41,"off":73}]},{"id":5,"name":"TWIN RVB","sel":0,"controls":[{"k":1,"label":"INPUT","kind":"select","options":["INPUT HIGH","INPUT LOW"],"row":37,"off":69},{"k":2,"label":"BRIGHT","kind":"toggle","min":0,"max":1,"row":38,"off":70},{"k":3,"label":"GAIN","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"MIDDLE","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"TREB","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"LEVEL","min":0,"max":100,"row":43,"off":75},{"k":8,"label":"BIAS","min":0,"max":100,"row":44,"off":76}]},{"id":6,"name":"HIWIRE","sel":0,"controls":[{"k":1,"label":"INPUT","kind":"select","options":["INPUT BRIGHT 1","INPUT BRIGHT 2","INPUT NORMAL 1","INPUT NORMAL 2","JUMPER BRIGHT 1","JUMPER BRIGHT 2","JUMPER NORMAL 1","JUMPER NORMAL 2"],"row":37,"off":69},{"k":2,"label":"NORMAL","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"BRIGHT","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"MIDDLE","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"TREB","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"LEVEL","min":0,"max":100,"row":43,"off":75},{"k":8,"label":"MASTER","min":0,"max":100,"row":44,"off":76},{"k":9,"label":"PRES","min":0,"max":100,"row":45,"off":77},{"k":10,"label":"PARAM 10","min":0,"max":100,"row":46,"off":78}]},{"id":7,"name":"CALI. CRUNCH","sel":0,"controls":[{"k":1,"label":"INPUT","kind":"select","options":["INPUT HIGH","INPUT LOW"],"row":37,"off":69},{"k":2,"label":"VOL1","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"VOL2","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"MIDDLE","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"TREB","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"MASTER","min":0,"max":100,"row":43,"off":75},{"k":8,"label":"PRES","min":0,"max":100,"row":44,"off":76},{"k":9,"label":"LEVEL","min":0,"max":100,"row":45,"off":77},{"k":10,"label":"BIAS","min":0,"max":100,"row":46,"off":78}]},{"id":8,"name":"CLASS A 15","sel":0,"controls":[{"k":1,"label":"INPUT","kind":"select","options":["INPUT HIGH","INPUT LOW"],"row":37,"off":69},{"k":2,"label":"GAIN","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"MASTER","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"CUT","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"LEVEL","min":0,"max":100,"row":41,"off":73}]},{"id":9,"name":"CLASS A 30","sel":0,"controls":[{"k":1,"label":"INPUT","kind":"select","options":["INPUT HIGH","INPUT LOW"],"row":37,"off":69},{"k":2,"label":"GAIN","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"MASTER","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"TREB","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"CUT","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"LEVEL","min":0,"max":100,"row":43,"off":75}]},{"id":10,"name":"PLEXI 100W","sel":0,"controls":[{"k":1,"label":"INPUT","kind":"select","options":["INPUT BRIGHT 1","INPUT BRIGHT 2","INPUT NORMAL 1","INPUT NORMAL 2","JUMPER BRIGHT 1","JUMPER BRIGHT 2","JUMPER NORMAL 1","JUMPER NORMAL 2"],"row":37,"off":69},{"k":2,"label":"NORMAL","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"BRIGHT","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"MIDDLE","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"TREB","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"BIAS","min":0,"max":100,"row":43,"off":75},{"k":8,"label":"PRES","min":0,"max":100,"row":44,"off":76},{"k":9,"label":"LEVEL","min":0,"max":100,"row":45,"off":77}]},{"id":11,"name":"PLEXI 45","sel":0,"controls":[{"k":1,"label":"INPUT","kind":"select","options":["INPUT BRIGHT 1","INPUT BRIGHT 2","INPUT NORMAL 1","INPUT NORMAL 2","JUMPER BRIGHT 1","JUMPER BRIGHT 2","JUMPER NORMAL 1","JUMPER NORMAL 2"],"row":37,"off":69},{"k":2,"label":"NORMAL","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"BRIGHT","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"MIDDLE","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"TREB","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"BIAS","min":0,"max":100,"row":43,"off":75},{"k":8,"label":"PRES","min":0,"max":100,"row":44,"off":76},{"k":9,"label":"LEVEL","min":0,"max":100,"row":45,"off":77}]},{"id":12,"name":"BRIT 800","sel":0,"controls":[{"k":1,"label":"INPUT","kind":"select","options":["INPUT HIGH","INPUT LOW"],"row":37,"off":69},{"k":2,"label":"GAIN","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"MASTER","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"MIDDLE","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"TREB","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"LEVEL","min":0,"max":100,"row":43,"off":75},{"k":8,"label":"PRES","min":0,"max":100,"row":44,"off":76},{"k":9,"label":"BIAS","min":0,"max":100,"row":45,"off":77}]},{"id":13,"name":"1987X 50W","sel":0,"controls":[{"k":1,"label":"INPUT","kind":"select","options":["INPUT BRIGHT 1","INPUT BRIGHT 2","INPUT NORMAL 1","INPUT NORMAL 2","JUMPER BRIGHT 1","JUMPER BRIGHT 2","JUMPER NORMAL 1","JUMPER NORMAL 2"],"row":37,"off":69},{"k":2,"label":"NORMAL","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"BRIGHT","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"MIDDLE","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"TREB","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"BIAS","min":0,"max":100,"row":43,"off":75},{"k":8,"label":"PRES","min":0,"max":100,"row":44,"off":76},{"k":9,"label":"LEVEL","min":0,"max":100,"row":45,"off":77}]},{"id":14,"name":"SLO 100","sel":0,"controls":[{"k":1,"label":"GAIN","min":0,"max":100,"row":37,"off":69},{"k":2,"label":"LEVEL","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"MASTER","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"MIDDLE","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"TREB","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"PRES","min":0,"max":100,"row":43,"off":75},{"k":8,"label":"DEEP","min":0,"max":100,"row":44,"off":76},{"k":9,"label":"BIAS","min":0,"max":100,"row":45,"off":77}]},{"id":15,"name":"FIREMAN","sel":0,"controls":[{"k":1,"label":"GAIN","min":0,"max":100,"row":37,"off":69},{"k":2,"label":"MASTER","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"LEVEL","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"MIDDLE","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"TREB","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"PRES","min":0,"max":100,"row":43,"off":75},{"k":8,"label":"BIAS","min":0,"max":100,"row":44,"off":76}]},{"id":16,"name":"DUAL RECT","sel":0,"controls":[{"k":1,"label":"GAIN","min":0,"max":100,"row":37,"off":69},{"k":2,"label":"LEVEL","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"MASTER","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"MIDDLE","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"TREB","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"PRES","min":0,"max":100,"row":43,"off":75},{"k":8,"label":"BIAS","min":0,"max":100,"row":44,"off":76}]},{"id":17,"name":"DIE VH4","sel":0,"controls":[{"k":1,"label":"GAIN","min":0,"max":100,"row":37,"off":69},{"k":2,"label":"LEVEL","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"MASTER","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"MIDDLE","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"TREB","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"PRES","min":0,"max":100,"row":43,"off":75},{"k":8,"label":"DEEP","min":0,"max":100,"row":44,"off":76},{"k":9,"label":"BIAS","min":0,"max":100,"row":45,"off":77}]},{"id":18,"name":"VIBRO KING","sel":0,"controls":[{"k":1,"label":"INPUT","kind":"select","options":["INPUT HIGH","INPUT LOW"],"row":37,"off":69},{"k":2,"label":"GAIN","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"LEVEL","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"MIDDLE","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"TREB","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"BIAS","min":0,"max":100,"row":43,"off":75}]},{"id":19,"name":"BUDDA","sel":0,"controls":[{"k":1,"label":"GAIN","min":0,"max":100,"row":37,"off":69},{"k":2,"label":"LEVEL","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"MASTER","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"TREB","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"CUT","min":0,"max":100,"row":42,"off":74}]},{"id":20,"name":"MR.Z 38","sel":0,"controls":[{"k":1,"label":"INPUT","kind":"select","options":["INPUT HIGH","INPUT LOW"],"row":37,"off":69},{"k":2,"label":"GAIN","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"MASTER","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"TREB","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"CUT","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"LEVEL","min":0,"max":100,"row":43,"off":75}]},{"id":21,"name":"PRINCETONE","sel":0,"controls":[{"k":1,"label":"INPUT","kind":"select","options":["INPUT HIGH","INPUT LOW"],"row":37,"off":69},{"k":2,"label":"GAIN","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"BASS","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"TREB","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"LEVEL","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"BIAS","min":0,"max":100,"row":42,"off":74}]},{"id":22,"name":"BRIT BLUES","sel":0,"controls":[{"k":1,"label":"INPUT","kind":"select","options":["INPUT BRIGHT 1","INPUT BRIGHT 2","INPUT NORMAL 1","INPUT NORMAL 2","JUMPER BRIGHT 1","JUMPER BRIGHT 2","JUMPER NORMAL 1","JUMPER NORMAL 2"],"row":37,"off":69},{"k":2,"label":"NORMAL","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"BRIGHT","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"MIDDLE","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"TREB","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"BIAS","min":0,"max":100,"row":43,"off":75},{"k":8,"label":"PRES","min":0,"max":100,"row":44,"off":76},{"k":9,"label":"LEVEL","min":0,"max":100,"row":45,"off":77}]},{"id":23,"name":"MATCH D30","sel":0,"controls":[{"k":1,"label":"INPUT","kind":"select","options":["INPUT HIGH","INPUT LOW"],"row":37,"off":69},{"k":2,"label":"GAIN","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"MASTER","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"TREB","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"CUT","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"LEVEL","min":0,"max":100,"row":43,"off":75}]},{"id":24,"name":"BRIT 2000","sel":0,"controls":[{"k":1,"label":"GAIN","min":0,"max":100,"row":37,"off":69},{"k":2,"label":"LEVEL","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"MASTER","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"MIDDLE","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"TREB","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"PRES","min":0,"max":100,"row":43,"off":75},{"k":8,"label":"DEEP","min":0,"max":100,"row":44,"off":76},{"k":9,"label":"BIAS","min":0,"max":100,"row":45,"off":77}]},{"id":25,"name":"UBER HIGAIN","sel":0,"controls":[{"k":1,"label":"GAIN","min":0,"max":100,"row":37,"off":69},{"k":2,"label":"LEVEL","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"MASTER","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"MIDDLE","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"TREB","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"PRES","min":0,"max":100,"row":43,"off":75},{"k":8,"label":"DEEP","min":0,"max":100,"row":44,"off":76},{"k":9,"label":"BIAS","min":0,"max":100,"row":45,"off":77}]},{"id":26,"name":"VIVO","sel":0,"controls":[{"k":1,"label":"GAIN","min":0,"max":100,"row":37,"off":69},{"k":2,"label":"LEVEL","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"MASTER","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"MIDDLE","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"TREB","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"PRES","min":0,"max":100,"row":43,"off":75},{"k":8,"label":"DEEP","min":0,"max":100,"row":44,"off":76},{"k":9,"label":"BIAS","min":0,"max":100,"row":45,"off":77}]},{"id":27,"name":"LIONSTAR","sel":0,"controls":[{"k":1,"label":"DRIVE","min":0,"max":100,"row":37,"off":69},{"k":2,"label":"PARAM 2","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"GAIN","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"BASS","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"MIDDLE","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"TREB","min":0,"max":100,"row":42,"off":74},{"k":7,"label":"MASTER","min":0,"max":100,"row":43,"off":75},{"k":8,"label":"PRES","min":0,"max":100,"row":44,"off":76},{"k":9,"label":"LEVEL","min":0,"max":100,"row":45,"off":77},{"k":10,"label":"BIAS","min":0,"max":100,"row":46,"off":78}]},{"id":28,"name":"STAGEMAN","sel":0,"controls":[{"k":1,"label":"GAIN","min":0,"max":100,"row":37,"off":69},{"k":2,"label":"LEVEL","min":0,"max":100,"row":38,"off":70},{"k":3,"label":"BASS","min":0,"max":100,"row":39,"off":71},{"k":4,"label":"MIDDLE","min":0,"max":100,"row":40,"off":72},{"k":5,"label":"TREB","min":0,"max":100,"row":41,"off":73},{"k":6,"label":"PRES","min":0,"max":100,"row":42,"off":74}]}]},"CAB":{"enableRow":5,"typeRow":48,"selOff":null,"headers":[21,21,21],"models":[{"id":1,"name":"JAZZ 212","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":2,"name":"BLACK 112","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":3,"name":"TWEED 410","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":4,"name":"TWEED 112","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":5,"name":"TWIN 212","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":6,"name":"CUSTOM 412","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":7,"name":"CALI 112","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":8,"name":"BLUE 112","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":9,"name":"BLUE 212","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":10,"name":"GREEN 412","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":11,"name":"G12L 412","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":12,"name":"T75 412","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":13,"name":"V30 412","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":14,"name":"SLO 412","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":15,"name":"HBE 412","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":16,"name":"RECT 412","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":17,"name":"BOTM 412","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":18,"name":"VIBRO 212","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":19,"name":"EVL 112","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":20,"name":"BUTQ 212","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":21,"name":"PRINCE 112","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":22,"name":"BRIT 212","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":23,"name":"DC 212","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":24,"name":"G12M 412","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":25,"name":"UBER 412","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":26,"name":"PV 412","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":27,"name":"LS 112","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":28,"name":"M-D45","sel":0,"controls":[{"k":1,"label":"MIC","kind":"select","options":["SM57","E906","U87","C414"],"row":49,"off":81},{"k":2,"label":"MIC POSITION","kind":"select","options":["EDGE","MIDDLE","CENTER"],"row":50,"off":82},{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]},{"id":29,"name":"USER","sel":0,"controls":[{"k":3,"label":"LEVEL","min":0,"max":100,"row":51,"off":83},{"k":4,"label":"LOW CUT","min":0,"max":100,"row":52,"off":84},{"k":5,"label":"HIGH CUT","min":0,"max":100,"row":53,"off":85}]}]},"EQ":{"enableRow":6,"typeRow":55,"selOff":null,"headers":[22,22,22],"models":[{"id":1,"name":"7-BAND EQ","sel":0,"controls":[]},{"id":2,"name":"PARA EQ","sel":0,"controls":[]}]},"MOD":{"enableRow":7,"typeRow":80,"selOff":112,"headers":[23,24,25],"models":[{"id":1,"name":"CE-1","sel":0,"controls":[{"k":1,"label":"RATE","min":0,"max":100,"row":81,"off":114},{"k":2,"label":"DEPTH","min":0,"max":100,"row":82,"off":115},{"k":3,"label":"LEVEL","min":0,"max":100,"row":83,"off":116}]},{"id":2,"name":"ST CHORUS","sel":0,"controls":[{"k":1,"label":"RATE","min":0,"max":100,"row":81,"off":114},{"k":2,"label":"DEPTH","min":0,"max":100,"row":82,"off":115},{"k":3,"label":"LEVEL","min":0,"max":100,"row":83,"off":116},{"k":4,"label":"BASS","min":0,"max":100,"row":84,"off":117},{"k":5,"label":"TREB","min":0,"max":100,"row":85,"off":118},{"k":6,"label":"HPF","kind":"toggle","min":0,"max":100,"row":86,"off":119}]},{"id":3,"name":"FLANGER","sel":0,"controls":[{"k":1,"label":"RATE","min":0,"max":100,"row":81,"off":114},{"k":2,"label":"DEPTH","min":0,"max":100,"row":82,"off":115},{"k":3,"label":"LEVEL","min":0,"max":100,"row":83,"off":116},{"k":4,"label":"F.BACK","min":0,"max":100,"row":84,"off":117}]},{"id":4,"name":"CHORUS+","sel":0,"controls":[{"k":1,"label":"RATE","min":0,"max":100,"row":81,"off":114},{"k":2,"label":"DEPTH","min":0,"max":100,"row":82,"off":115},{"k":3,"label":"LEVEL","min":0,"max":100,"row":83,"off":116}]},{"id":5,"name":"ROTARY SPK","sel":0,"controls":[{"k":1,"label":"RATE","min":0,"max":100,"row":81,"off":114},{"k":2,"label":"DEPTH","min":0,"max":100,"row":82,"off":115}]},{"id":6,"name":"VIBRATO","sel":0,"controls":[{"k":1,"label":"RATE","min":0,"max":100,"row":81,"off":114},{"k":2,"label":"DEPTH","min":0,"max":100,"row":82,"off":115}]},{"id":7,"name":"DETUNE","sel":0,"controls":[{"k":1,"label":"SHIFT-L","min":0,"max":100,"row":81,"off":114},{"k":2,"label":"SHIFT-R","min":0,"max":100,"row":82,"off":115},{"k":3,"label":"MIX","min":0,"max":100,"row":83,"off":116}]},{"id":8,"name":"CE-2","sel":0,"controls":[{"k":1,"label":"RATE","min":0,"max":100,"row":81,"off":114},{"k":2,"label":"DEPTH","min":0,"max":100,"row":82,"off":115}]},{"id":9,"name":"SCH-1","sel":0,"controls":[{"k":1,"label":"RATE","min":0,"max":100,"row":81,"off":114},{"k":2,"label":"DEPTH","min":0,"max":100,"row":82,"off":115},{"k":3,"label":"TONE","min":0,"max":100,"row":83,"off":116}]},{"id":10,"name":"TREMOLO","sel":1,"controls":[{"k":1,"label":"RATE","min":0,"max":100,"row":81,"off":121},{"k":2,"label":"DEPTH","min":0,"max":100,"row":82,"off":122}]},{"id":11,"name":"PHASE 90","sel":2,"controls":[{"k":1,"label":"SPEED","min":0,"max":100,"row":81,"off":124},{"k":2,"label":"INTENSITY","min":0,"max":100,"row":82,"off":125}]},{"id":12,"name":"PHASE 100","sel":2,"controls":[{"k":1,"label":"SPEED","min":0,"max":100,"row":81,"off":124},{"k":2,"label":"INTENSITY","min":0,"max":100,"row":82,"off":125}]},{"id":13,"name":"U-VIBE","sel":2,"controls":[{"k":1,"label":"SPEED","min":0,"max":100,"row":81,"off":124},{"k":2,"label":"DEPTH","min":0,"max":100,"row":82,"off":125},{"k":3,"label":"VOLUME","min":0,"max":100,"row":83,"off":126},{"k":4,"label":"SWITCH","kind":"toggle","min":0,"max":100,"row":84,"off":127}]}]},"DLY":{"enableRow":8,"typeRow":87,"selOff":128,"headers":[26,27,28],"models":[{"id":1,"name":"ANALOG DELAY","sel":0,"controls":[{"k":1,"label":"LEVEL","min":0,"max":100,"row":88,"off":130},{"k":2,"label":"TIME","min":0,"max":100,"row":89,"off":131},{"k":3,"label":"REPEAT","min":0,"max":100,"row":90,"off":132},{"k":4,"label":"NOTA (SUB D)","kind":"select","options":["1/32","1/8 T","1/16","1/4 T","1/8","1/8 D","1/4"],"extra":true,"row":91,"off":133}]},{"id":2,"name":"MODULATION","sel":0,"controls":[{"k":1,"label":"LEVEL","min":0,"max":100,"row":88,"off":130},{"k":2,"label":"TIME","min":0,"max":100,"row":89,"off":131},{"k":3,"label":"REPEAT","min":0,"max":100,"row":90,"off":132},{"k":4,"label":"MOD","min":0,"max":100,"row":91,"off":133},{"k":5,"label":"NOTA (SUB D)","kind":"select","options":["1/32","1/8 T","1/16","1/4 T","1/8","1/8 D","1/4"],"extra":true,"row":92,"off":134}]},{"id":3,"name":"TAPE ECHO","sel":1,"controls":[{"k":1,"label":"LEVEL","min":0,"max":100,"row":88,"off":136},{"k":2,"label":"TIME","min":0,"max":100,"row":89,"off":137},{"k":3,"label":"REPEAT","min":0,"max":100,"row":90,"off":138},{"k":4,"label":"NOTA (SUB D)","kind":"select","options":["1/32","1/8 T","1/16","1/4 T","1/8","1/8 D","1/4"],"extra":true,"row":91,"off":139}]},{"id":4,"name":"DIGI DELAY","sel":2,"controls":[{"k":1,"label":"LEVEL","min":0,"max":100,"row":88,"off":141},{"k":2,"label":"TIME","min":0,"max":100,"row":89,"off":142},{"k":3,"label":"REPEAT","min":0,"max":100,"row":90,"off":143},{"k":4,"label":"NOTA (SUB D)","kind":"select","options":["1/32","1/8 T","1/16","1/4 T","1/8","1/8 D","1/4"],"extra":true,"row":91,"off":144}]},{"id":5,"name":"PAN DELAY","sel":2,"controls":[{"k":1,"label":"D.LEVEL","min":0,"max":100,"row":88,"off":141},{"k":2,"label":"TIME","min":0,"max":100,"row":89,"off":142},{"k":3,"label":"REPEAT","min":0,"max":100,"row":90,"off":143},{"k":4,"label":"NOTA (SUB D)","kind":"select","options":["1/32","1/8 T","1/16","1/4 T","1/8","1/8 D","1/4"],"extra":true,"row":91,"off":144}]}]},"RVB":{"enableRow":9,"typeRow":93,"selOff":145,"headers":[29,30,31],"models":[{"id":1,"name":"SPRING","sel":0,"controls":[{"k":1,"label":"LEVEL","min":0,"max":100,"row":94,"off":147},{"k":2,"label":"DECAY","min":0,"max":100,"row":95,"off":148}]},{"id":2,"name":"PLATE","sel":1,"controls":[{"k":1,"label":"LEVEL","min":0,"max":100,"row":94,"off":150},{"k":2,"label":"DECAY","min":0,"max":100,"row":95,"off":151}]},{"id":3,"name":"SHIMMER","sel":1,"controls":[{"k":1,"label":"MIX","min":0,"max":100,"row":94,"off":150},{"k":2,"label":"DECAY","min":0,"max":100,"row":95,"off":151},{"k":3,"label":"SHIM","min":0,"max":100,"row":96,"off":152}]},{"id":4,"name":"ROOM","sel":2,"controls":[{"k":1,"label":"LEVEL","min":0,"max":100,"row":94,"off":154},{"k":2,"label":"DECAY","min":0,"max":100,"row":95,"off":155},{"k":3,"label":"TONE","min":0,"max":100,"row":96,"off":156}]},{"id":5,"name":"HALL","sel":2,"controls":[{"k":1,"label":"LEVEL","min":0,"max":100,"row":94,"off":154},{"k":2,"label":"DECAY","min":0,"max":100,"row":95,"off":155},{"k":3,"label":"LIVELINESS","min":0,"max":100,"row":96,"off":156},{"k":4,"label":"PRE.D","min":0,"max":100,"row":97,"off":157}]}]}},"exp":{"off":33,"rows":[11,12,13,14,15]},"patchLevel":{"row":99,"off":180}};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const HDR = [0xF0,0x43,0x58,0x70], OP_READ = 0x00, OP_REPLY = 0x02;
+const CMD = { CURRENT: 0x0C, CCTABLE: 0x0F, HANDSHAKE: 0x62, NOTIFY: 0x7E };
+const BLOCK_ORDER = ["NG","BST","FX","SR","AMP","CAB","EQ","MOD","DLY","RVB"];
+const BLOCK_NAME = {NG:"Noise Gate",BST:"Boost / Drive",FX:"Comp / FX",SR:"Send / Return",AMP:"Amp",CAB:"Cab",EQ:"EQ",MOD:"Modulation",DLY:"Delay",RVB:"Reverb"};
+const BLOCK_COLOR = {NG:["#39404a","#22262c"],BST:["#5a3a12","#2e1f0b"],FX:["#1d4a3a","#122b22"],SR:["#39404a","#22262c"],AMP:["#4a3418","#2a1d0e"],CAB:["#4a2730","#2a161b"],EQ:["#21444a","#13282c"],MOD:["#1f3c5a","#13243a"],DLY:["#173f52","#0e2633"],RVB:["#3b2c5a","#221a36"]};
+const EXP_MODULES = [["BST",["GAIN","LEVEL"]],["FX",["SENSITIVITY"]],["AMP",["GAIN","LEVEL"]],["MOD",["RATE","DEPTH","LEVEL"]],["DLY",["LEVEL","TIME","REPEAT"]],["RVB",["LEVEL","DECAY"]],["VOLUME",["LEVEL"]]];
+const EXP_TAPERS = ["10A","15A","4G","3B","15C","10C"];
+
+let access=null, input=null, output=null, pending=[], blob=null, ccTable=null, sysexOk=null;
+let curSlot=0, verify=null, pollTimer=null, readTimer=null, touching=0, diagLines=[];
+
+function diag(t){ const line = new Date().toISOString().slice(11,19)+"  "+t; diagLines.push(line); if (diagLines.length>200) diagLines.shift(); $("diag").textContent = diagLines.join("\n"); }
+function hx(a){ return Array.from(a).map(b=>b.toString(16).padStart(2,"0").toUpperCase()).join(" "); }
+function setStatus(t, cls){ const s=$("status"); s.textContent=t; s.className=cls||""; }
+let toastT=null;
+function toast(t, cls){ const e=$("toast"); e.textContent=t; e.className="show "+(cls||""); clearTimeout(toastT); toastT=setTimeout(()=>e.className="", 2600); }
+
+// ---------- MIDI ----------
+function isTrident(m){ return m.length>=7 && m[0]===0xF0 && m[1]===0x43 && m[2]===0x58 && m[3]===0x70 && m[m.length-1]===0xF7; }
+function isTridentPort(n){ n=(n||"").toLowerCase(); return n.includes("nme-5")||n.includes("nme5")||n.includes("trident"); }
+function request(cmd, op=OP_READ, payload=[], timeout=1500){
+  return new Promise((resolve,reject)=>{
+    const e={cmd,resolve,reject}; e.timer=setTimeout(()=>{ pending=pending.filter(p=>p!==e); reject(new Error("bez odpovede")); }, timeout);
+    pending.push(e);
+    try { output.send([...HDR,cmd,op,...payload,0xF7]); } catch(err){ clearTimeout(e.timer); pending=pending.filter(p=>p!==e); reject(err); }
+  });
+}
+function onMidi(ev){
+  const m = Array.from(ev.data);
+  if (m.length===1) return;
+  if (isTrident(m) && (m[5]===OP_REPLY || (m[4]===CMD.HANDSHAKE && m[5]===0x03))){
+    const i = pending.findIndex(p=>p.cmd===m[4]);
+    if (i>=0){ const p=pending.splice(i,1)[0]; clearTimeout(p.timer); p.resolve(m); return; }
+  }
+  const st = m[0]&0xF0;
+  if (st===0xC0 || (isTrident(m) && m[4]===CMD.NOTIFY) || st===0xB0) scheduleRead(st===0xB0 ? 400 : 250);
+}
+async function connect(){
+  if (!navigator.requestMIDIAccess){ setStatus("Tento prehliadač nevie MIDI. Otvorte stránku v aplikácii MIDIWeb Browser.","err"); diag("navigator.requestMIDIAccess chýba"); return; }
+  setStatus("Pripájam…");
+  try { access = await navigator.requestMIDIAccess({sysex:true}); diag("MIDI prístup so SysEx: OK"); }
+  catch(e){
+    diag("SysEx prístup zamietnutý: "+e.message+" – skúšam bez SysEx");
+    try { access = await navigator.requestMIDIAccess(); sysexOk=false; } catch(e2){ setStatus("MIDI prístup zamietnutý: "+e2.message,"err"); return; }
+  }
+  const ins=[...access.inputs.values()], outs=[...access.outputs.values()];
+  diag("Vstupy: "+(ins.map(p=>p.name).join(", ")||"žiadne")+" | Výstupy: "+(outs.map(p=>p.name).join(", ")||"žiadne"));
+  input=ins.find(p=>isTridentPort(p.name)); output=outs.find(p=>isTridentPort(p.name));
+  if (!input||!output){ setStatus("Trident sa nenašiel. Je pripojený a zapnutý?","err"); return; }
+  try { await input.open?.(); await output.open?.(); } catch(e){ diag("open: "+e.message); }
+  input.onmidimessage = onMidi;
+  access.onstatechange = ev => { if (ev.port && isTridentPort(ev.port.name) && ev.port.state==="disconnected"){ disconnect(); setStatus("Trident odpojený","err"); } };
+  $("btnConnect").textContent="Odpojiť"; $("btnRead").disabled=false; $("btnTest").disabled=false;
+  setStatus("Pripojené: "+input.name,"on");
+  try { const r=await request(CMD.HANDSHAKE,0x01,[2,0,1,0,0,0,0,0]); diag("Handshake: "+hx(r)); } catch(e){ diag("Handshake bez odpovede"); }
+  try { const r=await request(CMD.CCTABLE); const t=r.slice(6,-1); if (t.length>=104){ ccTable=t; diag("Tabuľka CC načítaná"); } } catch(e){ diag("Tabuľka CC: "+e.message+" (použijem predvolenú)"); }
+  await readPreset(true);
+  clearInterval(pollTimer); pollTimer=setInterval(()=>{ if (!touching && !verify) readPreset(false); }, 2000);
+}
+function disconnect(){
+  clearInterval(pollTimer); if (input) input.onmidimessage=null;
+  try { input?.close?.(); output?.close?.(); } catch{}
+  input=output=null; $("btnConnect").textContent="Pripojiť"; $("btnRead").disabled=true; $("btnTest").disabled=true; setStatus("Nepripojené");
+}
+function ccFor(row){ return ccTable && ccTable[row]!==undefined && ccTable[row]<128 ? ccTable[row] : row; }
+function sendRow(row, val, label, check){
+  if (!output) return;
+  const msg=[0xB0, ccFor(row), val&0x7F];
+  output.send(msg); diag("→ "+label+": CC "+msg[1]+" = "+msg[2]);
+  verify = check ? {...check, label, val, t:Date.now()} : null;
+  scheduleRead(300);
+}
+function scheduleRead(ms){ clearTimeout(readTimer); readTimer=setTimeout(()=>readPreset(false), ms); }
+async function readPreset(first){
+  if (!output || pending.length) return;
+  let m;
+  try { m = await request(CMD.CURRENT); }
+  catch(e){
+    if (first){ sysexOk=false; diag("Čítanie presetu (SysEx 0x0C): "+e.message); setStatus("Pripojené, ale preset sa nedá načítať (SysEx nefunguje). Zmeny sa dajú posielať len naslepo.","err"); renderNoSysex(); }
+    if (verify){ toast("Odoslané: "+verify.label+" (bez overenia)"); verify=null; }
+    return;
+  }
+  sysexOk=true;
+  const b = m.slice(7,-1);
+  if (b.length<182){ diag("Krátka odpoveď presetu: "+b.length+" B"); return; }
+  if (first) diag("Preset načítaný (slot "+m[6]+")");
+  const changed = !blob || hx(blob)!==hx(b);
+  blob=b; const slot=m[6];
+  if (verify){
+    const off = typeof verify.off==="function" ? verify.off(b) : verify.off;
+    const ok = off!=null && b[off]===verify.expect;
+    toast(ok ? "✓ "+verify.label : "✗ Pedál nezmenil: "+verify.label, ok?"ok":"bad");
+    if (!ok) diag("Overenie zlyhalo: "+verify.label+" – očakávané "+verify.expect+", v presete "+(off!=null?b[off]:"?")+" (bajt "+off+")");
+    verify=null;
+  }
+  if (changed && !touching) render(slot);
+}
+
+// ---------- Preset model (offsets from Trident.exe) ----------
+function blockState(id){
+  const B=DATA.blocks[id];
+  const sel = B.selOff!=null ? Math.min(2,blob[B.selOff]) : 0;
+  const hOff = B.headers[sel];
+  const h = blob[hOff];
+  return { hOff, header:h, model:h&0x3F, enabled:(h&0x40)===0 };
+}
+function modelOf(id, modelId){ return DATA.blocks[id].models.find(m=>m.id===modelId); }
+function selectorFor(id, modelId){ const m=modelOf(id,modelId); return m?m.sel:0; }
+
+// ---------- UI ----------
+function el(tag, attrs={}, ...kids){ const e=document.createElement(tag); for (const [k,v] of Object.entries(attrs)){ if (k.startsWith("on")) e.addEventListener(k.slice(2),v); else if (k==="style") e.style.cssText=v; else e.setAttribute(k,v); } kids.flat().forEach(k=>e.append(k)); return e; }
+function presetName(){
+  let s=""; for (let i=0x9F;i<0x9F+16;i++){ const c=blob[i]; if (c<32||c>126) break; s+=String.fromCharCode(c); } return s.trim();
+}
+function render(slot){
+  curSlot=slot;
+  $("intro").style.display="none";
+  const bank = Math.floor(slot/3)+1, ch="ABC"[slot%3]||"";
+  $("preset").innerHTML = `<b>${esc(presetName()||"—")}</b><span>preset ${slot+1} · ${bank}${ch}</span>`;
+  const box=$("pedals"); box.innerHTML="";
+  box.append(renderExp());
+  for (const id of BLOCK_ORDER) box.append(renderBlock(id));
+  box.append(renderGlobal());
+}
+function renderNoSysex(){
+  $("intro").style.display="none";
+  const box=$("pedals"); box.innerHTML="";
+  box.append(el("div",{class:"card"}, el("h2",{},"OBMEDZENÝ REŽIM"), el("div",{class:"note"},"Táto aplikácia neprepúšťa SysEx, preto sa nedá načítať aktuálny preset. Funguje len posielanie zmien expression pedálu bez overenia.")));
+  if (!blob) blob=new Array(182).fill(0); box.append(renderExp());
+}
+function pedalShell(id, title, colors, enabled, headExtra){
+  const p=el("section",{class:"pedal"+(enabled===false?" off":""),style:`--pc:${colors[0]};--pc2:${colors[1]}`});
+  const head=el("div",{class:"ph"}, el("div",{class:"led"}), el("div",{class:"tag"},title), ...headExtra);
+  p.append(head); return p;
+}
+function renderBlock(id){
+  const B=DATA.blocks[id], st=blockState(id), model=modelOf(id,st.model);
+  const sw=el("label",{class:"sw"}); const cb=el("input",{type:"checkbox"}); cb.checked=st.enabled; sw.append(cb, el("span"));
+  cb.addEventListener("change", ()=>{
+    const v = st.model | (cb.checked?0:0x40);
+    sendRow(B.enableRow, v, BLOCK_NAME[id]+(cb.checked?" zapnutý":" vypnutý"), {off:b=>blockStateFrom(id,b).hOff, expect:v});
+  });
+  let head=[sw];
+  const sel=el("select");
+  B.models.forEach(m=>sel.append(el("option",{value:m.id},m.name)));
+  if (!model) sel.append(el("option",{value:st.model},"? ("+st.model+")"));
+  sel.value=String(st.model);
+  sel.addEventListener("change", ()=>{
+    const mid=+sel.value, v=mid|(st.enabled?0:0x40);
+    sendRow(B.typeRow, v, BLOCK_NAME[id]+": "+(modelOf(id,mid)?.name||mid), {off:b=>blockStateFrom(id,b).hOff, expect:v});
+  });
+  if (B.models.length>1) head=[sel, sw]; else head=[el("div",{style:"flex:1;font-weight:600"},model?model.name:BLOCK_NAME[id]), sw];
+  const p=pedalShell(id, id==="SR"?"S/R":id, BLOCK_COLOR[id], st.enabled, head);
+  const body=el("div",{class:"pb"});
+  if (id==="EQ") body.append(el("div",{class:"note"},"Úpravu EQ zatiaľ treba robiť v editore na PC."));
+  else if (model) for (const c of model.controls) body.append(renderControl(c, blob[c.off], (v)=>{
+    sendRow(c.row, v, (model.name+" "+c.label+" = "+fmt(c,v)), {off:c.off, expect:v});
+  }));
+  if (body.childNodes.length) p.append(body);
+  return p;
+}
+function blockStateFrom(id, b){ const save=blob; blob=b; const s=blockState(id); blob=save; return s; }
+function fmt(c, v){
+  if (c.kind==="select") return c.options[v] ?? String(v);
+  if (c.kind==="toggle") return v>c.min ? "ON" : "OFF";
+  return String(v);
+}
+function renderControl(c, value, commit){
+  const wrap=el("div",{class:"ctl"});
+  const valEl=el("span",{class:"val"}, fmt(c,value));
+  const lab=el("div",{class:"cl"}, el("span",{}, c.label, c.extra?el("span",{class:"new"},"  NOVÉ"):""), valEl);
+  wrap.append(lab);
+  if (c.kind==="select"){
+    const s=el("select"); c.options.forEach((o,i)=>s.append(el("option",{value:i},o)));
+    if (value>=c.options.length) s.append(el("option",{value},String(value)));
+    s.value=String(value); s.addEventListener("change",()=>{ valEl.textContent=fmt(c,+s.value); commit(+s.value); });
+    wrap.append(s); return wrap;
+  }
+  if (c.kind==="toggle"){
+    const sw=el("label",{class:"sw"}); const cb=el("input",{type:"checkbox"}); cb.checked=value>c.min; sw.append(cb,el("span"));
+    cb.addEventListener("change",()=>{ const v=cb.checked?c.max:c.min; valEl.textContent=fmt(c,v); commit(v); });
+    lab.lastChild.replaceWith(sw); return wrap;
+  }
+  const min=c.min??0, max=c.max??100;
+  const r=el("input",{type:"range",min,max,step:1}); r.value=Math.min(max,Math.max(min,value));
+  const paint=()=>r.style.setProperty("--p", ((r.value-min)/(max-min||1)*100)+"%"); paint();
+  const set=(v,send)=>{ v=Math.min(max,Math.max(min,v)); r.value=v; paint(); valEl.textContent=v; if (send) commit(v); };
+  r.addEventListener("input",()=>{ valEl.textContent=r.value; paint(); });
+  r.addEventListener("change",()=>commit(+r.value));
+  r.addEventListener("pointerdown",()=>touching++); r.addEventListener("touchstart",()=>touching++,{passive:true});
+  const release=()=>setTimeout(()=>{ touching=Math.max(0,touching-1); },300);
+  r.addEventListener("pointerup",release); r.addEventListener("touchend",release); r.addEventListener("pointercancel",release);
+  const minus=el("button",{type:"button"},"−"), plus=el("button",{type:"button"},"+");
+  minus.addEventListener("click",()=>set(+r.value-1,true)); plus.addEventListener("click",()=>set(+r.value+1,true));
+  wrap.append(el("div",{class:"row"}, minus, r, plus));
+  return wrap;
+}
+function renderExp(){
+  const o=DATA.exp.off; const v=[0,1,2,3,4].map(i=>blob[o+i]);
+  const mod=EXP_MODULES[v[0]]||["?",[]];
+  const p=pedalShell("EXP","EXP",["#3a2f4a","#221c2c"],true,[el("div",{style:"flex:1;font-weight:600"},"Expression pedál")]);
+  p.querySelector(".led").style.visibility="hidden";
+  const body=el("div",{class:"pb"});
+  const ctrls=[
+    {row:11,label:"MODULE",kind:"select",options:EXP_MODULES.map(m=>m[0]),i:0},
+    {row:12,label:"PARA",kind:"select",options:mod[1],i:1},
+    {row:13,label:"TAPER",kind:"select",options:EXP_TAPERS,i:2},
+    {row:14,label:"MIN",min:0,max:100,i:3},
+    {row:15,label:"MAX",min:0,max:100,i:4}];
+  for (const c of ctrls) body.append(renderControl(c, v[c.i], val=>{
+    sendRow(c.row, val, "EXP "+c.label+" = "+fmt(c,val), sysexOk===false?null:{off:o+c.i, expect:val});
+    if (c.row===11 && blob){ blob[o]=val; blob[o+1]=0; if (sysexOk===false) renderNoSysex(); else render(curSlot); }
+  }));
+  p.append(body); return p;
+}
+function renderGlobal(){
+  const p=pedalShell("PATCH","PATCH",["#2c3038","#1d2026"],true,[el("div",{style:"flex:1;font-weight:600"},"Preset")]);
+  p.querySelector(".led").style.visibility="hidden";
+  const body=el("div",{class:"pb"}); const c={row:DATA.patchLevel.row,label:"PATCH LEVEL",min:0,max:100};
+  body.append(renderControl(c, blob[DATA.patchLevel.off], v=>sendRow(c.row,v,"Patch level = "+v,{off:DATA.patchLevel.off,expect:v})));
+  p.append(body); return p;
+}
+async function test(){
+  $("diagBox").open=true; diag("— Test spojenia —");
+  diag("Prehliadač: "+navigator.userAgent);
+  try { const r=await request(CMD.HANDSHAKE,0x01,[2,0,1,0,0,0,0,0]); diag("Handshake OK: "+hx(r)); } catch(e){ diag("Handshake: "+e.message); }
+  try { const r=await request(CMD.CURRENT); diag("SysEx čítanie presetu OK ("+(r.length-8)+" B)"); toast("Spojenie aj SysEx fungujú","ok"); }
+  catch(e){ diag("SysEx čítanie presetu: "+e.message); toast("SysEx nefunguje – len posielanie zmien","bad"); }
+}
+$("btnConnect").onclick=()=> output ? disconnect() : connect();
+$("btnRead").onclick=()=>{ blob=null; readPreset(false); };
+$("btnTest").onclick=test;
+$("btnCopy").onclick=()=>{ navigator.clipboard?.writeText(diagLines.join("\n")).then(()=>toast("Skopírované","ok")).catch(()=>toast("Kopírovanie nefunguje")); };
+if (!navigator.requestMIDIAccess){ setStatus("Tento prehliadač nevie MIDI. Otvorte stránku v aplikácii MIDIWeb Browser.","err"); }
+</script>
+</body>
+</html>
