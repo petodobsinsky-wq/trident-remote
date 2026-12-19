@@ -880,6 +880,20 @@ async function irPrepare(file){
   return {buf, rate:ab.sampleRate, len:ab.length, gain:g};
 }
 function irName(file){ return (file.name.replace(/\.[^.]*$/,"").replace(/[^\x20-\x7E]/g,"_")).slice(0,31); }
+// Kópia IR presetov v tomto zariadení (ako originálny editor: NUX/Trident/IR….bin v počítači) – pedál IR späť poslať nevie.
+let irStoreCache={};
+function irDb(){ return new Promise((res,rej)=>{ const r=indexedDB.open("trident-ir",1); r.onupgradeneeded=()=>r.result.createObjectStore("ir"); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function irStorePut(slot, name, fb){
+  irStoreCache[slot]={name, fb:new Uint8Array(fb), t:Date.now()};
+  try { const db=await irDb(); await new Promise((res,rej)=>{ const tx=db.transaction("ir","readwrite"); tx.objectStore("ir").put(irStoreCache[slot], slot); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); }); }
+  catch(e){ diag("Kópia IR v zariadení: "+e.message); }
+}
+async function irStoreLoad(){
+  try { const db=await irDb(); await new Promise((res,rej)=>{ const tx=db.transaction("ir"), st=tx.objectStore("ir"), c=st.openCursor();
+    c.onsuccess=()=>{ const k=c.result; if (k){ irStoreCache[k.key]=k.value; k.continue(); } }; tx.oncomplete=res; tx.onerror=()=>rej(tx.error); }); }
+  catch(e){ diag("Kópia IR v zariadení: "+e.message); }
+}
+irStoreLoad();
 async function irSendData(slot, fb, lib, prog){
   const CD=lib?IRLIB_DATA:IR_DATA;
   for (let off=0; off<IR_N; off+=32){
@@ -907,6 +921,7 @@ async function irUpload(){
     await irSendData(slot, fb, lib, pct=>refreshIr("Nahrávam IR… "+pct+" %"));
     const nm=irName(irFile);
     await irSendName(slot, nm, lib);
+    if (!lib) await irStorePut(slot, nm, fb);
     const where=(lib?"knižnice IR, miesto ":"presetu ")+String(slot+1).padStart(2,"0");
     diag("IR „"+nm+"“ nahraná do "+where);
     toast("✓ IR nahraná do "+where,"ok");
@@ -1017,8 +1032,18 @@ function pfParse(ab){
   if (!out.length) throw new Error("súbor neobsahuje žiadny preset");
   return {list:out, old};
 }
-function pfBuild(slot, data){
-  const u=new Uint8Array(PF_NEW); new DataView(u.buffer).setUint32(0,slot,true); u.set(data.slice(0,182),4); return u;
+function pfBuild(slot, data, ir){
+  const u=new Uint8Array(PF_NEW), dv=new DataView(u.buffer); dv.setUint32(0,slot,true); u.set(data.slice(0,182),4);
+  if (ir && ir.fb && ir.fb.length===IR_N*4){
+    dv.setUint32(0xBA,1,true);
+    for (let i=0;i<Math.min(31,ir.name.length);i++) u[0xBE+i]=ir.name.charCodeAt(i)&0x7F;
+    const h=0xDE, tag=(o,t)=>{ for (let i=0;i<4;i++) u[o+i]=t.charCodeAt(i); };
+    tag(h,"RIFF"); dv.setUint32(h+4,36+IR_N*4,true); tag(h+8,"WAVE"); tag(h+12,"fmt "); dv.setUint32(h+16,16,true);
+    dv.setUint16(h+20,3,true); dv.setUint16(h+22,1,true); dv.setUint32(h+24,48000,true); dv.setUint32(h+28,192000,true); dv.setUint16(h+32,4,true); dv.setUint16(h+34,32,true);
+    tag(h+36,"data"); dv.setUint32(h+40,IR_N*4,true);
+    u.set(ir.fb, 0x10A);
+  }
+  return u;
 }
 async function pfWrite(rec, dest, prog){
   if (rec.ir){
@@ -1026,6 +1051,7 @@ async function pfWrite(rec, dest, prog){
     await waitIdle();
     await irSendName(dest, rec.ir.name, false);
     await irSendData(dest, rec.ir.fb, false, pct=>prog("IR "+pct+" %"));
+    await irStorePut(dest, rec.ir.name, rec.ir.fb);
   }
   prog("preset…");
   return await writePreset(dest, rec.data);
@@ -1076,9 +1102,13 @@ function renderPatchFile(){
   }
   const ex=el("button",{type:"button"},"Uložiť aktuálny preset ako .tridentpatch");
   ex.onclick=()=>{ if (!blob) return; const nm=(presetName(blob)||"preset").replace(/[^\w\- ]+/g,"").trim()||"preset";
-    shareFile(pfBuild(slotKnown?curSlot:0, Array.from(blob)), String((slotKnown?curSlot:0)+1).padStart(2,"0")+" "+nm+".tridentpatch", "application/octet-stream"); };
+    const sl=slotKnown?curSlot:0;
+    shareFile(pfBuild(sl, Array.from(blob), irStoreCache[sl]), String(sl+1).padStart(2,"0")+" "+nm+".tridentpatch", "application/octet-stream"); };
   if (!blob) ex.disabled=true;
-  body.append(el("div",{class:"cl"},el("span",{},"EXPORT")), ex, el("div",{class:"note"},"Export obsahuje len nastavenia presetu, nie vlastnú IR."));
+  const kept=slotKnown?irStoreCache[curSlot]:null;
+  body.append(el("div",{class:"cl"},el("span",{},"EXPORT")), ex, el("div",{class:"note"}, kept
+    ? "Export obsahuje aj vlastnú IR „"+kept.name+"“ (kópia v tomto zariadení z "+new Date(kept.t).toLocaleDateString("sk-SK")+")."
+    : "Pre tento preset nemá zariadenie kópiu vlastnej IR, export obsahuje len nastavenia. Pedál IR späť poslať nevie – kópia vzniká pri nahratí IR cez túto stránku, ako v originálnom editore."));
   p.append(body); return p;
 }
 // ---------- Backup ----------
