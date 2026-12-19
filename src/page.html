@@ -301,7 +301,11 @@ function renderBlock(id){
   return p;
 }
 function blockStateFrom(id, b){ const save=blob; blob=b; const s=blockState(id); blob=save; return s; }
+// Display conversions from Trident.exe: cut tables (0x448020 / 0x4481a0), cab level (0x46b81c).
+function hz(f){ return f>=1000 ? (f/1000).toFixed(f>=10000?1:2).replace(/\.?0+$/,"")+" kHz" : f+" Hz"; }
 function fmt(c, v){
+  if (c.fmt==="lowCut" || c.fmt==="highCut"){ const t=DATA.tables[c.fmt]; return t[Math.max(0,Math.min(100,v))]!==undefined ? hz(t[Math.max(0,Math.min(100,v))]) : String(v); }
+  if (c.fmt==="db24"){ const db=Math.max(0,Math.min(1,v/100))*24-12; return (db>0?"+":"")+db.toFixed(1)+" dB"; }
   if (c.kind==="select") return c.options[v] ?? String(v);
   if (c.kind==="toggle") return v>c.min ? "ON" : "OFF";
   return String(v);
@@ -325,8 +329,8 @@ function renderControl(c, value, commit){
   const min=c.min??0, max=c.max??100;
   const r=el("input",{type:"range",min,max,step:1}); r.value=Math.min(max,Math.max(min,value));
   const paint=()=>r.style.setProperty("--p", ((r.value-min)/(max-min||1)*100)+"%"); paint();
-  const set=(v,send)=>{ v=Math.min(max,Math.max(min,v)); r.value=v; paint(); valEl.textContent=v; if (send) commit(v); };
-  r.addEventListener("input",()=>{ valEl.textContent=r.value; paint(); });
+  const set=(v,send)=>{ v=Math.min(max,Math.max(min,v)); r.value=v; paint(); valEl.textContent=fmt(c,v); if (send) commit(v); };
+  r.addEventListener("input",()=>{ valEl.textContent=fmt(c,+r.value); paint(); });
   r.addEventListener("change",()=>commit(+r.value));
   r.addEventListener("pointerdown",()=>touching++); r.addEventListener("touchstart",()=>touching++,{passive:true});
   const release=()=>setTimeout(()=>{ touching=Math.max(0,touching-1); },300);
