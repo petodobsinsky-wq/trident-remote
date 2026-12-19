@@ -20,9 +20,23 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#1a1205;font-weig
 button:disabled{opacity:.45}
 #status{font-size:13px;color:var(--mute);margin-top:6px;min-height:18px}
 #status.on{color:var(--ok)}#status.err{color:var(--bad)}
+.tempo{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.trow{display:flex;gap:6px;align-items:center}
+.tinfo{flex:1;min-width:0;display:flex;flex-direction:column}.tinfo b{font-size:20px;color:var(--acc)}.tinfo span{font-size:12px;color:var(--mute)}
+.bpmin{width:64px;text-align:center;font:inherit;font-weight:700;background:#14161a;color:var(--txt);border:1px solid #3a3e47;border-radius:10px;padding:8px 4px;-webkit-user-select:text;user-select:text}
+.tapbtn{min-width:72px;min-height:48px;font-size:17px}.tapbtn.flash{animation:tapf .18s}
+@keyframes tapf{from{background:#fff;border-color:#fff}}
+.psearch{display:flex;gap:8px;margin-top:8px}.psearch input{flex:1;min-width:0;font:inherit;background:#14161a;color:var(--txt);border:1px solid #3a3e47;border-radius:10px;padding:8px 12px;-webkit-user-select:text;user-select:text}
+.presults{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-height:40vh;overflow:auto}.presults button{padding:6px 10px;min-height:34px;font-size:13px}
+.presults .none{color:var(--mute);font-size:13px}
+.help h3{margin:14px 0 4px;font-size:13px;letter-spacing:1px;color:var(--acc)}.help ul,.help ol{margin:4px 0;padding-left:20px}.help li{margin:3px 0}
+.help .warn{background:#3a2410;border:1px solid #7a4a18;border-radius:10px;padding:10px 12px;margin:8px 0}
+.help b.new{color:var(--acc)}
+.share{border:1px solid var(--acc);}
 .pbar{display:flex;gap:8px;margin-top:8px}
 .pbar select{flex:1;min-width:0;font-weight:600}
-.pbar button{min-width:52px;font-size:16px}
+.pbar button{min-width:44px;padding:9px 10px;font-size:16px}
+.share .row button{font-size:15px;padding:9px 14px}
 #preset{display:flex;align-items:baseline;gap:8px;margin-top:4px}
 #preset b{font-size:20px;letter-spacing:.5px}
 #preset span{color:var(--mute);font-size:13px}
@@ -206,8 +220,10 @@ body.loaded .brand small{display:none}
     <button id="pPrev" type="button" aria-label="Previous preset">◀</button>
     <select id="presetSel" aria-label="Preset"></select>
     <button id="pNext" type="button" aria-label="Next preset">▶</button>
+    <button id="pFind" type="button" aria-label="Search presets">🔍</button>
     <button id="btnSave" type="button" class="pri" aria-label="Save preset">Save</button>
   </div>
+  <div id="psearchBox" hidden><div class="psearch"><input id="psearch" type="search" placeholder="Search presets by name…" autocomplete="off"><button id="psClose" type="button">✕</button></div><div id="presults" class="presults"></div></div>
   <div id="chainbar" class="chainbar" hidden>
     <div id="chain"></div>
     <button id="btnOrder" type="button">✎ Order</button>
@@ -226,6 +242,56 @@ body.loaded .brand small{display:none}
     <div class="note">Changes go to the current preset. Tap Save to store them in the pedal permanently.</div>
   </div>
   <div id="pedals"></div>
+  <div class="card help" id="helpCard">
+    <details id="helpBox"><summary><b>ABOUT · HOW TO CONNECT · FEATURES</b></summary>
+      <div class="warn"><b>Unofficial tool – use at your own risk.</b> Trident Remote is a free community project. It is not made, supported or endorsed by NUX / Cherub Technology. It writes directly to your pedal. <b>Back up your presets first</b> (PRESETS card → Back up all presets). Tested on one Trident with recent firmware; other firmware versions may behave differently.</div>
+      <h3>HOW TO CONNECT</h3>
+      <ol>
+        <li><b>iPhone / iPad:</b> install the free <b>MIDIWeb Browser</b> app (Safari cannot talk to MIDI devices).</li>
+        <li>Connect the Trident's USB port to the phone with a <b>Lightning / USB-C to USB adapter</b> (Apple "Camera Adapter" or similar) and a USB cable.</li>
+        <li>Open this page in MIDIWeb and tap <b>Connect</b>. Allow MIDI access if asked.</li>
+        <li><b>Computer:</b> open the page in <b>Chrome or Edge</b>, connect the pedal by USB, tap Connect. Close the official Trident editor first – only one app can talk to the pedal at a time.</li>
+      </ol>
+      <h3>BASICS</h3>
+      <ul>
+        <li>Every change is sent to the pedal immediately and checked. Tap <b>Save</b> to store it in a preset slot permanently.</li>
+        <li><b>List</b> view shows all blocks one under another; <b>Chain</b> view shows the signal chain left → right – tap a block to edit it.</li>
+        <li><b>✎ Order</b> lets you move blocks in the chain.</li>
+        <li>Presets are numbered like on the pedal: <b>01A … 32C</b>.</li>
+      </ul>
+      <h3>WHAT THE OFFICIAL EDITOR DOESN'T HAVE</h3>
+      <ul>
+        <li><b class="new">Delay NOTE (subdivision)</b> – 1/32 … 1/4, triplets and dotted, editable from the page.</li>
+        <li><b class="new">Delay TEMPO</b> – time shown in ms and BPM, your own <b>TAP</b> button and ± BPM. Taps on the pedal show up here too.</li>
+        <li><b class="new">Expression pedal assignment</b> – choose what the EXP pedal controls in each preset, with min/max and taper.</li>
+        <li><b class="new">Global settings fully mapped</b> – output mode and output EQ, MIDI channel (OMNI, 1–16), PC IN/OUT, PARA FOLLOW, reverb/FX freeze, USB levels and USB routing.</li>
+        <li><b class="new">Expression pedal calibration</b> from the page, step by step, with a live position.</li>
+        <li><b class="new">Harmony KEY and MODE</b> (major / minor).</li>
+        <li><b class="new">A/B compare</b> – switch between the saved preset (A) and your edits (B).</li>
+        <li><b class="new">Undo</b> for every change.</li>
+        <li><b class="new">Search presets by name</b> – the 🔍 button next to the preset list.</li>
+        <li><b class="new">Share a preset as a link</b> – see below.</li>
+      </ul>
+      <h3>ALSO INCLUDED</h3>
+      <ul>
+        <li>All effect blocks and parameters, with sliders showing exact values (Hz, dB, ms).</li>
+        <li>Parametric and graphic EQ with draggable bands, S/R modes, block on/off, preset switching and saving with a name.</li>
+        <li>Backup of all presets to a file and in the page, restore one or all; <b>.tridentpatch</b> files from the official editor can be loaded too.</li>
+        <li>Custom IR upload into the USER cab and the 32 IR library slots, and sending an IR to other presets.</li>
+        <li>Short descriptions of every amp and drive pedal: what it sounds like and what it's good for (clean / crunch / lead…).</li>
+        <li>Works on iPhone and iPad – no installation, no account.</li>
+      </ul>
+      <h3>SHARING A PRESET BY LINK</h3>
+      <ul>
+        <li>PRESETS card → <b>Share the current preset as a link</b>. Send the link by message or e-mail.</li>
+        <li>There is no server: the whole preset (182 bytes) is packed <b>inside the link</b>, after the # sign. That part of a link is never sent to the internet – it stays on the phone, so nothing is stored anywhere.</li>
+        <li>Your friend opens the link in MIDIWeb (or Chrome on a computer), connects their Trident and picks the slot to load it into. Nothing is overwritten without confirming.</li>
+        <li>A custom IR in the USER cab is not included – send the IR file separately.</li>
+      </ul>
+      <h3>PRIVACY</h3>
+      <ul><li>The page runs entirely on your device and talks only to your pedal. Backups are kept in this browser's storage and in files you save.</li></ul>
+    </details>
+  </div>
   <div class="card">
     <details id="diagBox"><summary>Connection diagnostics</summary>
       <div class="row" style="margin-top:8px"><button id="btnTest" disabled>Test connection</button><button id="btnCopy">Copy</button></div>
@@ -556,6 +622,8 @@ function render(slot){
   box.style.minHeight=box.offsetHeight+"px"; box.innerHTML="";
   requestAnimationFrame(()=>{ box.style.minHeight=""; if (Math.abs(window.scrollY-keepY)>2) window.scrollTo(0,keepY); });
   const ids = chainIds();
+  const ii=document.getElementById("incIntro"); if (ii) ii.remove();
+  const inc=renderIncoming(); if (inc) box.append(inc);
   box.append(viewSwitch());
   if (view==="chain") box.append(renderChainView(ids));
   else ids.forEach((id,i)=>{
@@ -747,14 +815,53 @@ function renderBlock(id){
     sendRow(c.row, v, (model.name+" "+c.label+" = "+fmt(c,v)), {off:c.off, expect:v});
   }));
   if (id==="CAB") body.append(renderIr(st.model));
+  if (id==="DLY" && model) { const tr=tempoRow(model); if (tr) body.append(tr); }
   if (body.childNodes.length) p.append(body);
   return p;
 }
 function blockStateFrom(id, b){ const save=blob; blob=b; const s=blockState(id); blob=save; return s; }
+
+// ---------- Delay tempo: BPM readout + tap tempo ----------
+// ms per TIME value comes from Trident.exe (five tables, one per delay type).
+// Note lengths in quarter notes, same order as the NOTE (SUB D) list.
+const NOTE_Q=[0.125, 1/3, 0.25, 2/3, 0.5, 0.75, 1];
+let taps=[];
+function tempoRow(model){
+  const tc=model.controls.find(c=>c.fmt==="dly"), nc=model.controls.find(c=>c.kind==="select" && /NOTE/.test(c.label));
+  if (!tc) return null;
+  const tbl=DATA.tables.dly[tc.t], tv=Math.max(0,Math.min(100,blob[tc.off])), ms=tbl[tv];
+  const ni=nc?Math.max(0,Math.min(6,blob[nc.off])):6, q=NOTE_Q[ni], noteName=nc?nc.options[ni]:"1/4";
+  const bpm=Math.round(60000*q/ms);
+  const box=el("div",{class:"tempo"});
+  const info=el("div",{class:"tinfo"}, el("b",{},"≈ "+bpm+" BPM"), el("span",{}, ms+" ms · note "+noteName));
+  const setBpm=(b, how)=>{
+    b=Math.max(30,Math.min(300,b)); const want=60000/b*q;
+    let best=0; for (let i=0;i<=100;i++) if (Math.abs(tbl[i]-want)<Math.abs(tbl[best]-want)) best=i;
+    if (want<tbl[0]-1 || want>tbl[100]+1) toast("This delay reaches only "+tbl[0]+"–"+tbl[100]+" ms – set to the nearest","bad");
+    blob[tc.off]=best;
+    sendRow(tc.row, best, model.name+" TIME = "+tbl[best]+" ms ("+how+" "+Math.round(b)+" BPM)", {off:tc.off, expect:best});
+    render(curSlot);
+  };
+  const tap=el("button",{type:"button",class:"pri tapbtn"},"TAP");
+  tap.addEventListener("pointerdown",e=>{ e.preventDefault(); const now=performance.now();
+    if (taps.length && now-taps[taps.length-1]>2000) taps=[];
+    taps.push(now); if (taps.length>6) taps.shift();
+    tap.classList.remove("flash"); void tap.offsetWidth; tap.classList.add("flash");
+    if (taps.length>=2){ const iv=(taps[taps.length-1]-taps[0])/(taps.length-1); clearTimeout(tap._t); const b=60000/iv; tap.textContent=Math.round(b)+""; tap._t=setTimeout(()=>{ setBpm(b,"tap"); taps=[]; },900); }
+  });
+  const minus=el("button",{type:"button"},"−"), plus=el("button",{type:"button"},"+");
+  minus.onclick=()=>setBpm(bpm-1,"set"); plus.onclick=()=>setBpm(bpm+1,"set");
+  const inp=el("input",{type:"number",min:30,max:300,value:bpm,inputmode:"numeric",class:"bpmin","aria-label":"BPM"});
+  inp.addEventListener("change",()=>{ const b=+inp.value; if (b>=30&&b<=300) setBpm(b,"set"); });
+  box.append(el("div",{class:"cl"},el("span",{},"TEMPO")), el("div",{class:"trow"}, info, minus, inp, plus, tap),
+    el("div",{class:"note"},"Tap at least twice in time with the song. Tapping on the pedal also shows up here (the page re-reads the preset every 2 s)."));
+  return box;
+}
 // Display conversions from Trident.exe: cut tables (0x448020 / 0x4481a0), cab level (0x46b81c).
 function hz(f){ return f>=1000 ? (f/1000).toFixed(f>=10000?1:2).replace(/\.?0+$/,"")+" kHz" : f+" Hz"; }
 function fmt(c, v){
   if (c.fmt==="lowCut" || c.fmt==="highCut"){ const t=DATA.tables[c.fmt]; return t[Math.max(0,Math.min(100,v))]!==undefined ? hz(t[Math.max(0,Math.min(100,v))]) : String(v); }
+  if (c.fmt==="dly"){ const t=DATA.tables.dly[c.t]; const x=t&&t[Math.max(0,Math.min(100,v))]; return x ? x+" ms" : String(v); }
   if (c.fmt==="db24"){ const db=Math.max(0,Math.min(1,v/100))*24-12; return (db>0?"+":"")+db.toFixed(1)+" dB"; }
   if (c.fmt==="eq15"){ const db=(v-50)*0.3; return (db>0?"+":"")+db.toFixed(1)+" dB"; }
   if (c.fmt==="peqG"){ const db=v/10-18; return (db>0?"+":"")+db.toFixed(1)+" dB"; }
@@ -1428,6 +1535,64 @@ async function exportBackup(b){
     const a=el("a",{href:URL.createObjectURL(new Blob([text],{type:"application/json"})), download:name}); document.body.append(a); a.click(); a.remove();
   } catch(e){ diag("Downloading file: "+e.message); }
 }
+
+// ---------- Preset search ----------
+function runSearch(){
+  const q=$("psearch").value.trim().toLowerCase(), box=$("presults"); box.innerHTML="";
+  if (!q){ box.append(el("span",{class:"none"},"Type part of a name, e.g. \"lead\" or \"clean\". You can also type a number like 12B.")); return; }
+  const hits=[]; for (let i=0;i<slotCount;i++){ const n=(names[i]||""), s=sn(i); if (n.toLowerCase().includes(q) || s.toLowerCase()===q || s.toLowerCase().replace(/^0/,"")===q) hits.push(i); }
+  if (!hits.length) box.append(el("span",{class:"none"},names.filter(Boolean).length<slotCount ? "Nothing yet – preset names are still loading…" : "No preset matches."));
+  hits.slice(0,60).forEach(i=>{ const b=el("button",{type:"button",class:i===curSlot?"pri":""}, sn(i)+"  "+(names[i]||"—")); b.onclick=()=>{ selectPreset(i); closeSearch(); }; box.append(b); });
+}
+function closeSearch(){ $("psearchBox").hidden=true; $("psearch").value=""; }
+$("pFind").onclick=()=>{ const b=$("psearchBox"); b.hidden=!b.hidden; if (!b.hidden){ runSearch(); setTimeout(()=>$("psearch").focus(),50); } };
+$("psClose").onclick=closeSearch;
+$("psearch").addEventListener("input",runSearch);
+$("psearch").addEventListener("keydown",e=>{ if (e.key==="Enter"){ const f=$("presults").querySelector("button"); if (f) f.click(); } if (e.key==="Escape") closeSearch(); });
+
+// ---------- Share a preset as a link ----------
+// No server: the whole preset (182 bytes) is packed into the link itself, after the # sign.
+// The part after # never leaves the phone – GitHub does not even receive it.
+function b64u(bytes){ let s=""; bytes.forEach(b=>s+=String.fromCharCode(b)); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+function unb64u(t){ const s=atob(t.replace(/-/g,"+").replace(/_/g,"/")); return [...s].map(c=>c.charCodeAt(0)); }
+function shareLink(){
+  if (!blob || blob.length<182) return null;
+  return location.origin+location.pathname+"#preset="+b64u(blob.slice(0,182).map(x=>x&0x7F));
+}
+async function sharePreset(){
+  const url=shareLink(); if (!url){ toast("✗ No preset loaded","bad"); return; }
+  const nm=presetName()||"preset";
+  try { if (navigator.share){ await navigator.share({title:"Trident preset "+nm, text:"Trident preset \""+nm+"\" – open in Trident Remote:", url}); return; } } catch(e){ if (e && e.name==="AbortError") return; }
+  try { await navigator.clipboard.writeText(url); toast("✓ Link copied – paste it into a message","ok"); }
+  catch(e){ prompt("Copy this link:", url); }
+}
+let incoming=null;
+function showIncomingIntro(){ if (!incoming || blob) return; const old=document.getElementById("incIntro"); if (old) old.remove(); const c=renderIncoming(); c.id="incIntro"; $("intro").after(c); }
+setTimeout(showIncomingIntro,0);
+(function readShared(){
+  const m=/[#&]preset=([A-Za-z0-9_-]+)/.exec(location.hash); if (!m) return;
+  try { const d=unb64u(m[1]); if (d.length!==182 || d.some(x=>x>127)) throw 0; incoming=d; } catch(e){ incoming=null; }
+})();
+let incomingDest=null;
+function renderIncoming(){
+  if (!incoming) return null;
+  const nm=presetName(incoming)||"—";
+  const c=el("section",{class:"card share"}, el("h2",{},"SHARED PRESET"), el("div",{class:"note"},"Someone sent you the preset \""+nm+"\". "+(output?"Choose where to put it:":"Connect the pedal first, then choose where to put it.")));
+  if (output && slotCount){
+    const ds=el("select"); for (let i=0;i<slotCount;i++) ds.append(el("option",{value:i},"to "+sn(i)+"  "+(names[i]||"—")));
+    ds.value=String(incomingDest!==null?incomingDest:curSlot); ds.onchange=()=>{ incomingDest=+ds.value; };
+    const go=confirmButton("Load into the pedal","Tap again to overwrite that slot",async()=>{
+      const dest=+ds.value; go.disabled=true; go.textContent="Uploading…";
+      let ok=false; try { ok=await writePreset(dest, incoming); } catch(e){ diag("Shared preset: "+e.message); }
+      if (ok){ toast("✓ \""+nm+"\" saved to "+sn(dest),"ok"); incoming=null; history.replaceState(null,"",location.pathname+location.search); selectPreset(dest); renderPresetBar(); }
+      else { toast("✗ Upload not confirmed","bad"); go.disabled=false; go.textContent="Load into the pedal"; }
+    });
+    ds.addEventListener("change",()=>{ go.textContent="Load into the pedal"; });
+    const no=el("button",{type:"button"},"Ignore"); no.onclick=()=>{ incoming=null; history.replaceState(null,"",location.pathname+location.search); c.remove(); };
+    c.append(ds, el("div",{class:"row",style:"margin-top:8px"}, go, no), el("div",{class:"note"},"Custom IRs (USER cab) are not part of a shared link."));
+  }
+  return c;
+}
 async function writePreset(slot, data){
   await waitIdle();
   const mw=[...HDR, CMD.PRESET, 0x01, slot, ...data, 0xF7];
@@ -1454,6 +1619,9 @@ function renderBackup(){
   const p=pedalShell("BACKUP","PRESETS",["#2c3038","#1d2026"],true,[el("div",{class:"mname"},"All presets – backup & restore")]);
   p.querySelector(".led").style.visibility="hidden";
   const body=el("div",{class:"pb"});
+  const sh=el("button",{type:"button",class:"wide"},"🔗 Share the current preset as a link"); sh.onclick=sharePreset;
+  body.append(el("div",{class:"cl"},el("span",{},"SHARE")), sh, el("div",{class:"note"},"Sends a link with the whole preset inside it. Your friend opens it in Trident Remote and loads it into a slot they choose. No account or server needed."));
+  body.append(el("div",{class:"cl"},el("span",{},"BACKUP")));
   body.append(el("div",{class:"note"},"Saves all "+slotCount+" presets to a file on your iPhone and in this page's storage. Custom IRs are not included."));
   const bk=el("button",{type:"button",class:"pri wide"},"Back up all presets"); bk.onclick=()=>doBackup(bk); if (backupBusy) bk.disabled=true;
   body.append(bk);
