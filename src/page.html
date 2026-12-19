@@ -247,7 +247,7 @@ function request(cmd, op=OP_READ, payload=[], timeout=1500){
 function onMidi(ev){
   const m = Array.from(ev.data);
   if (m.length===1) return;
-  if (isTrident(m) && (m[5]===OP_REPLY || (m[5]===0x03 && (m[4]===CMD.HANDSHAKE || m[4]===IR_DATA || m[4]===IR_NAME)))){
+  if (isTrident(m) && (m[5]===OP_REPLY || (m[5]===0x03 && (m[4]===CMD.HANDSHAKE || m[4]===IR_DATA || m[4]===IR_NAME || m[4]===IRLIB_DATA || m[4]===IRLIB_NAME)))){
     const i = pending.findIndex(p=>p.cmd===m[4] && (p.slot===undefined || (p.slot===m[6] && m.length>=190)));
     if (i>=0){ const p=pending.splice(i,1)[0]; clearTimeout(p.timer); p.resolve(m); return; }
   }
@@ -729,8 +729,24 @@ function renderSaveSheet(){
 // 64 frames "10 01" each carry slot, offset and 32 float32 samples, every pair of bytes packed into 3 bytes
 // (0x441f10); the pedal answers each with "10 03" (03 in byte 6 = error). Last, "09 01 <slot>" sends flag 1
 // and the 32-byte IR name packed the same way (0x441160).
-const IR_DATA=0x10, IR_NAME=0x09, IR_N=2048;
-let irFile=null, irBusy=false, irProg="";
+// IR library (Trident.exe): 32 slots (0x446883). "6A 01" carries the same frames as "10 01" with the library
+// slot in place of the preset (0x443940, ack "6A 03"); "6C 01 <slot>" writes the name like "09 01" (0x444170);
+// "6C 00 <slot> 00x7" reads it, reply "6C 02 <slot>" + flag and 32-byte name packed the same way (0x443f70).
+const IR_DATA=0x10, IR_NAME=0x09, IRLIB_DATA=0x6A, IRLIB_NAME=0x6C, IR_N=2048, IRLIB_N=32;
+let irFile=null, irBusy=false, irProg="", irDest="preset", irLib=null;
+function unpack3(a){ const o=[]; for (let i=0;i+2<a.length;i+=3){ const v=(a[i]<<14)|(a[i+1]<<7)|a[i+2]; o.push((v>>8)&0xFF, v&0xFF); } return o; }
+async function irLoadLib(){
+  if (irBusy) return; irBusy=true; const names=[];
+  try { await waitIdle();
+    for (let i=0;i<IRLIB_N;i++){ refreshIr("Čítam zoznam IR… "+(i+1)+"/"+IRLIB_N);
+      let r=null; for (let t=0;t<2 && !r;t++){ try { r=await request(IRLIB_NAME, OP_READ, [i,0,0,0,0,0,0,0], 1200); } catch(e){} }
+      if (!r){ names.push(null); continue; }
+      const b=unpack3(r.slice(7,-1)), flag=b[0]|(b[1]<<8), nm=String.fromCharCode(...b.slice(4,36).filter(x=>x>=32&&x<127)).trim();
+      names.push(flag||nm ? (nm||"(bez názvu)") : ""); }
+    irLib=names; diag("Zoznam IR: "+names.map((n,i)=>(i+1)+"="+(n===null?"?":n||"—")).join(", "));
+  } catch(e){ toast("✗ "+e.message,"bad"); }
+  irBusy=false; refreshIr("");
+}
 function pack3(bytes){ const o=[]; for (let i=0;i<bytes.length;i+=2){ const v=(bytes[i]<<8)|(bytes[i+1]||0); o.push(v>>14, (v>>7)&0x7F, v&0x7F); } return o; }
 function fftMag2(x){
   const n=x.length, re=Float64Array.from(x), im=new Float64Array(n);
@@ -756,8 +772,9 @@ async function irPrepare(file){
 function irName(file){ return (file.name.replace(/\.[^.]*$/,"").replace(/[^\x20-\x7E]/g,"_")).slice(0,31); }
 async function irUpload(){
   if (!irFile || irBusy) return;
-  if (!slotKnown){ toast("✗ Číslo aktuálneho presetu nie je známe","bad"); return; }
-  irBusy=true; const slot=curSlot; refreshIr("Pripravujem súbor…");
+  const lib=irDest!=="preset";
+  if (!lib && !slotKnown){ toast("✗ Číslo aktuálneho presetu nie je známe","bad"); return; }
+  irBusy=true; const slot=lib?+irDest:curSlot, CD=lib?IRLIB_DATA:IR_DATA, CN=lib?IRLIB_NAME:IR_NAME; refreshIr("Pripravujem súbor…");
   try {
     await waitIdle();
     const {buf}=await irPrepare(irFile);
@@ -765,15 +782,17 @@ async function irUpload(){
     for (let off=0; off<IR_N; off+=32){
       const bytes=[slot,0, off&0xFF, off>>8, ...fb.subarray(off*4, off*4+128)];
       let r=null;
-      for (let t=0;t<3 && !r;t++){ try { r=await request(IR_DATA, 0x01, pack3(bytes), 1000); } catch(e){ if (t===2) throw new Error("pedál neodpovedá (časť "+(off/32+1)+"/64)"); } }
-      if (r[6]===3) throw new Error("pedál IR odmietol (časť "+(off/32+1)+"/64)");
+      for (let t=0;t<3 && !r;t++){ try { r=await request(CD, 0x01, pack3(bytes), 1000); } catch(e){ if (t===2) throw new Error("pedál neodpovedá (časť "+(off/32+1)+"/64)"); } }
+      if (!lib && r[6]===3) throw new Error("pedál IR odmietol (časť "+(off/32+1)+"/64)");
       refreshIr("Nahrávam IR… "+Math.round((off+32)/IR_N*100)+" %");
     }
     const nm=irName(irFile), nb=new Array(32).fill(0); for (let i=0;i<nm.length;i++) nb[i]=nm.charCodeAt(i);
-    const r=await request(IR_NAME, 0x01, [slot, ...pack3([1,0,0,0, ...nb])], 1500);
-    if (r[6]===3) throw new Error("pedál odmietol názov IR");
-    diag("IR „"+nm+"“ nahraná do presetu "+(slot+1));
-    toast("✓ IR nahraná do presetu "+String(slot+1).padStart(2,"0"),"ok");
+    const r=await request(CN, 0x01, [slot, ...pack3([1,0,0,0, ...nb])], 1500);
+    if (!lib && r[6]===3) throw new Error("pedál odmietol názov IR");
+    const where=(lib?"knižnice IR, miesto ":"presetu ")+String(slot+1).padStart(2,"0");
+    diag("IR „"+nm+"“ nahraná do "+where);
+    toast("✓ IR nahraná do "+where,"ok");
+    if (lib && irLib) irLib[slot]=nm;
     irFile=null; irBusy=false; refreshIr("");
   } catch(e){ diag("IR import: "+e.message); toast("✗ IR: "+e.message,"bad"); irBusy=false; refreshIr(""); }
 }
@@ -785,13 +804,20 @@ function renderIr(model){
   const pick=el("button",{type:"button"}, irFile ? "Súbor: "+irFile.name : "Vybrať WAV súbor…"); pick.onclick=()=>file.click();
   file.onchange=()=>{ irFile=file.files[0]||null; refreshIr(""); };
   box.append(pick,file);
+  const dest=el("select");
+  dest.append(el("option",{value:"preset"},"Do aktuálneho presetu "+String(curSlot+1).padStart(2,"0")));
+  for (let i=0;i<IRLIB_N;i++){ const n=irLib?irLib[i]:undefined; dest.append(el("option",{value:i},"Knižnica IR "+String(i+1).padStart(2,"0")+(n===undefined?"":"  "+(n===null?"?":n||"— prázdne"))));
+  }
+  dest.value=String(irDest); dest.onchange=()=>{ irDest=dest.value; refreshIr(""); };
+  const rl=el("button",{type:"button"}, irLib?"Znova načítať zoznam IR":"Načítať zoznam IR z pedálu"); rl.onclick=irLoadLib; if (irBusy) rl.disabled=true;
+  box.append(el("div",{class:"cl"},el("span",{},"KAM NAHRAŤ")), dest, rl);
   if (irFile){
-    const n=String(curSlot+1).padStart(2,"0");
-    const go=confirmButton("Nahrať IR do presetu "+n,"Ťuknite znova: nahrať do "+n, irUpload); if (irBusy) go.disabled=true;
+    const lib=irDest!=="preset", n=String((lib?+irDest:curSlot)+1).padStart(2,"0"), lbl=lib?"do knižnice IR "+n:"do presetu "+n;
+    const go=confirmButton("Nahrať IR "+lbl,"Ťuknite znova: prepísať "+n, irUpload); if (irBusy) go.disabled=true;
     box.append(go);
   }
   if (irProg) box.append(el("div",{class:"note"},irProg));
-  box.append(el("div",{class:"note"}, (model===29?"":"Nahratú IR počuť, keď je kabinet nastavený na USER. ")+"Súbor sa prepočíta na 48 kHz mono a použije sa prvých 2048 vzoriek (43 ms), ako v editore NUX."));
+  box.append(el("div",{class:"note"}, (model===29?"":"Nahratú IR počuť, keď je kabinet nastavený na USER. ")+"Súbor sa prepočíta na 48 kHz mono a použije sa prvých 2048 vzoriek (43 ms), ako v editore NUX. Knižnica IR má 32 miest."));
   return box;
 }
 // ---------- Backup ----------
