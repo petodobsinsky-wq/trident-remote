@@ -196,8 +196,8 @@ async function readPreset(first){
   }
   if (slot!==curSlot || changed) names[slot]=presetName(b);
   if (verify){
-    const off = typeof verify.off==="function" ? verify.off(b) : verify.off;
-    const ok = off!=null && b[off]===verify.expect;
+    const off = verify.off;
+    const ok = verify.check ? verify.check(b) : (off!=null && b[off]===verify.expect);
     toast(ok ? "✓ "+verify.label : "✗ Pedál nezmenil: "+verify.label, ok?"ok":"bad");
     if (!ok) diag("Overenie zlyhalo: "+verify.label+" – očakávané "+verify.expect+", v presete "+(off!=null?b[off]:"?")+" (bajt "+off+")");
     verify=null;
@@ -277,8 +277,9 @@ function renderBlock(id){
   const B=DATA.blocks[id], st=blockState(id), model=modelOf(id,st.model);
   const sw=el("label",{class:"sw"}); const cb=el("input",{type:"checkbox"}); cb.checked=st.enabled; sw.append(cb, el("span"));
   cb.addEventListener("change", ()=>{
-    const v = st.model | (cb.checked?0:0x40);
-    sendRow(B.enableRow, v, BLOCK_NAME[id]+(cb.checked?" zapnutý":" vypnutý"), {off:b=>blockStateFrom(id,b).hOff, expect:v});
+    // Trident.exe (CC dispatcher 0x445160): value 0 = bypass, any other value = on.
+    const v = cb.checked ? 127 : 0;
+    sendRow(B.enableRow, v, BLOCK_NAME[id]+(cb.checked?" zapnutý":" vypnutý"), {check:b=>blockStateFrom(id,b).enabled===cb.checked});
   });
   let head=[sw];
   const sel=el("select");
@@ -286,8 +287,8 @@ function renderBlock(id){
   if (!model) sel.append(el("option",{value:st.model},"? ("+st.model+")"));
   sel.value=String(st.model);
   sel.addEventListener("change", ()=>{
-    const mid=+sel.value, v=mid|(st.enabled?0:0x40);
-    sendRow(B.typeRow, v, BLOCK_NAME[id]+": "+(modelOf(id,mid)?.name||mid), {off:b=>blockStateFrom(id,b).hOff, expect:v});
+    const mid=+sel.value;
+    sendRow(B.typeRow, mid, BLOCK_NAME[id]+": "+(modelOf(id,mid)?.name||mid), {check:b=>blockStateFrom(id,b).model===mid});
   });
   if (B.models.length>1) head=[sel, sw]; else head=[el("div",{style:"flex:1;font-weight:600"},model?model.name:BLOCK_NAME[id]), sw];
   const p=pedalShell(id, id==="SR"?"S/R":id, BLOCK_COLOR[id], st.enabled, head);
