@@ -1244,6 +1244,7 @@ function render(slot){
   box.append(renderExp());
   box.append(renderGlobal());
   box.append(renderSettings());
+  box.append(renderPatchFile());
   box.append(renderBackup());
   renderChain();
   if (!$("sheet").hidden) renderSaveSheet();
@@ -1618,25 +1619,33 @@ async function irPrepare(file){
   return {buf, rate:ab.sampleRate, len:ab.length, gain:g};
 }
 function irName(file){ return (file.name.replace(/\.[^.]*$/,"").replace(/[^\x20-\x7E]/g,"_")).slice(0,31); }
+async function irSendData(slot, fb, lib, prog){
+  const CD=lib?IRLIB_DATA:IR_DATA;
+  for (let off=0; off<IR_N; off+=32){
+    const bytes=[slot,0, off&0xFF, off>>8, ...fb.subarray(off*4, off*4+128)];
+    let r=null;
+    for (let t=0;t<3 && !r;t++){ try { r=await request(CD, 0x01, pack3(bytes), 1000); } catch(e){ if (t===2) throw new Error("pedál neodpovedá (časť "+(off/32+1)+"/64)"); } }
+    if (!lib && r[6]===3) throw new Error("pedál IR odmietol (časť "+(off/32+1)+"/64)");
+    if (prog) prog(Math.round((off+32)/IR_N*100));
+  }
+}
+async function irSendName(slot, nm, lib){
+  const nb=new Array(32).fill(0); for (let i=0;i<Math.min(31,nm.length);i++) nb[i]=nm.charCodeAt(i)&0x7F;
+  const r=await request(lib?IRLIB_NAME:IR_NAME, 0x01, [slot, ...pack3([1,0,0,0, ...nb])], 1500);
+  if (!lib && r[6]===3) throw new Error("pedál odmietol názov IR");
+}
 async function irUpload(){
   if (!irFile || irBusy) return;
   const lib=irDest!=="preset";
   if (!lib && !slotKnown){ toast("✗ Číslo aktuálneho presetu nie je známe","bad"); return; }
-  irBusy=true; const slot=lib?+irDest:curSlot, CD=lib?IRLIB_DATA:IR_DATA, CN=lib?IRLIB_NAME:IR_NAME; refreshIr("Pripravujem súbor…");
+  irBusy=true; const slot=lib?+irDest:curSlot; refreshIr("Pripravujem súbor…");
   try {
     await waitIdle();
     const {buf}=await irPrepare(irFile);
     const fb=new Uint8Array(buf.buffer);
-    for (let off=0; off<IR_N; off+=32){
-      const bytes=[slot,0, off&0xFF, off>>8, ...fb.subarray(off*4, off*4+128)];
-      let r=null;
-      for (let t=0;t<3 && !r;t++){ try { r=await request(CD, 0x01, pack3(bytes), 1000); } catch(e){ if (t===2) throw new Error("pedál neodpovedá (časť "+(off/32+1)+"/64)"); } }
-      if (!lib && r[6]===3) throw new Error("pedál IR odmietol (časť "+(off/32+1)+"/64)");
-      refreshIr("Nahrávam IR… "+Math.round((off+32)/IR_N*100)+" %");
-    }
-    const nm=irName(irFile), nb=new Array(32).fill(0); for (let i=0;i<nm.length;i++) nb[i]=nm.charCodeAt(i);
-    const r=await request(CN, 0x01, [slot, ...pack3([1,0,0,0, ...nb])], 1500);
-    if (!lib && r[6]===3) throw new Error("pedál odmietol názov IR");
+    await irSendData(slot, fb, lib, pct=>refreshIr("Nahrávam IR… "+pct+" %"));
+    const nm=irName(irFile);
+    await irSendName(slot, nm, lib);
     const where=(lib?"knižnice IR, miesto ":"presetu ")+String(slot+1).padStart(2,"0");
     diag("IR „"+nm+"“ nahraná do "+where);
     toast("✓ IR nahraná do "+where,"ok");
@@ -1713,6 +1722,104 @@ function renderSettings(){
   const rb=el("button",{type:"button"},"Načítať znova"); rb.onclick=readGlobal; if (gsetBusy) rb.disabled=true; body.append(rb);
   p.append(body); return p;
 }
+// ---------- .tridentpatch (súbory originálneho editora) ----------
+// Formát podľa Trident.exe: záznam 0x25BA B = slot (u32) | preset 182 B | IR príznak (u32) | názov IR 32 B | WAV hlavička 44 B | IR 2048×float32 | 1200 B.
+// Starý formát (fw 1.x) 0x25B8 B má preset 180 B; prevod je prepis funkcie 0x44AB20 z editora.
+const PF_NEW=0x25BA, PF_OLD=0x25B8;
+const PF_MAP=[-85, -83, -49, -51, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, -1, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, -1, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179];
+let pfList=null, pfSel=0, pfDest=null, pfBusy=false, pfFile="";
+function pfConvertOld(src){
+  const x=Array.from(src);
+  const bump=(o,n)=>{ x[o]=(x[o]&~0x1f)|((x[o]+n)&0x1f); };
+  if ((x[0x15]&0x3f)>0x1b) x[0x15]=(x[0x15]+1)&0xff;
+  if ((x[0x18]&0x3f)===8) bump(0x18,2);
+  if ([9,10,11].includes(x[0x19]&0x3f)) bump(0x19,2);
+  if ((x[0x1b]&0x3f)===2) bump(0x1b,1);
+  if ((x[0x1c]&0x3f)===3) bump(0x1c,1);
+  if ([3,4].includes(x[0x1f]&0x3f)) bump(0x1f,1);
+  return PF_MAP.map(k=>k>=0?x[k]:-1-k);
+}
+function pfParse(ab){
+  const u=new Uint8Array(ab), dv=new DataView(ab), n=u.length;
+  let rs=0; if (n%PF_NEW===0) rs=PF_NEW; else if (n%PF_OLD===0) rs=PF_OLD; else throw new Error("toto nie je súbor .tridentpatch ("+n+" B)");
+  const old=rs===PF_OLD, out=[];
+  for (let o=0;o<n;o+=rs){
+    const slot=dv.getUint32(o,true), raw=u.subarray(o+4, o+4+(old?180:182));
+    if (raw.every(b=>b===0)) continue;
+    const data=(old?pfConvertOld(raw):Array.from(raw)).map(b=>b&0x7F);
+    const fo=o+(old?0xB8:0xBA), flag=dv.getUint32(fo,true);
+    let ir=null;
+    if (flag){ const nb=u.subarray(fo+4, fo+36); let nm=""; for (const b of nb){ if (!b) break; nm+=String.fromCharCode(b); }
+      ir={name:nm.trim()||"IR", fb:u.slice(fo+4+32+44, fo+4+32+44+IR_N*4)}; }
+    out.push({slot, data, ir, name:presetName(data)});
+  }
+  if (!out.length) throw new Error("súbor neobsahuje žiadny preset");
+  return {list:out, old};
+}
+function pfBuild(slot, data){
+  const u=new Uint8Array(PF_NEW); new DataView(u.buffer).setUint32(0,slot,true); u.set(data.slice(0,182),4); return u;
+}
+async function pfWrite(rec, dest, prog){
+  if (rec.ir){
+    prog("IR „"+rec.ir.name+"“…");
+    await waitIdle();
+    await irSendName(dest, rec.ir.name, false);
+    await irSendData(dest, rec.ir.fb, false, pct=>prog("IR "+pct+" %"));
+  }
+  prog("preset…");
+  return await writePreset(dest, rec.data);
+}
+async function pfImport(items, btn){
+  if (pfBusy || !output) return; pfBusy=true; let ok=0, bad=[];
+  try {
+    for (const [k,it] of items.entries()){
+      if (!output) throw new Error("pedál odpojený");
+      const pre=(items.length>1?(k+1)+"/"+items.length+" · ":"");
+      if (await pfWrite(it.rec, it.dest, t=>{ btn.textContent="Nahrávam "+pre+t; })) ok++; else bad.push(it.dest+1);
+    }
+    toast(bad.length ? "✗ Nepotvrdené: "+bad.join(", ") : "✓ Nahrané: "+ok+(ok===1?" preset":ok<5?" presety":" presetov"), bad.length?"bad":"ok");
+    diag(".tridentpatch: nahraných "+ok+(bad.length?", nepotvrdené "+bad.join(", "):""));
+  } catch(e){ toast("✗ Nahrávanie zlyhalo: "+e.message,"bad"); diag(".tridentpatch: "+e.message); }
+  pfBusy=false; renderPresetBar(); refreshPfCard(); scheduleRead(300);
+}
+function refreshPfCard(){ const old=document.querySelector(".pedal[data-id='PFILE']"); if (old) old.replaceWith(renderPatchFile()); }
+function renderPatchFile(){
+  const p=pedalShell("PFILE","SÚBOR",["#2c3038","#1d2026"],true,[el("div",{class:"mname"},"Presety zo súboru")]);
+  p.querySelector(".led").style.visibility="hidden";
+  const body=el("div",{class:"pb"});
+  body.append(el("div",{class:"note"},"Súbory .tridentpatch z originálneho editora NUX: jeden preset aj súbor so všetkými presetmi. Ak preset obsahuje vlastnú IR, nahrá sa spolu s ním."));
+  const file=el("input",{type:"file",style:"display:none"});
+  const pick=el("button",{type:"button"}, pfFile ? "Súbor: "+pfFile : "Otvoriť súbor .tridentpatch…"); pick.onclick=()=>file.click();
+  file.onchange=async()=>{ const f=file.files[0]; if (!f) return;
+    try { const r=pfParse(await f.arrayBuffer()); pfList=r.list; pfSel=0; pfDest=null; pfFile=f.name; diag(".tridentpatch „"+f.name+"“: "+r.list.length+" presetov"+(r.old?" (starý formát, prevedený)":"")); }
+    catch(e){ pfList=null; pfFile=""; toast("✗ "+e.message,"bad"); }
+    refreshPfCard(); };
+  body.append(pick, file);
+  if (pfList){
+    const ps=el("select"); pfList.forEach((x,i)=>ps.append(el("option",{value:i},(pfList.length>1?String(x.slot+1).padStart(2,"0")+"  ":"")+(x.name||"—")+(x.ir?"  · IR":""))));
+    ps.value=String(pfSel); ps.onchange=()=>{ pfSel=+ps.value; pfDest=null; refreshPfCard(); };
+    const rec=pfList[pfSel];
+    const ds=el("select"); for (let i=0;i<slotCount;i++) ds.append(el("option",{value:i},"do "+String(i+1).padStart(2,"0")+"  "+(names[i]||"—")));
+    const dest = pfDest!==null ? pfDest : (pfList.length>1 && rec.slot<slotCount ? rec.slot : (slotKnown?curSlot:0));
+    ds.value=String(dest); ds.onchange=()=>{ pfDest=+ds.value; refreshPfCard(); };
+    body.append(el("div",{class:"cl"},el("span",{},"PRESET")), ps);
+    if (rec.ir) body.append(el("div",{class:"note"},"Obsahuje vlastnú IR „"+rec.ir.name+"“ – nahrá sa do toho istého presetu."));
+    const one=confirmButton("Nahrať do "+String(dest+1).padStart(2,"0"),"Ťuknite znova: prepísať "+String(dest+1).padStart(2,"0"),()=>pfImport([{rec,dest}],one));
+    body.append(el("div",{class:"cl"},el("span",{},"KAM")), ds, one);
+    if (pfList.length>1){
+      const items=pfList.filter(x=>x.slot<slotCount).map(rec=>({rec,dest:rec.slot}));
+      const all=confirmButton("Nahrať všetky ("+items.length+") na ich miesta","Ťuknite znova: prepísať "+items.length+" presetov",()=>pfImport(items,all));
+      body.append(all); if (pfBusy) all.disabled=true;
+    }
+    if (pfBusy) one.disabled=true;
+  }
+  const ex=el("button",{type:"button"},"Uložiť aktuálny preset ako .tridentpatch");
+  ex.onclick=()=>{ if (!blob) return; const nm=(presetName(blob)||"preset").replace(/[^\w\- ]+/g,"").trim()||"preset";
+    shareFile(pfBuild(slotKnown?curSlot:0, Array.from(blob)), String((slotKnown?curSlot:0)+1).padStart(2,"0")+" "+nm+".tridentpatch", "application/octet-stream"); };
+  if (!blob) ex.disabled=true;
+  body.append(el("div",{class:"cl"},el("span",{},"EXPORT")), ex, el("div",{class:"note"},"Export obsahuje len nastavenia presetu, nie vlastnú IR."));
+  p.append(body); return p;
+}
 // ---------- Backup ----------
 // Each preset is read with "0B 00 <slot>" and written back unchanged with "0B 01 <slot> <182 B>", as the
 // editor's own save does. Custom IR audio is not part of the 182 bytes.
@@ -1746,6 +1853,15 @@ async function doBackup(btn){
   backupBusy=false; renderPresetBar(); refreshBackupCard();
 }
 function backupFileName(b){ return "trident-zaloha-"+b.created.slice(0,16).replace(/[:T]/g,"-")+".json"; }
+async function shareFile(data, name, type){
+  try {
+    const f=new File([data], name, {type});
+    if (navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:name}); return; }
+  } catch(e){ if (e && e.name==="AbortError") return; diag("Zdieľanie súboru: "+e.message); }
+  try {
+    const a=el("a",{href:URL.createObjectURL(new Blob([data],{type})), download:name}); document.body.append(a); a.click(); a.remove();
+  } catch(e){ diag("Stiahnutie súboru: "+e.message); }
+}
 async function exportBackup(b){
   const text=JSON.stringify(b), name=backupFileName(b);
   try {

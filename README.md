@@ -18,6 +18,7 @@ Funguje aj v Chrome alebo Edge na PC či Macu.
 - S/R blok: režim SERIAL / PARAL. / BRANCH (riadok 35, ako v originálnom editore).
 - **Nastavenia pedálu** (krémová karta): USB Recording Level, Playback Level a Routing Mode (správa 14, ako v originálnom editore) a zobrazenie všetkých 25 bajtov globálneho bloku na mapovanie ďalších nastavení.
 - Späť a porovnanie A/B (uložený zvuk vs. vaše úpravy), záloha a obnova všetkých presetov do súboru v iPhone, animácie krabičiek.
+- **Presety zo súboru .tridentpatch** (súbory originálneho editora NUX): jeden preset aj AllPatch so všetkými presetmi, aj starší formát z firmvéru 1.x (prevod ako v originálnom editore). Ak preset obsahuje vlastnú IR, nahrá sa s ním. Aktuálny preset sa dá uložiť ako .tridentpatch.
 - EQ: 7-BAND EQ (100 Hz–6.4 kHz a LEVEL, ±15 dB) aj PARA EQ (Low, Mid, Mid 2, High: frekvencia, zisk ±18 dB, Q), ako v originálnom editore. Graf krivky s bodmi, ktoré sa dajú ťahať prstom.
 - Grafika: každý amp, krabička a kabinet má vlastný vzhľad, WAH a PITCH BENDER ako šliapák, expression pedál s krivkou a živou polohou.
 - **Nota delayu (SUB D)** pre všetky delaye: 1/32, 1/8 T, 1/16, 1/4 T, 1/8, 1/8 D, 1/4.
