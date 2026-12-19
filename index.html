@@ -1239,7 +1239,7 @@ function artKnob(off, v){
 
 // ===== SETTINGS: signal path scene for the output mode + global EQ / MIDI panel =====
 function artSettings(g){
-  const W=320, H=250, mode=Math.min(2,g[0]|0), F=FONT_SANS;
+  const W=320, H=346, mode=Math.min(2,g[0]|0), F=FONT_SANS;
   const MODES=["STUDIO DIRECT","AMP FRONT","AMP REAR"];
   let c=DEFS+`<defs>
 <linearGradient id="room" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2330"/><stop offset="1" stop-color="#0d1016"/></linearGradient>
@@ -1329,11 +1329,41 @@ ${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${ax+12+i*10.5}" y="${ay+42}" width="5" hei
   c+=`<rect x="${mx+36}" y="${my+10}" width="40" height="22" rx="2" fill="#0c1a10" stroke="#000"/><text x="${mx+56}" y="${my+26}" text-anchor="middle" font-size="12" font-weight="800" font-family="Menlo,monospace" fill="#5dff8a" style="filter:drop-shadow(0 0 2px #5dff8a)">CH${String(g[13]|0).padStart(2,"0")}</text>`;
   const lamp=(x,y,on,t)=>`<circle cx="${x}" cy="${y}" r="3.4" fill="${on?"url(#ledOn)":"url(#ledOff)"}" ${on?'style="filter:drop-shadow(0 0 3px #ff3b30)"':""}/><text x="${x+6}" y="${y+2}" font-size="5.5" font-weight="700" font-family="${F}" fill="${on?"#f2f2f2":"#6b707a"}">${t}</text>`;
   c+=lamp(mx+84,my+14,g[14],"PC IN")+lamp(mx+84,my+28,g[15],"PC OUT");
-  c+=lamp(mx+44,my+52,g[5],"PARA FOLLOW");
-  const hold=!!g[16];
-  c+=`<g transform="translate(${mx+44} ${my+66})"><g class="${hold?"twinkle":""}">${[0,60,120].map(r=>`<path d="M0 -5V5M-1.8 -3.4L0 -5L1.8 -3.4M-1.8 3.4L0 5L1.8 3.4" stroke="${hold?"#7fd3ff":"#4b5059"}" stroke-width="1" fill="none" transform="rotate(${r})"/>`).join("")}</g></g>`;
-  c+=`<text x="${mx+50}" y="${my+68}" font-size="5.5" font-weight="700" font-family="${F}" fill="${hold?"#7fd3ff":"#6b707a"}">FX HOLD ${hold?"ON":"OFF"}</text>`;
   c+=`</g>`;
+  // ----- lower row: PARA FOLLOW (LCD style) and REVERB FREEZE (ice) -----
+  const pf=!!g[5], hold=!!g[16], ty=258, th=84;
+  { const x0=4, w=154, lx=x0+8, ly=ty+8, lw=w-16, lh=th-16, ink="#173a6b";
+    c+=`<defs><linearGradient id="lcdc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8be6ff"/><stop offset="1" stop-color="#36b8ea"/></linearGradient></defs>`;
+    c+=`<rect x="${x0}" y="${ty}" width="${w}" height="${th}" rx="8" fill="#1b1d22" stroke="#000"/><rect x="${lx}" y="${ly}" width="${lw}" height="${lh}" rx="4" fill="url(#lcdc)" style="filter:drop-shadow(0 0 4px #36b8ea)"/>`;
+    c+=`<text x="${lx+6}" y="${ly+11}" font-size="8.5" font-weight="700" letter-spacing=".6" font-family="Menlo,Consolas,monospace" fill="${ink}">PARA FOLLOW</text>`;
+    c+=`<text x="${lx+6}" y="${ly+19}" font-size="4.6" font-family="Menlo,Consolas,monospace" fill="${ink}" opacity=".8">( remembers knob positions )</text>`;
+    const kn=(cx,cy,a,dot)=>`<g transform="translate(${cx} ${cy})"><circle r="10" fill="none" stroke="${ink}" stroke-width="1.3"/><line x1="0" y1="0" x2="${(Math.sin(a*Math.PI/180)*10).toFixed(1)}" y2="${(-Math.cos(a*Math.PI/180)*10).toFixed(1)}" stroke="${ink}" stroke-width="1.3"/><line x1="0" y1="-10" x2="0" y2="-13" stroke="${ink}" stroke-width="1.3"/>
+<line x1="-12" y1="0" x2="-5" y2="0" stroke="${ink}" stroke-width="1" stroke-dasharray="1 1.3"/><rect x="-14.5" y="-1.3" width="2.6" height="2.6" fill="none" stroke="${ink}" stroke-width=".8"/>${dot?`<rect x="${(Math.sin(a*Math.PI/180)*12.5-1.3).toFixed(1)}" y="${(-Math.cos(a*Math.PI/180)*12.5-1.3).toFixed(1)}" width="2.6" height="2.6" fill="${ink}"/>`:""}</g>`;
+    c+=kn(lx+24,ly+44,0,false)+`<text x="${lx+44}" y="${ly+47}" text-anchor="middle" font-size="10" font-family="Menlo,monospace" fill="${ink}">⇒</text>`+kn(lx+70,ly+44,pf?90:0,true);
+    const box=(y,t,on)=>`<rect x="${lx+98}" y="${y}" width="30" height="12" fill="${on?ink:"none"}" stroke="${ink}" stroke-width="1"/><text x="${lx+113}" y="${y+9}" text-anchor="middle" font-size="8" font-weight="700" font-family="Menlo,monospace" fill="${on?"#8be6ff":ink}">${t}</text>${on?`<path d="M${lx+131} ${y+6} l2 2.4 l4 -5" stroke="${ink}" stroke-width="1.2" fill="none"/>`:""}`;
+    c+=box(ly+28,"ON",pf)+box(ly+44,"OFF",!pf);
+  }
+  { const x0=162, w=154;
+    c+=`<defs><linearGradient id="icebg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hold?"#e9f9ff":"#2b2e35"}"/><stop offset="1" stop-color="${hold?"#7fcdee":"#17191d"}"/></linearGradient>
+<linearGradient id="cube" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".45" stop-color="#bfeaff" stop-opacity=".55"/><stop offset="1" stop-color="#5fb6e0" stop-opacity=".75"/></linearGradient></defs>`;
+    c+=`<rect x="${x0}" y="${ty}" width="${w}" height="${th}" rx="8" fill="url(#icebg)" stroke="${hold?"#8fd3f0":"#000"}"/>`;
+    // reverb waves (frozen when ON, moving when OFF)
+    const wx=x0+44, wy=ty+46;
+    const sx=wx-12, col=hold?"#2a7fb8":"#f0a030";
+    const waves=[9,15,21,27].map((r,i)=>`<path d="M${(sx+r*.62).toFixed(1)} ${(wy-r*.78).toFixed(1)} A${r} ${r} 0 0 1 ${(sx+r*.62).toFixed(1)} ${(wy+r*.78).toFixed(1)}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" opacity="${(1-i*.2).toFixed(2)}" class="${hold?"":"pulse"}" style="animation-delay:${i*.25}s"/>`).join("");
+    c+=`<circle cx="${sx}" cy="${wy}" r="4.2" fill="${col}"/>`+waves;
+    if (hold){
+      c+=`<rect x="${wx-24}" y="${wy-27}" width="60" height="54" rx="7" fill="url(#cube)" stroke="#ffffff" stroke-width="1.4"/>
+<path d="M${wx-20} ${wy-22} L${wx+6} ${wy-22}" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".9"/><path d="M${wx-20} ${wy-22} L${wx-20} ${wy}" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>
+<path d="M${wx+4} ${wy-6} l7 5 l-3 6 l6 4 M${wx-10} ${wy+12} l6 -3 l4 5" stroke="#ffffff" stroke-width=".8" fill="none" opacity=".8"/>`;
+      c+=[0,1,2,3,4,5,6,7,8].map(i=>{ const x=x0+10+i*16.5, h=6+((i*7)%5)*2.4; return `<path d="M${x-4} ${ty+1} L${x} ${ty+1+h} L${x+4} ${ty+1}Z" fill="#ffffff" opacity=".9"/>`; }).join("");
+      c+=[[x0+124,ty+40,5],[x0+140,ty+58,3.4],[x0+112,ty+66,2.6],[x0+14,ty+70,3]].map(([x,y,r],i)=>`<g transform="translate(${x} ${y})"><g class="twinkle" style="animation-delay:${i*.6}s">${[0,60,120].map(a=>`<line x1="0" y1="${-r}" x2="0" y2="${r}" stroke="#fff" stroke-width="1" transform="rotate(${a})"/>`).join("")}</g></g>`).join("");
+    }
+    c+=`<text x="${x0+92}" y="${ty+30}" font-size="8" font-weight="800" letter-spacing=".8" font-family="${F}" fill="${hold?"#14507e":"#c9ced6"}">REVERB</text>
+<text x="${x0+92}" y="${ty+41}" font-size="8" font-weight="800" letter-spacing=".8" font-family="${F}" fill="${hold?"#14507e":"#c9ced6"}">FREEZE</text>
+<text x="${x0+92}" y="${ty+53}" font-size="5.2" font-family="${F}" fill="${hold?"#2a6c98":"#8d93a0"}">FX HOLD</text>
+<rect x="${x0+92}" y="${ty+58}" width="30" height="12" rx="6" fill="${hold?"#2a7fb8":"#3a3d44"}"/><text x="${x0+107}" y="${ty+66.6}" text-anchor="middle" font-size="7" font-weight="800" font-family="${F}" fill="#fff">${hold?"ON":"OFF"}</text>`;
+  }
   return svg(W,H,c,"art art-set");
 }
 
