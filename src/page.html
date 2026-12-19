@@ -26,7 +26,7 @@ button:disabled{opacity:.45}
 #preset{display:flex;align-items:baseline;gap:8px;margin-top:4px}
 #preset b{font-size:20px;letter-spacing:.5px}
 #preset span{color:var(--mute);font-size:13px}
-main{padding:12px 12px calc(env(safe-area-inset-bottom) + 90px);max-width:760px;margin:0 auto}
+main{padding:12px 12px calc(env(safe-area-inset-bottom) + 90px);max-width:none;margin:0 auto}
 .pedal{background:linear-gradient(180deg,var(--pc,#2a2d34) 0,var(--pc2,#1f2126) 100%);border:1px solid rgba(255,255,255,.08);border-radius:18px;margin:12px 0;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
 .pedal.off{filter:saturate(.25) brightness(.8)}
 .ph{display:flex;align-items:center;gap:10px;padding:12px 14px 10px}
@@ -166,7 +166,19 @@ body.loaded .brand small{display:none}
 .cab-svg{width:40px;height:24px;display:block}
 .cflow{stroke-dasharray:3 6;animation:flow 1s linear infinite}
 .cdetail .pedal>.pb>.artbox{display:none}
+.cwrap{position:relative}
+.cnav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:64px;min-height:0;padding:0;border-radius:12px;font-size:30px;line-height:1;background:rgba(20,22,27,.82);border:1px solid rgba(255,255,255,.18);z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.cnav.l{left:2px}.cnav.r{right:2px}
+.cnav[hidden]{display:none}
+.chint{text-align:center;padding:8px 0 2px}
+.cstrip{cursor:grab}
 .cdetail .pedal{margin-top:4px}
+.setsec{margin:18px 0 4px;padding-top:12px;border-top:1px solid rgba(0,0,0,.12);font-size:12px;font-weight:800;letter-spacing:1.4px;color:#6e5d3a}
+.setsec:first-child{border-top:0;margin-top:4px;padding-top:0}
+.setart svg.art{max-width:460px}
+.setart svg.art-eq{max-width:380px}
+.setart svg.art-sm{max-width:300px}
+.setart svg.art-tile{max-width:380px}
 .artbox{display:flex;align-items:center;justify-content:center;gap:4px;margin:6px 0 4px;position:relative}
 .artbox svg.art{width:100%;max-width:420px;height:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
 .artbox.withmic svg.art-cab{flex:1;min-width:0}
@@ -572,8 +584,8 @@ function applyOpen(scroll){
   if (scroll && openId){ const p=document.querySelector(`#pedals .pedal[data-id="${openId}"]`); if (p) p.scrollIntoView({block:"start",behavior:"smooth"}); const ch=document.querySelector(`#chain .chip[data-id="${openId}"]`); if (ch) ch.scrollIntoView({inline:"nearest",block:"nearest"}); }
 }
 function openBlock(id){
-  if (view==="chain" && id && chainIds().includes(id)){ selectChain(id); return; }
-  if (view==="chain" && id===null && chainIds().includes(openId)) return;
+  if (view==="chain" && id && chainIds().includes(id)){ selectChain(id===chainSel?null:id); return; }
+  if (view==="chain" && id===null && chainIds().includes(openId)){ selectChain(null); return; }
   openId=id; applyOpen(true);
 }
 // ---------- View: List / Chain ----------
@@ -585,6 +597,11 @@ function viewSwitch(){
   }
   return w;
 }
+let cDrag=null;
+function chainNavUpdate(){ const strip=document.querySelector(".cstrip"); if (!strip) return; const w=strip.parentNode, max=strip.scrollWidth-strip.clientWidth; w.querySelector(".cnav.l").hidden=strip.scrollLeft<=4; w.querySelector(".cnav.r").hidden=strip.scrollLeft>=max-4; }
+window.addEventListener("resize",chainNavUpdate);
+window.addEventListener("pointermove",e=>{ if (!cDrag) return; const dx=e.clientX-cDrag.x; if (Math.abs(dx)>4) cDrag.moved=true; cDrag.s.scrollLeft=cDrag.l-dx; });
+window.addEventListener("pointerup",()=>{ if (cDrag && cDrag.moved){ const s=cDrag.s; s.dataset.dragged="1"; setTimeout(()=>{ delete s.dataset.dragged; },50); } cDrag=null; });
 function moveInChain(id,d){ const c=chain.slice(), i=chainIds().indexOf(id); if (i<0||i+d<0||i+d>=c.length) return; [c[i],c[i+d]]=[c[i+d],c[i]]; sendOrder(c); }
 function cableSvg(on){
   return `<svg viewBox="0 0 40 24" class="cab-svg"><rect x="0" y="9" width="7" height="6" rx="1.5" fill="#c9ced6"/><rect x="33" y="9" width="7" height="6" rx="1.5" fill="#c9ced6"/>
@@ -607,15 +624,21 @@ function chainTile(id, i, ids, sel){
   else art=artFor(id, model, st);
   if (art) a.append(art);
   t.append(a, el("div",{class:"ct-n"}, model?model.name:BLOCK_NAME[id]));
-  t.addEventListener("click",()=>selectChain(id));
+  t.addEventListener("click",()=>{ if (t.parentNode && t.parentNode.dataset.dragged) return; selectChain(id===chainSel?null:id); });
   return t;
 }
 function renderChainView(ids){
-  const sel=ids.includes(chainSel)?chainSel:ids[0]; chainSel=sel;
+  const sel=ids.includes(chainSel)?chainSel:null; chainSel=sel;
   const strip=el("div",{class:"cstrip"});
   ids.forEach((id,i)=>{ if (i) { const c=el("div",{class:"ccable"}); c.innerHTML=cableSvg(blockState(ids[i-1]).enabled); strip.append(c); } strip.append(chainTile(id,i,ids,sel)); });
-  const wrap=el("div",{class:"chainview"}, strip, el("div",{class:"cdetail"}, chainDetail(sel, ids)));
-  setTimeout(()=>{ const t=strip.querySelector(`.ctile[data-id="${sel}"]`); if (t) strip.scrollTo({left:t.offsetLeft-(strip.clientWidth-t.offsetWidth)/2}); },0);
+  const L=el("button",{type:"button",class:"cnav l","aria-label":"Scroll left"},"‹"), R=el("button",{type:"button",class:"cnav r","aria-label":"Scroll right"},"›");
+  L.onclick=()=>strip.scrollBy({left:-strip.clientWidth*.8,behavior:"smooth"}); R.onclick=()=>strip.scrollBy({left:strip.clientWidth*.8,behavior:"smooth"});
+  const upd=()=>chainNavUpdate();
+  strip.addEventListener("scroll",upd,{passive:true});
+  // drag with the mouse on a computer (touch scrolls natively)
+  strip.addEventListener("pointerdown",e=>{ if (e.pointerType!=="mouse") return; cDrag={s:strip,x:e.clientX,l:strip.scrollLeft,moved:false}; });
+  const wrap=el("div",{class:"chainview"}, el("div",{class:"cwrap"}, strip, L, R), el("div",{class:"cdetail"}, sel?chainDetail(sel, ids):el("div",{class:"note chint"},"Tap an effect in the chain to edit it.")));
+  setTimeout(()=>{ const t=sel&&strip.querySelector(`.ctile[data-id="${sel}"]`); if (t) strip.scrollTo({left:t.offsetLeft-(strip.clientWidth-t.offsetWidth)/2}); upd(); },0);
   return wrap;
 }
 function chainDetail(id, ids){
@@ -629,7 +652,8 @@ function selectChain(id){
   if (!strip||!det){ render(curSlot); return; }
   strip.querySelectorAll(".ctile").forEach(t=>t.classList.toggle("act",t.dataset.id===id));
   document.querySelectorAll("#chain .chip").forEach(c=>c.classList.toggle("act", c.dataset.id===id));
-  det.innerHTML=""; det.append(chainDetail(id, ids));
+  det.innerHTML=""; det.append(id?chainDetail(id, ids):el("div",{class:"note chint"},"Tap an effect in the chain to edit it."));
+  if (!id) return;
   const t=strip.querySelector(`.ctile[data-id="${id}"]`); if (t) strip.scrollTo({left:t.offsetLeft-(strip.clientWidth-t.offsetWidth)/2,behavior:"smooth"});
 }
 function renderNoSysex(){
@@ -1138,21 +1162,23 @@ function renderSettings(){
     const b=el("button",{type:"button",class:"pri"},"Load settings from pedal"); b.onclick=readGlobal; if (gsetBusy) b.disabled=true; body.append(b);
     p.append(body); return p;
   }
-  const ab=el("div",{class:"artbox"}); ab.innerHTML=artSettings(gset); body.append(ab);
+  const A=artSettings(gset), pic=(svgTxt)=>{ const d=el("div",{class:"artbox setart"}); d.innerHTML=svgTxt; return d; };
+  const sec=t=>el("div",{class:"setsec"},el("span",{},t));
   const tg=(i,label)=>{ const c={label,kind:"toggle",min:0,max:1}; return renderControl(c, gset[i]?1:0, v=>writeGlobal(i,v,label+" = "+(v?"ON":"OFF"))); };
   const sl=(i,label)=>{ const c={label,min:0,max:100}; return renderControl(c, gset[i], v=>writeGlobal(i,v,label+" = "+v)); };
-  body.append(el("div",{class:"cl"},el("span",{},"OUTPUT")));
+  body.append(sec("OUTPUT"), pic(A.scene));
   const om={label:"OUTPUT MODE",kind:"select",options:["STUDIO DIRECT","AMP FRONT","AMP REAR"]};
   body.append(renderControl(om, gset[0], v=>writeGlobal(0,v,"Output = "+om.options[v])));
-  body.append(sl(1,"LOW"), sl(2,"MID"), sl(3,"M-FREQ"), sl(4,"HIGH"));
+  body.append(pic(A.eq), sl(1,"LOW"), sl(2,"MID"), sl(3,"M-FREQ"), sl(4,"HIGH"));
   body.append(el("div",{class:"note"},"Global output EQ for the selected output mode (50 = flat)."));
-  body.append(el("div",{class:"cl"},el("span",{},"MIDI")));
+  body.append(sec("MIDI"), pic(A.midi));
   const ch={label:"MIDI CHANNEL",min:1,max:16};
   body.append(renderControl(ch, Math.max(1,gset[13]), v=>writeGlobal(13,v,"MIDI channel = "+v)));
   body.append(tg(14,"PC IN"), tg(15,"PC OUT"));
-  body.append(el("div",{class:"cl"},el("span",{},"BEHAVIOUR")));
-  body.append(tg(5,"PARA FOLLOW"), tg(16,"REVERB / FX HOLD (FREEZE)"));
-  body.append(el("div",{class:"cl"},el("span",{},"USB")));
+  body.append(sec("PARA FOLLOW"), pic(A.para), tg(5,"PARA FOLLOW"));
+  body.append(el("div",{class:"note"},"ON: when you switch presets, the parameter follows the physical knob position."));
+  body.append(sec("REVERB FREEZE"), pic(A.hold), tg(16,"REVERB / FX HOLD (FREEZE)"));
+  body.append(sec("USB AUDIO"), pic(artUsb(gset)));
   const lv=(i,label)=>{ const c={label,min:0,max:100,kind:"usblevel"}; return renderControl(c, gset[i], v=>writeGlobal(i,v,label+" = "+fmt(c,v))); };
   body.append(lv(6,"RECORDING LEVEL"), lv(7,"PLAYBACK LEVEL"));
   const rc={label:"ROUTING MODE",kind:"select",options:["NORMAL","DRY OUT","REAMP"]};

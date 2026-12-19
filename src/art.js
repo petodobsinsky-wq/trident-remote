@@ -751,6 +751,7 @@ function artSettings(g){
 <linearGradient id="tolex" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2b2e"/><stop offset="1" stop-color="#111113"/></linearGradient>
 <pattern id="grl" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#3b3226"/><path d="M0 4L4 0" stroke="#5a4a36" stroke-width=".9"/></pattern>
 </defs>`;
+  const parts={}; let mark=c.length; const top=c; const cut=n=>{ parts[n]=c.slice(mark); mark=c.length; };
   // room
   c+=`<rect x="0" y="0" width="${W}" height="150" rx="10" fill="url(#room)"/><rect x="0" y="0" width="${W}" height="150" rx="10" fill="url(#spot)"/>`;
   c+=`<path d="M0 130H${W}" stroke="#2a303c" stroke-width="1"/><rect x="0" y="130" width="${W}" height="20" fill="#0a0c10" opacity=".6"/>`;
@@ -814,14 +815,16 @@ ${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${ax+12+i*10.5}" y="${ay+42}" width="5" hei
   c+=`</g>`;
   c+=`<text x="12" y="16" font-size="8.5" font-weight="800" letter-spacing="1.2" font-family="${F}" fill="#f0a030">${MODES[mode]}</text>`;
   c+=`<text x="12" y="26" font-size="6" font-family="${F}" fill="#8d93a0">${["into a desk, interface or FRFR monitors","into the front input of a guitar amp","into the FX return of a guitar amp"][mode]}</text>`;
+  cut("scene");
   c+=`<g transform="translate(0 22)">`;
   // cream panel: EQ knobs + MIDI box
-  c+=`<rect x="0" y="134" width="${W}" height="94" rx="10" fill="url(#plate)" stroke="#bfae84"/>`;
+  c+=`<rect x="0" y="134" width="186" height="94" rx="10" fill="url(#plate)" stroke="#bfae84"/>`;
   c+=`<text x="12" y="148" font-size="6.5" font-weight="800" letter-spacing="1" font-family="${F}" fill="#6e5d3a">OUTPUT EQ</text>`;
   ["LOW","MID","M-FREQ","HIGH"].forEach((t,i)=>{ const x=30+i*42, y=180, v=g[1+i]|0, a=knobAngle(v,0,100);
     c+=`<g transform="translate(${x} ${y})">${[...Array(11)].map((_,k)=>`<line x1="0" y1="-17" x2="0" y2="${k%5?-15:-14}" stroke="#8a7a58" stroke-width=".8" transform="rotate(${-135+27*k})"/>`).join("")}
 <ellipse cx="1" cy="4" rx="12" ry="11" fill="#000" opacity=".25"/><g transform="rotate(${a.toFixed(1)})"><circle r="12" fill="url(#blackR)"/><circle r="8" fill="url(#chromeR)" opacity=".9"/><line x1="0" y1="-3" x2="0" y2="-11" stroke="#f0a030" stroke-width="2" stroke-linecap="round"/></g></g>
 <text x="${x}" y="${y+24}" text-anchor="middle" font-size="6" font-weight="800" font-family="${F}" fill="#4a3d24">${t}</text><text x="${x}" y="${y+32}" text-anchor="middle" font-size="6" font-family="${F}" fill="#8a7a58">${v}</text>`; });
+  c+=`</g>`; cut("eq"); c+=`<g transform="translate(0 22)">`;
   // MIDI box
   const mx=192, my=142;
   c+=`<rect x="${mx}" y="${my}" width="120" height="78" rx="6" fill="#23252b" stroke="#0e0f12"/>`;
@@ -830,7 +833,7 @@ ${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${ax+12+i*10.5}" y="${ay+42}" width="5" hei
   c+=`<rect x="${mx+36}" y="${my+10}" width="40" height="22" rx="2" fill="#0c1a10" stroke="#000"/><text x="${mx+56}" y="${my+26}" text-anchor="middle" font-size="12" font-weight="800" font-family="Menlo,monospace" fill="#5dff8a" style="filter:drop-shadow(0 0 2px #5dff8a)">CH${String(g[13]|0).padStart(2,"0")}</text>`;
   const lamp=(x,y,on,t)=>`<circle cx="${x}" cy="${y}" r="3.4" fill="${on?"url(#ledOn)":"url(#ledOff)"}" ${on?'style="filter:drop-shadow(0 0 3px #ff3b30)"':""}/><text x="${x+6}" y="${y+2}" font-size="5.5" font-weight="700" font-family="${F}" fill="${on?"#f2f2f2":"#6b707a"}">${t}</text>`;
   c+=lamp(mx+84,my+14,g[14],"PC IN")+lamp(mx+84,my+28,g[15],"PC OUT");
-  c+=`</g>`;
+  c+=`</g>`; cut("midi");
   // ----- lower row: PARA FOLLOW (LCD style) and REVERB FREEZE (ice) -----
   const pf=!!g[5], hold=!!g[16], ty=258, th=84;
   { const x0=4, w=154, lx=x0+8, ly=ty+8, lw=w-16, lh=th-16, ink="#173a6b";
@@ -844,6 +847,7 @@ ${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${ax+12+i*10.5}" y="${ay+42}" width="5" hei
     const box=(y,t,on)=>`<rect x="${lx+98}" y="${y}" width="30" height="12" fill="${on?ink:"none"}" stroke="${ink}" stroke-width="1"/><text x="${lx+113}" y="${y+9}" text-anchor="middle" font-size="8" font-weight="700" font-family="Menlo,monospace" fill="${on?"#8be6ff":ink}">${t}</text>${on?`<path d="M${lx+131} ${y+6} l2 2.4 l4 -5" stroke="${ink}" stroke-width="1.2" fill="none"/>`:""}`;
     c+=box(ly+28,"ON",pf)+box(ly+44,"OFF",!pf);
   }
+  cut("para");
   { const x0=162, w=154;
     c+=`<defs><linearGradient id="icebg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hold?"#e9f9ff":"#2b2e35"}"/><stop offset="1" stop-color="${hold?"#7fcdee":"#17191d"}"/></linearGradient>
 <linearGradient id="cube" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".45" stop-color="#bfeaff" stop-opacity=".55"/><stop offset="1" stop-color="#5fb6e0" stop-opacity=".75"/></linearGradient></defs>`;
@@ -865,5 +869,33 @@ ${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${ax+12+i*10.5}" y="${ay+42}" width="5" hei
 <text x="${x0+92}" y="${ty+53}" font-size="5.2" font-family="${F}" fill="${hold?"#2a6c98":"#8d93a0"}">FX HOLD</text>
 <rect x="${x0+92}" y="${ty+58}" width="30" height="12" rx="6" fill="${hold?"#2a7fb8":"#3a3d44"}"/><text x="${x0+107}" y="${ty+66.6}" text-anchor="middle" font-size="7" font-weight="800" font-family="${F}" fill="#fff">${hold?"ON":"OFF"}</text>`;
   }
-  return svg(W,H,c,"art art-set");
+  cut("hold");
+  const crop=(n,x,y,w,h,cls)=>{ const p="s"+(++svgSeq)+"_"; let inner=(top+parts[n]).replace(/id="([^"]+)"/g,(m,i)=>`id="${p}${i}"`).replace(/url\(#([^)]+)\)/g,(m,i)=>`url(#${p}${i})`);
+    return `<svg xmlns="${SVGNS}" viewBox="${x} ${y} ${w} ${h}" class="art art-set ${cls||""}" role="img">${inner}</svg>`; };
+  return { scene:crop("scene",0,0,320,150), eq:crop("eq",-2,154,190,98,"art-eq"), midi:crop("midi",188,160,128,86,"art-sm"), para:crop("para",2,256,158,88,"art-tile"), hold:crop("hold",160,256,158,88,"art-tile") };
+}
+
+// ===== USB levels + routing mode =====
+function artUsb(g){
+  const W=320, H=128, F=FONT_SANS, rm=(g[8]&0x0F)%3, rec=g[6]|0, play=g[7]|0;
+  const RM=["NORMAL","DRY OUT","REAMP"], col="#f0a030";
+  let c=DEFS+`<defs><linearGradient id="ub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#20242d"/><stop offset="1" stop-color="#101217"/></linearGradient>
+<linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e2a3a"/><stop offset="1" stop-color="#0e1520"/></linearGradient></defs>`;
+  c+=`<rect width="${W}" height="${H}" rx="10" fill="url(#ub)"/>`;
+  c+=`<text x="12" y="16" font-size="8.5" font-weight="800" letter-spacing="1.2" font-family="${F}" fill="${col}">USB AUDIO · ${RM[rm]}</text>`;
+  c+=`<text x="12" y="26" font-size="6" font-family="${F}" fill="#8d93a0">${["processed sound to the computer (L+R)","L = dry guitar (DI), R = processed sound","computer plays a DI track back into the pedal"][rm]}</text>`;
+  // pedal unit
+  const ux=16, uy=56; c+=`<rect x="${ux}" y="${uy}" width="74" height="40" rx="5" fill="#2e3138" stroke="#000"/><rect x="${ux+8}" y="${uy+6}" width="34" height="12" rx="2" fill="#a9c8e6"/><text x="${ux+25}" y="${uy+14.5}" text-anchor="middle" font-size="5" font-weight="800" font-family="${F}" fill="#29435e">TRIDENT</text>${[0,1,2,3].map(i=>`<circle cx="${ux+12+i*16}" cy="${uy+31}" r="4" fill="url(#chromeR)"/>`).join("")}<rect x="${ux+72}" y="${uy+15}" width="5" height="8" rx="1" fill="#c9ced6"/>`;
+  // laptop
+  const lx=214, ly=40; c+=`<rect x="${lx}" y="${ly}" width="92" height="58" rx="4" fill="#2b2e35" stroke="#000"/><rect x="${lx+4}" y="${ly+4}" width="84" height="50" rx="2" fill="url(#scr)"/><path d="M${lx-8} ${ly+60} H${lx+100} L${lx+94} ${ly+66} H${lx-2}Z" fill="#3a3e47"/>`;
+  // DAW tracks on screen
+  const tr=(y,label,on,dry)=>`<rect x="${lx+8}" y="${y}" width="16" height="9" rx="1.5" fill="${on?"#3a4b63":"#263140"}"/><text x="${lx+16}" y="${y+6.5}" text-anchor="middle" font-size="4.2" font-weight="800" font-family="${F}" fill="#cfe0f5">${label}</text><path d="M${lx+27} ${y+4.5} ${[...Array(14)].map((_,i)=>`L${lx+27+i*4} ${(y+4.5+Math.sin(i*1.7+y)*(dry?2:3.6)).toFixed(1)}`).join(" ")}" fill="none" stroke="${on?(dry?"#7fd3ff":col):"#4b5566"}" stroke-width="1.1"/>`;
+  if (rm===0) c+=tr(ly+12,"L",1,0)+tr(ly+26,"R",1,0);
+  else if (rm===1) c+=tr(ly+12,"DRY",1,1)+tr(ly+26,"WET",1,0);
+  else c+=tr(ly+12,"DI",1,1)+`<circle cx="${lx+14}" cy="${ly+31}" r="3" fill="#ff3b30"/><text x="${lx+22}" y="${ly+33}" font-size="4.6" font-family="${F}" fill="#cfe0f5">play → reamp</text>`;
+  // cable + arrows
+  c+=`<path d="M${ux+77} ${uy+19} C140 ${uy+19} 170 ${ly+66} ${lx+10} ${ly+62}" fill="none" stroke="#0b0c0f" stroke-width="4"/><path class="flow" d="M${ux+77} ${uy+19} C140 ${uy+19} 170 ${ly+66} ${lx+10} ${ly+62}" fill="none" stroke="${col}" stroke-width="1.4"/>`;
+  const meter=(x,y,label,v,dir)=>{ const n=12, on=Math.round(v/100*n); return `<text x="${x}" y="${y-3}" font-size="5.5" font-weight="800" font-family="${F}" fill="#c9ced6">${label} ${dir}</text>`+[...Array(n)].map((_,i)=>`<rect x="${x+i*6}" y="${y}" width="4.6" height="6" rx="1" fill="${i<on?(i>9?"#ff3b30":i>7?"#ffd23b":"#4cc38a"):"#2a2d33"}"/>`).join("")+`<text x="${x+n*6+3}" y="${y+5.5}" font-size="5.5" font-family="${F}" fill="#8d93a0">${v===50?"0 dB":(v>50?"+":"−")+Math.abs(v-50)}</text>`; };
+  c+=meter(104,46,"REC",rec,"→")+meter(104,108,"PLAY",play,"←");
+  return svg(W,H,c,"art art-set art-usb");
 }
