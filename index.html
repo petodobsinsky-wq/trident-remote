@@ -357,7 +357,7 @@ async function readPreset(first){
   const typing = document.activeElement && document.activeElement.classList.contains("name");
   const slotChanged = slot!==curSlot;
   if (slotChanged || !snapA) { curSlot=slot; resetHistory(); }
-  if ((changed || orderChanged || slotChanged) && !isTouching() && !typing) render(slot);
+  if ((changed || orderChanged || slotChanged) && !isTouching() && !typing && !document.querySelector("button.warn")) render(slot);
   updateTools();
 }
 // Signal chain order (Trident.exe: read 0x43fa80 "0D 00", reply handler 0x43fba0 reads bytes from m[6],
@@ -1562,8 +1562,8 @@ async function savePreset(dest){
 function confirmButton(text, confirmText, action){
   const b=el("button",{type:"button",class:"pri"},text); let armed=null;
   b.addEventListener("click",()=>{
-    if (!armed){ b.textContent=confirmText; b.classList.add("warn"); armed=setTimeout(()=>{ armed=null; b.textContent=text; b.classList.remove("warn"); },4000); return; }
-    clearTimeout(armed); armed=null; b.textContent=text; b.classList.remove("warn"); action();
+    if (!armed){ b.textContent=confirmText; b.classList.add("warn"); armed=setTimeout(()=>{ armed=null; b.textContent=text; b.classList.remove("warn"); },6000); return; }
+    clearTimeout(armed); armed=null; b.textContent=text; b.classList.remove("warn"); diag("Tapped: "+text); action();
   });
   return b;
 }
@@ -1599,7 +1599,8 @@ let irFile=null, irBusy=false, irProg="", irDest="preset", irLib=null, irSendOpe
 // "Send to" from the NUX editor (Trident.exe 0x4415E0 / 0x497F30): 08 01 <current preset> <target> 00×6 → the pedal copies the preset IR, reply 08 02 <source> <target>.
 const IR_COPY=0x08;
 async function irSendTo(targets, btn){
-  if (irBusy || !output || !slotKnown){ diag("Send IR: "+(irBusy?"busy":!output?"not connected":"current preset number unknown")); return; }
+  if (!slotKnown && output){ const sl=await readSlot(); if (sl!==null){ curSlot=sl; } }
+  if (irBusy || !output || !slotKnown){ const why=irBusy?"another IR operation is still running":!output?"not connected":"current preset number unknown"; diag("Send IR: "+why); toast("✗ Send IR: "+why,"bad"); return; }
   irBusy=true; const src=curSlot; let ok=0, bad=[];
   diag("Send IR: preset "+(src+1)+" → "+targets.map(t=>t+1).join(", "));
   try {
@@ -1740,8 +1741,11 @@ function renderIr(model){
     box.append(el("div",{class:"note"},"The pedal copies the custom IR of preset "+n+" to the selected presets (their other settings stay; to hear the IR there, set their cab to USER)."), all, grid);
     const tg=[...irSendSel].sort((a,b)=>a-b);
     const go=confirmButton("Send IR to "+tg.length+(tg.length===1?" preset":" presets"),"Tap again: overwrite IR in "+tg.length, b=>irSendTo(tg, go));
-    if (!tg.length || irBusy || !slotKnown) go.disabled=true;
+    if (!tg.length) go.disabled=true;
     box.append(go);
+    if (!tg.length) box.append(el("div",{class:"note"},"Tick at least one preset above."));
+    else if (irBusy) box.append(el("div",{class:"note"},"Another IR operation is still running…"));
+    else box.append(el("div",{class:"note"},"Tap the button twice: the first tap arms it (turns red), the second sends."));
   }
   box.append(el("div",{class:"note"}, "The preset IR plays with the USER cab, library IRs with the cabs \"IR library 01–32\" (right after USER in the cab list). "+"The file is converted to 48 kHz mono and the first 2048 samples (43 ms) are used, like the NUX editor does. The IR library has 32 slots."));
   return box;
