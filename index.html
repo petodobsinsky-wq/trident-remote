@@ -1790,6 +1790,19 @@ function renderSettings(){
     const b=el("button",{type:"button",class:"pri"},"Load settings from pedal"); b.onclick=readGlobal; if (gsetBusy) b.disabled=true; body.append(b);
     p.append(body); return p;
   }
+  const tg=(i,label)=>{ const c={label,kind:"toggle",min:0,max:1}; return renderControl(c, gset[i]?1:0, v=>writeGlobal(i,v,label+" = "+(v?"ON":"OFF"))); };
+  const sl=(i,label)=>{ const c={label,min:0,max:100}; return renderControl(c, gset[i], v=>writeGlobal(i,v,label+" = "+v)); };
+  body.append(el("div",{class:"cl"},el("span",{},"OUTPUT")));
+  const om={label:"OUTPUT MODE",kind:"select",options:["STUDIO DIRECT","AMP FRONT","AMP REAR"]};
+  body.append(renderControl(om, gset[0], v=>writeGlobal(0,v,"Output = "+om.options[v])));
+  body.append(sl(1,"LOW"), sl(2,"MID"), sl(3,"M-FREQ"), sl(4,"HIGH"));
+  body.append(el("div",{class:"note"},"Global output EQ for the selected output mode (50 = flat)."));
+  body.append(el("div",{class:"cl"},el("span",{},"MIDI")));
+  const ch={label:"MIDI CHANNEL",min:1,max:16};
+  body.append(renderControl(ch, Math.max(1,gset[13]), v=>writeGlobal(13,v,"MIDI channel = "+v)));
+  body.append(tg(14,"PC IN"), tg(15,"PC OUT"));
+  body.append(el("div",{class:"cl"},el("span",{},"BEHAVIOUR")));
+  body.append(tg(5,"PARA FOLLOW"), tg(16,"REVERB / FX HOLD (FREEZE)"));
   body.append(el("div",{class:"cl"},el("span",{},"USB")));
   const lv=(i,label)=>{ const c={label,min:0,max:100,kind:"usblevel"}; return renderControl(c, gset[i], v=>writeGlobal(i,v,label+" = "+fmt(c,v))); };
   body.append(lv(6,"RECORDING LEVEL"), lv(7,"PLAYBACK LEVEL"));
@@ -1797,7 +1810,7 @@ function renderSettings(){
   body.append(renderControl(rc, gset[8]&0x0F, v=>writeGlobal(8,(gset[8]&0xF0)|v,"Routing = "+rc.options[v])));
   body.append(el("div",{class:"note"},"Level 50 = 0 dB (default)."));
   body.append(el("div",{class:"cl"},el("span",{},"MAPPING OTHER SETTINGS")));
-  body.append(el("div",{class:"note"},"Change a setting in the pedal's GLOBAL SETTING or MIDI SETTING menu (e.g. MIDI CHANNEL, PC IN, PC OUT, EXPRESSION LINK, OUTPUT), then tap Reload. Changed bytes are highlighted in orange – tell me which setting moved which byte and I will add a proper control for it."));
+  body.append(el("div",{class:"note"},"Still unknown: bytes #9–#12 (probably EXPRESSION LINK). Change a setting in the pedal's GLOBAL SETTING menu, then tap Reload. Changed bytes are highlighted in orange – tell me which setting moved which byte and I will add a proper control for it."));
   const grid=(title,arr,prev)=>{ body.append(el("div",{class:"note"},title)); const g=el("div",{class:"gbytes"}); arr.forEach((v,i)=>g.append(el("div",{class:prev&&prev[i]!==v?"chg":""},el("b",{},"#"+i),String(v)))); body.append(g); };
   grid("Group 14 (USB / global, 25 bytes)", gset, gsetPrev);
   for (const k of ["18","19"]) grid("Group "+k+" ("+GX_LEN[k]+" bytes)"+(gx[k]?"":" – no reply"), gx[k]||[], gxPrev[k]);
