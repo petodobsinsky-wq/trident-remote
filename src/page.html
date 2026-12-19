@@ -10,7 +10,7 @@
 :root{--bg:#121316;--card:#1c1e23;--line:#2c2f36;--txt:#eceef2;--mute:#8d93a0;--ok:#4cc38a;--bad:#ef6b6b;--acc:#f0a030}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;max-width:100%;overflow-x:clip;overscroll-behavior-x:none;touch-action:manipulation;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-header{position:sticky;top:0;z-index:10;background:rgba(18,19,22,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 8px) 14px 10px}
+header{position:sticky;top:0;z-index:10;background:#121316;border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 8px) 14px 10px}
 .top{display:flex;align-items:center;gap:10px}
 .brand{font-weight:700;letter-spacing:.5px}
 .brand small{display:block;font-weight:400;color:var(--mute);font-size:12px;letter-spacing:0}
@@ -544,13 +544,17 @@ function el(tag, attrs={}, ...kids){ const e=document.createElement(tag); for (c
 function presetName(src){
   const bb=src||blob; let s=""; for (let i=0x9F;i<0x9F+16;i++){ const c=bb[i]; if (c<32||c>126) break; s+=String.fromCharCode(c); } return s.trim();
 }
+let stripKeepL=null;
 function render(slot){
   curSlot=slot;
   $("intro").style.display="none";
   $("preset").innerHTML = "";
   renderPresetBar();
   document.body.classList.add("loaded");
-  const box=$("pedals"); box.innerHTML="";
+  const box=$("pedals");
+  const keepY=window.scrollY, oldStrip=box.querySelector(".cstrip"), keepL=oldStrip?oldStrip.scrollLeft:null; stripKeepL=keepL;
+  box.style.minHeight=box.offsetHeight+"px"; box.innerHTML="";
+  requestAnimationFrame(()=>{ box.style.minHeight=""; if (Math.abs(window.scrollY-keepY)>2) window.scrollTo(0,keepY); });
   const ids = chainIds();
   box.append(viewSwitch());
   if (view==="chain") box.append(renderChainView(ids));
@@ -655,7 +659,8 @@ function renderChainView(ids){
   // drag with the mouse on a computer (touch scrolls natively)
   strip.addEventListener("pointerdown",e=>{ if (e.pointerType!=="mouse") return; cDrag={s:strip,x:e.clientX,l:strip.scrollLeft,moved:false}; });
   const wrap=el("div",{class:"chainview"}, el("div",{class:"cwrap"}, strip, L, R), el("div",{class:"cdetail"}, sel?chainDetail(sel, ids):el("div",{class:"note chint"},"Tap an effect in the chain to edit it.")));
-  setTimeout(()=>{ if (sel) centerTile(strip, sel, false); upd(); },0);
+  const keepL=stripKeepL; stripKeepL=null;
+  setTimeout(()=>{ if (keepL!=null) strip.scrollLeft=keepL; else if (sel) centerTile(strip, sel, false); upd(); },0);
   return wrap;
 }
 function chainDetail(id, ids){
@@ -669,6 +674,8 @@ function selectChain(id){
   if (!strip||!det){ render(curSlot); return; }
   strip.querySelectorAll(".ctile").forEach(t=>t.classList.toggle("act",t.dataset.id===id));
   document.querySelectorAll("#chain .chip").forEach(c=>c.classList.toggle("act", c.dataset.id===id));
+  const keepY=window.scrollY; det.style.minHeight=det.offsetHeight+"px";
+  requestAnimationFrame(()=>{ det.style.minHeight=""; if (Math.abs(window.scrollY-keepY)>2) window.scrollTo(0,keepY); });
   det.innerHTML=""; det.append(id?chainDetail(id, ids):el("div",{class:"note chint"},"Tap an effect in the chain to edit it."));
   if (!id) return;
   centerTile(strip, id, true);
@@ -1502,7 +1509,7 @@ $("btnTest").onclick=test;
 $("btnSave").onclick=()=>{ if (!blob) return; nameDraft=null; renderSaveSheet(); $("sheet").hidden=false; };
 $("sheetClose").onclick=()=>{ $("sheet").hidden=true; };
 $("sheet").addEventListener("click",e=>{ if (e.target.id==="sheet") $("sheet").hidden=true; });
-$("btnOrder").onclick=()=>{ orderEdit=!orderEdit; if (orderEdit) openId=null; if (blob) render(curSlot); if (orderEdit) $("pedals").scrollIntoView({block:"start"}); };
+$("btnOrder").onclick=()=>{ orderEdit=!orderEdit; if (orderEdit) openId=null; if (blob) render(curSlot); if (orderEdit && view!=="chain"){ const y=$("pedals").getBoundingClientRect().top+window.scrollY-document.querySelector("header").offsetHeight-8; window.scrollTo({top:y}); } };
 addEventListener("resize",setHeaderVar);
 $("btnCopy").onclick=()=>{ navigator.clipboard?.writeText(diagLines.join("\n")).then(()=>toast("Copied","ok")).catch(()=>toast("Copy not available")); };
 if (!navigator.requestMIDIAccess){ setStatus("This browser has no MIDI. Open the page in the MIDIWeb Browser app.","err"); }
