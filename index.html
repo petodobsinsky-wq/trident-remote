@@ -1746,12 +1746,18 @@ function renderIr(model){
 // Level (0..100, reset default 50 = 0 dB, 0x4e99a9), byte 8 low 4 bits Routing Mode (0 = Normal, the reset
 // default; 1 and 2 = the other two buttons, 0x4e9206). The other bytes are not used by the editor.
 const GSET=0x14;
-let gset=null, gsetPrev=null, gsetBusy=false;
+let gset=null, gsetPrev=null, gsetBusy=false, gx={18:null,19:null}, gxPrev={18:null,19:null};
+// Two more small groups the editor reads (Trident.exe 0x4404e0 "18 00" → 3 raw bytes, 0x440820 "19 00" → 8 raw bytes,
+// replies stored at 0x440600 / 0x440940). The editor never writes or labels them, so they are shown read-only for mapping.
+const GX_LEN={18:3,19:8};
 async function readGlobal(){
   if (gsetBusy) return; gsetBusy=true;
   try { await waitIdle(); const r=await request(GSET, OP_READ, [], 1500); const b=unpack3(r.slice(6,-1)).slice(0,25);
     if (b.length<25) throw new Error("short reply"); gsetPrev=gset; gset=b; diag("Global settings: "+b.join(" ")); }
   catch(e){ toast("✗ Settings: "+e.message,"bad"); }
+  for (const c of [0x18,0x19]){ const k=c.toString(16);
+    try { const r=await request(c, OP_READ, [], 1200); const v=r.slice(6,6+GX_LEN[k]); gxPrev[k]=gx[k]; gx[k]=v; diag("Group "+k+": "+v.join(" ")); }
+    catch(e){ diag("Group "+k+": "+e.message); } }
   gsetBusy=false; refreshSettings();
 }
 async function writeGlobal(idx, val, label){
@@ -1779,8 +1785,10 @@ function renderSettings(){
   body.append(renderControl(rc, gset[8]&0x0F, v=>writeGlobal(8,(gset[8]&0xF0)|v,"Routing = "+rc.options[v])));
   body.append(el("div",{class:"note"},"Level 50 = 0 dB (default). For Routing Mode, NORMAL is confirmed; which of the other two is REAMP and which DRY OUT still needs checking."));
   body.append(el("div",{class:"cl"},el("span",{},"MAPPING OTHER SETTINGS")));
-  body.append(el("div",{class:"note"},"Change a setting on the pedal (e.g. MIDI channel, PC IN/OUT), then tap Reload. Changed bytes are highlighted."));
-  const g=el("div",{class:"gbytes"}); gset.forEach((v,i)=>g.append(el("div",{class:gsetPrev&&gsetPrev[i]!==v?"chg":""},el("b",{},"#"+i),String(v)))); body.append(g);
+  body.append(el("div",{class:"note"},"Change a setting in the pedal's GLOBAL SETTING or MIDI SETTING menu (e.g. MIDI CHANNEL, PC IN, PC OUT, EXPRESSION LINK, OUTPUT), then tap Reload. Changed bytes are highlighted in orange – tell me which setting moved which byte and I will add a proper control for it."));
+  const grid=(title,arr,prev)=>{ body.append(el("div",{class:"note"},title)); const g=el("div",{class:"gbytes"}); arr.forEach((v,i)=>g.append(el("div",{class:prev&&prev[i]!==v?"chg":""},el("b",{},"#"+i),String(v)))); body.append(g); };
+  grid("Group 14 (USB / global, 25 bytes)", gset, gsetPrev);
+  for (const k of ["18","19"]) grid("Group "+k+" ("+GX_LEN[k]+" bytes)"+(gx[k]?"":" – no reply"), gx[k]||[], gxPrev[k]);
   const rb=el("button",{type:"button"},"Reload"); rb.onclick=readGlobal; if (gsetBusy) rb.disabled=true; body.append(rb);
   p.append(body); return p;
 }
