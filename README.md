@@ -17,6 +17,7 @@ Funguje aj v Chrome alebo Edge na PC či Macu.
 - Všetky bloky (NG, BST, FX, S/R, AMP, CAB, MOD, DLY, RVB): zapnutie, výber modelu, parametre posuvníkmi s presnou hodnotou a tlačidlami −/+.
 - **Nota delayu (SUB D)** pre všetky delaye: 1/32, 1/8 T, 1/16, 1/4 T, 1/8, 1/8 D, 1/4.
 - **Expression pedál** presetu: Module, Para, Taper, Min, Max.
+- **Uloženie presetu:** premenovanie (max. 16 znakov), uloženie do aktuálneho miesta alebo na iné miesto (správy 0B 01 a 07 01 ako v originálnom editore), s dvojitým potvrdením a overením.
 - **Poradie efektov:** šípkami ▲ ▼ (správa 0D z originálneho editora). Bloky sa na stránke zobrazujú v poradí z pedálu.
 - **CAB:** Low Cut a High Cut sa zobrazujú v Hz, Level v dB (tabuľky z originálneho editora).
 - **Prepínanie presetov** (◀ ▶ alebo zoznam s názvami všetkých presetov).
