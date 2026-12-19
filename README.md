@@ -17,12 +17,13 @@ Funguje aj v Chrome alebo Edge na PC či Macu.
 - Všetky bloky (NG, BST, FX, S/R, AMP, CAB, MOD, DLY, RVB): zapnutie, výber modelu, parametre posuvníkmi s presnou hodnotou a tlačidlami −/+.
 - **Nota delayu (SUB D)** pre všetky delaye: 1/32, 1/8 T, 1/16, 1/4 T, 1/8, 1/8 D, 1/4.
 - **Expression pedál** presetu: Module, Para, Taper, Min, Max.
-- Patch Level.
+- **Prepínanie presetov** (◀ ▶ alebo zoznam s názvami všetkých presetov).
+- Patch Level a smerovanie **Delay / Reverb** (sériovo / paralelne).
 - Po každej zmene si preset znova prečíta a ukáže, či ju pedál prijal (✓ / ✗).
 
 Zmeny sa robia v aktuálnom presete. Natrvalo ich uložíte uložením presetu na pedáli.
 
-Zatiaľ nevie: úpravu EQ, ukladanie presetov, wah pedál, Harmony key.
+Zatiaľ nevie: úpravu EQ, zmenu poradia efektov, ukladanie presetov, wah pedál, Harmony key.
 
 ## Ako to funguje
 
