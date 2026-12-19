@@ -163,45 +163,45 @@ function artAmp(modelId, model){
 
 // ===== STOMP BOXES =====
 const PEDALS={
-  "KATANA":{a:"mini",c:"#c9ccd1",k:"chrome",ink:"#1b1b1b",metal:1},
-  "RC BST":{a:"mini",c:"#f1eee6",k:"default",ink:"#9b1c1c"},
-  "AC BST":{a:"mini",c:"#1c1c1e",k:"chrome",ink:"#d7b55a"},
-  "T SCREAMER":{a:"ts",c:"#2f8a4f",k:"default",ink:"#f1f5ef"},
-  "BLUES DRIVE":{a:"compact",c:"#2457b8",k:"boss",ink:"#ffffff"},
+  "KATANA":{a:"mini",c:"#c9ccd1",k:"chrome",ink:"#1b1b1b",metal:1,art:"blade"},
+  "RC BST":{a:"mini",c:"#f1eee6",k:"default",ink:"#9b1c1c",art:"bolt"},
+  "AC BST":{a:"mini",c:"#1c1c1e",k:"chrome",ink:"#d7b55a",art:"deco"},
+  "T SCREAMER":{a:"ts",c:"#2f8a4f",k:"default",ink:"#f1f5ef",art:"scream"},
+  "BLUES DRIVE":{a:"compact",c:"#2457b8",k:"boss",ink:"#ffffff",art:"notes"},
   "MORNING DRIVE":{a:"mini",c:"#e7d9b5",k:"cream",ink:"#6b4a1f",art:"sun"},
-  "RED DIRT":{a:"mini",c:"#b52a24",k:"default",ink:"#ffffff"},
-  "RED COMP":{a:"mini",c:"#c4281f",k:"default",ink:"#ffffff",script:1},
-  "K COMP":{a:"mini",c:"#d9dde2",k:"default",ink:"#1b1b1b",metal:1},
+  "RED DIRT":{a:"mini",c:"#b52a24",k:"default",ink:"#ffffff",art:"flame"},
+  "RED COMP":{a:"mini",c:"#c4281f",k:"default",ink:"#ffffff",script:1,art:"squeeze"},
+  "K COMP":{a:"mini",c:"#d9dde2",k:"default",ink:"#1b1b1b",metal:1,art:"squash"},
   "STUDIO COMP":{a:"big",c:"#2b3746",k:"chrome",ink:"#dfe6ee",art:"meter"},
-  "DR.Q":{a:"mini",c:"#9aa3ad",k:"default",ink:"#5b2a8a",metal:1,script:1},
+  "DR.Q":{a:"mini",c:"#9aa3ad",k:"default",ink:"#5b2a8a",metal:1,script:1,art:"quack"},
   "WAH":{a:"rocker",c:"#1d1d1f",ink:"#cfcfcf"},
   "PITCH BENDER":{a:"rocker",c:"#b3261e",ink:"#ffffff"},
-  "HARMONY":{a:"compact",c:"#1f8a96",k:"boss",ink:"#ffffff"},
+  "HARMONY":{a:"compact",c:"#1f8a96",k:"boss",ink:"#ffffff",art:"harmony"},
   "CE-1":{a:"big",c:"#c9ced6",k:"default",ink:"#20314f",art:"stripes",metal:1},
-  "ST CHORUS":{a:"compact",c:"#5aa7df",k:"boss",ink:"#0c2340"},
-  "FLANGER":{a:"mini",c:"#5b3c8f",k:"default",ink:"#f1e8ff",script:1},
-  "CHORUS+":{a:"mini",c:"#3fb3c9",k:"default",ink:"#08303a"},
+  "ST CHORUS":{a:"compact",c:"#5aa7df",k:"boss",ink:"#0c2340",art:"rings"},
+  "FLANGER":{a:"mini",c:"#5b3c8f",k:"default",ink:"#f1e8ff",script:1,art:"swoosh"},
+  "CHORUS+":{a:"mini",c:"#3fb3c9",k:"default",ink:"#08303a",art:"bubbles"},
   "ROTARY SPK":{a:"big",c:"#6b4426",k:"cream",ink:"#f3e2bd",art:"rotor",wood:1},
-  "VIBRATO":{a:"compact",c:"#3a5fae",k:"boss",ink:"#ffffff"},
-  "DETUNE":{a:"compact",c:"#a9b4c2",k:"boss",ink:"#1b2533"},
-  "CE-2":{a:"compact",c:"#6fb3e3",k:"boss",ink:"#0c2340"},
-  "SCH-1":{a:"mini",c:"#cfd3d8",k:"default",ink:"#1b1b1b",metal:1},
-  "TREMOLO":{a:"ts",c:"#c2602a",k:"default",ink:"#fff4e6"},
-  "PHASE 90":{a:"mini",c:"#ec6a12",k:"default",ink:"#1b1b1b",script:1,single:1},
-  "PHASE 100":{a:"mini",c:"#6f8f3a",k:"default",ink:"#f6f8ee"},
+  "VIBRATO":{a:"compact",c:"#3a5fae",k:"boss",ink:"#ffffff",art:"sine"},
+  "DETUNE":{a:"compact",c:"#a9b4c2",k:"boss",ink:"#1b2533",art:"detune"},
+  "CE-2":{a:"compact",c:"#6fb3e3",k:"boss",ink:"#0c2340",art:"rings"},
+  "SCH-1":{a:"mini",c:"#cfd3d8",k:"default",ink:"#1b1b1b",metal:1,art:"ripple"},
+  "TREMOLO":{a:"ts",c:"#c2602a",k:"default",ink:"#fff4e6",art:"trem"},
+  "PHASE 90":{a:"mini",c:"#ec6a12",k:"default",ink:"#1b1b1b",script:1,single:1,art:"spiral"},
+  "PHASE 100":{a:"mini",c:"#6f8f3a",k:"default",ink:"#f6f8ee",art:"arcs"},
   "U-VIBE":{a:"big",c:"#1a1a1c",k:"chrome",ink:"#e9d8a6",art:"lamp"},
-  "ANALOG DELAY":{a:"mini",c:"#3c7a3a",k:"default",ink:"#e9f5e5"},
-  "MODULATION":{a:"compact",c:"#1f4f7a",k:"boss",ink:"#ffffff"},
+  "ANALOG DELAY":{a:"mini",c:"#3c7a3a",k:"default",ink:"#e9f5e5",art:"echo"},
+  "MODULATION":{a:"compact",c:"#1f4f7a",k:"boss",ink:"#ffffff",art:"wobble"},
   "TAPE ECHO":{a:"big",c:"#5a4a3a",k:"cream",ink:"#f3e2bd",art:"reels"},
-  "DIGI DELAY":{a:"compact",c:"#e9ebee",k:"boss",ink:"#1b1b1b"},
-  "PAN DELAY":{a:"ts",c:"#265f93",k:"default",ink:"#e9f2fb"},
+  "DIGI DELAY":{a:"compact",c:"#e9ebee",k:"boss",ink:"#1b1b1b",art:"bits"},
+  "PAN DELAY":{a:"ts",c:"#265f93",k:"default",ink:"#e9f2fb",art:"pan"},
   "SPRING":{a:"big",c:"#2f4b5a",k:"chrome",ink:"#d9eef8",art:"spring"},
   "PLATE":{a:"big",c:"#5b636d",k:"default",ink:"#f0f2f4",art:"plate",metal:1},
   "SHIMMER":{a:"compact",c:"#e8eef8",k:"boss",ink:"#3b5ba8",art:"stars"},
-  "ROOM":{a:"mini",c:"#6a4a8a",k:"default",ink:"#f3ecff"},
-  "HALL":{a:"compact",c:"#26306e",k:"boss",ink:"#e6e9ff"},
-  "NOISE GATE":{a:"util",c:"#3a3f46",k:"default",ink:"#e6e9ee"},
-  "SEND RETURN":{a:"util",c:"#3a3f46",k:"default",ink:"#e6e9ee"}
+  "ROOM":{a:"mini",c:"#6a4a8a",k:"default",ink:"#f3ecff",art:"room"},
+  "HALL":{a:"compact",c:"#26306e",k:"boss",ink:"#e6e9ff",art:"arches"},
+  "NOISE GATE":{a:"util",c:"#3a3f46",k:"default",ink:"#e6e9ee",art:"gate"},
+  "SEND RETURN":{a:"util",c:"#3a3f46",k:"default",ink:"#e6e9ee",art:"loop"}
 };
 function pedalDefs(c){
   return `<linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(c,.18)}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${shade(c,-.28)}"/></linearGradient>
@@ -212,6 +212,36 @@ function pedalDefs(c){
 }
 function pedalArt(kind,x,y,w,h,ink){
   switch(kind){
+    case "blade": return `<g transform="translate(${x+w/2} ${y+h/2}) rotate(-28)"><path d="M${-w*.42} -2 L${w*.3} -3.2 L${w*.42} 0 L${w*.3} 3.2 L${-w*.42} 2Z" fill="url(#chrome)" stroke="#555" stroke-width=".5"/><line x1="${-w*.38}" y1="0" x2="${w*.36}" y2="0" stroke="#fff" stroke-opacity=".6" stroke-width=".6"/><rect x="${-w*.47}" y="-6" width="3" height="12" rx="1" fill="${ink}"/><rect x="${-w*.6}" y="-2" width="${w*.13}" height="4" rx="1.5" fill="#222" stroke="${ink}" stroke-width=".5"/></g>`;
+    case "bolt": return `<path d="M${x+w*.56} ${y} L${x+w*.36} ${y+h*.55} H${x+w*.5} L${x+w*.42} ${y+h} L${x+w*.66} ${y+h*.4} H${x+w*.52}Z" fill="${ink}" stroke="#000" stroke-opacity=".25"/>`;
+    case "deco": return `<g transform="translate(${x+w/2} ${y+h})">${[...Array(9)].map((_,i)=>`<line x1="0" y1="0" x2="0" y2="${-h*.95}" stroke="${ink}" stroke-width="1" transform="rotate(${-64+i*16})"/>`).join("")}<path d="M${-h*.5} 0 A${h*.5} ${h*.5} 0 0 1 ${h*.5} 0" fill="none" stroke="${ink}" stroke-width="1.4"/><path d="M${-h*.28} 0 A${h*.28} ${h*.28} 0 0 1 ${h*.28} 0Z" fill="${ink}"/></g>`;
+    case "scream": return `<g fill="none" stroke="${ink}" stroke-width="1.3" stroke-linecap="round">${[0,1,2].map(i=>`<path d="M${x+w*.5-8-i*7} ${y+h*.2} Q${x+w*.5-14-i*9} ${y+h*.5} ${x+w*.5-8-i*7} ${y+h*.8} M${x+w*.5+8+i*7} ${y+h*.2} Q${x+w*.5+14+i*9} ${y+h*.5} ${x+w*.5+8+i*7} ${y+h*.8}" opacity="${1-i*.28}"/>`).join("")}</g><ellipse cx="${x+w/2}" cy="${y+h/2}" rx="4" ry="${h*.28}" fill="${ink}"/>`;
+    case "notes": return [[.3,.62,1],[.55,.4,1.2],[.78,.58,.9]].map(([a,b,k])=>`<g transform="translate(${x+w*a} ${y+h*b}) scale(${k*h/26})"><ellipse cx="0" cy="6" rx="4" ry="3" transform="rotate(-20 0 6)" fill="${ink}"/><rect x="3" y="-10" width="1.3" height="16" fill="${ink}"/><path d="M4.3 -10 q6 3 5 9 q-1 -4 -5 -5z" fill="${ink}"/></g>`).join("")+`<path d="M${x+4} ${y+h*.92} H${x+w-4}" stroke="${ink}" stroke-opacity=".4"/>`;
+    case "flame": return `<g transform="translate(${x+w/2} ${y+h})"><path d="M0 0 C${-h*.5} ${-h*.2} ${-h*.3} ${-h*.6} ${-h*.05} ${-h} C${h*.05} ${-h*.6} ${h*.3} ${-h*.55} ${h*.22} ${-h*.8} C${h*.55} ${-h*.45} ${h*.45} ${-h*.1} 0 0Z" fill="${ink}" opacity=".9"/><path d="M0 0 C${-h*.22} ${-h*.15} ${-h*.12} ${-h*.42} 0 ${-h*.6} C${h*.15} ${-h*.4} ${h*.2} ${-h*.12} 0 0Z" fill="#ffcf3a"/></g>`;
+    case "squeeze": { const m=x+w/2, c=y+h/2; return `<g fill="${ink}"><path d="M${m-w*.42} ${c-5} h${w*.2} v-4 l8 9 l-8 9 v-4 h${-w*.2}z"/><path d="M${m+w*.42} ${c-5} h${-w*.2} v-4 l-8 9 l8 9 v-4 h${w*.2}z"/></g><rect x="${m-2}" y="${c-h*.42}" width="4" height="${h*.84}" rx="2" fill="${ink}"/>`; }
+    case "squash": { let d=`M${x+2} ${y+h/2}`; for (let i=0;i<=60;i++){ const t=i/60, a=(t<.35?1:t<.45?1-(t-.35)*6:.4)*h*.42; d+=` L${(x+2+t*(w-4)).toFixed(1)} ${(y+h/2-Math.sin(t*Math.PI*10)*a).toFixed(1)}`; } return `<path d="${d}" fill="none" stroke="${ink}" stroke-width="1.3"/><path d="M${x+2} ${y+h*.08} H${x+w-2} M${x+2} ${y+h*.92} H${x+w-2}" stroke="${ink}" stroke-opacity=".35" stroke-dasharray="2 2"/>`; }
+    case "quack": return `<path d="M${x+4} ${y+h*.85} C${x+w*.2} ${y+h*.85} ${x+w*.3} ${y+h*.05} ${x+w*.42} ${y+h*.1} C${x+w*.52} ${y+h*.14} ${x+w*.55} ${y+h*.85} ${x+w*.68} ${y+h*.8} C${x+w*.8} ${y+h*.75} ${x+w*.82} ${y+h*.35} ${x+w-4} ${y+h*.4}" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round"/><circle cx="${x+w*.42}" cy="${y+h*.1}" r="2.6" fill="${ink}"/>`;
+    case "harmony": return [0,1,2].map(i=>`<path d="M${x+6} ${y+h*(.25+i*.25)} H${x+w-6}" stroke="${ink}" stroke-opacity=".35"/>`).join("")+[[.3,.62],[.5,.38],[.7,.15]].map(([a,b])=>`<ellipse cx="${x+w*a}" cy="${y+h*b+3}" rx="4.4" ry="3.2" transform="rotate(-20 ${x+w*a} ${y+h*b+3})" fill="${ink}"/><rect x="${x+w*a+3.4}" y="${y+h*b-12}" width="1.3" height="15" fill="${ink}"/>`).join("");
+    case "rings": return [0,1,2].map(i=>`<circle cx="${x+w*(.36+i*.14)}" cy="${y+h/2}" r="${h*.4}" fill="none" stroke="${ink}" stroke-width="1.4" opacity="${.9-i*.22}"/>`).join("");
+    case "swoosh": return [0,1,2].map(i=>`<path d="M${x+4} ${y+h*(.75-i*.12)} C${x+w*.3} ${y+h*(.1+i*.12)} ${x+w*.6} ${y+h*(1-i*.1)} ${x+w-4} ${y+h*(.2+i*.12)}" fill="none" stroke="${ink}" stroke-width="${1.8-i*.4}" opacity="${1-i*.25}"/>`).join("")+`<path d="M${x+w-4} ${y+h*.2} l-7 -1 l4 6z" fill="${ink}"/>`;
+    case "bubbles": return [[.2,.6,.22],[.38,.3,.15],[.55,.62,.3],[.75,.35,.18],[.88,.68,.12]].map(([a,b,r])=>`<circle cx="${x+w*a}" cy="${y+h*b}" r="${h*r}" fill="${ink}" fill-opacity=".14" stroke="${ink}" stroke-width="1"/><circle cx="${x+w*a-h*r*.35}" cy="${y+h*b-h*r*.35}" r="${h*r*.22}" fill="#fff" opacity=".7"/>`).join("");
+    case "sine": case "detune": case "trem": case "wobble": case "ripple": {
+      const wave=(ph,amp,f,sw,op,mod)=>{ let d=""; for (let i=0;i<=60;i++){ const t=i/60, a=amp*(mod?(.25+.75*Math.abs(Math.sin(t*Math.PI*2))):1); d+=(i?" L":"M")+(x+2+t*(w-4)).toFixed(1)+" "+(y+h/2-Math.sin(t*Math.PI*f+ph)*a*h*.42).toFixed(1); } return `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${sw}" opacity="${op}" stroke-linecap="round"/>`; };
+      if (kind==="sine") return wave(0,1,4,1.8,1);
+      if (kind==="detune") return wave(0,1,4,1.5,1)+wave(.7,1,4.4,1.5,.55);
+      if (kind==="trem") return wave(0,1,14,1.2,1,true);
+      if (kind==="wobble") return wave(0,.6,3,1.6,1)+[.2,.45,.7,.9].map((t,i)=>`<circle cx="${x+w*t}" cy="${y+h/2}" r="${3.5-i*.7}" fill="${ink}" opacity="${1-i*.2}"/>`).join("");
+      return [0,1,2,3].map(i=>`<ellipse cx="${x+w/2}" cy="${y+h/2}" rx="${w*(.12+i*.12)}" ry="${h*(.12+i*.12)}" fill="none" stroke="${ink}" stroke-width="1.1" opacity="${1-i*.22}"/>`).join("");
+    }
+    case "spiral": { let d=""; for (let i=0;i<=90;i++){ const t=i/90*Math.PI*6, r=t/(Math.PI*6)*h*.46; d+=(i?" L":"M")+(x+w/2+Math.cos(t)*r).toFixed(1)+" "+(y+h/2+Math.sin(t)*r).toFixed(1); } return `<path d="${d}" fill="none" stroke="${ink}" stroke-width="1.5"/>`; }
+    case "arcs": return [0,1,2,3].map(i=>`<path d="M${x+w/2-h*(.15+i*.12)} ${y+h*.9} A${h*(.15+i*.12)} ${h*(.15+i*.12)} 0 0 1 ${x+w/2+h*(.15+i*.12)} ${y+h*.9}" fill="none" stroke="${ink}" stroke-width="1.6" opacity="${1-i*.2}"/>`).join("")+`<circle cx="${x+w/2}" cy="${y+h*.9}" r="2.6" fill="${ink}"/>`;
+    case "echo": return [0,1,2,3,4].map(i=>`<circle cx="${x+w*(.14+i*.18)}" cy="${y+h/2}" r="${h*(.36-i*.06)}" fill="${ink}" opacity="${1-i*.19}"/>`).join("");
+    case "bits": return [...Array(12)].map((_,i)=>{ const v=[.9,.6,.75,.4,.55,.3,.42,.2,.28,.12,.18,.08][i]; return `<rect x="${x+4+i*(w-8)/12}" y="${y+h*(1-v)}" width="${(w-8)/12-1.5}" height="${h*v}" fill="${ink}"/>`; }).join("");
+    case "pan": return `<g fill="${ink}"><path d="M${x+4} ${y+h/2} l10 -7 v4 h${w*.3} v6 h${-w*.3} v4z"/><path d="M${x+w-4} ${y+h/2} l-10 -7 v4 h${-w*.3} v6 h${w*.3} v4z"/></g><text x="${x+10}" y="${y+h*.22}" font-size="7" font-weight="900" font-family="${FONT_SANS}" fill="${ink}">L</text><text x="${x+w-14}" y="${y+h*.22}" font-size="7" font-weight="900" font-family="${FONT_SANS}" fill="${ink}">R</text>`;
+    case "room": { const a=x+w*.3,b=x+w*.7,t=y+h*.25,u=y+h*.75; return `<g fill="none" stroke="${ink}" stroke-width="1.2"><rect x="${x+4}" y="${y+2}" width="${w-8}" height="${h-4}"/><rect x="${a}" y="${t}" width="${b-a}" height="${u-t}"/><path d="M${x+4} ${y+2} L${a} ${t} M${x+w-4} ${y+2} L${b} ${t} M${x+4} ${y+h-2} L${a} ${u} M${x+w-4} ${y+h-2} L${b} ${u}"/></g>`; }
+    case "arches": return [0,1,2,3,4].map(i=>{ const cx=x+w*(.1+i*.2), r=w*.09; return `<path d="M${cx-r} ${y+h} V${y+h*.45} A${r} ${r} 0 0 1 ${cx+r} ${y+h*.45} V${y+h}" fill="none" stroke="${ink}" stroke-width="1.2"/>`; }).join("")+`<path d="M${x} ${y+h*.12} H${x+w}" stroke="${ink}" stroke-width="1.6"/>`;
+    case "gate": return [...Array(7)].map((_,i)=>`<rect x="${x+w*(.08+i*.13)}" y="${y+2}" width="3" height="${h-4}" rx="1.5" fill="${ink}" opacity=".85"/>`).join("")+`<rect x="${x+2}" y="${y+h*.45}" width="${w-4}" height="3" fill="${ink}"/>`;
+    case "loop": return `<path d="M${x+w*.2} ${y+h*.3} H${x+w*.75} A${h*.2} ${h*.2} 0 0 1 ${x+w*.75} ${y+h*.7} H${x+w*.25} A${h*.2} ${h*.2} 0 0 1 ${x+w*.25} ${y+h*.3}" fill="none" stroke="${ink}" stroke-width="1.6"/><path d="M${x+w*.55} ${y+h*.3} l-7 -5 v10z M${x+w*.45} ${y+h*.7} l7 -5 v10z" fill="${ink}"/>`;
     case "reels": return [x+w*.3,x+w*.7].map(cx=>`<g transform="translate(${cx} ${y+h/2})"><circle r="${h*.42}" fill="#1b1714" stroke="${ink}" stroke-opacity=".4"/><circle r="${h*.3}" fill="#3a2e24"/>${[0,120,240].map(a=>`<rect x="-2" y="${-h*.28}" width="4" height="${h*.2}" fill="#8a7a66" transform="rotate(${a})"/>`).join("")}<circle r="${h*.08}" fill="url(#chromeR)"/></g>`).join("")+`<path d="M${x+w*.3} ${y+h*.92} H${x+w*.7}" stroke="#2a221c" stroke-width="2.4"/>`;
     case "spring": { let p=`M${x+8} ${y+h/2}`; for (let i=0;i<=28;i++){ const xx=x+8+i*(w-16)/28; p+=` L${xx.toFixed(1)} ${(y+h/2+(i%2?-1:1)*h*.28).toFixed(1)}`; } return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="rgba(0,0,0,.35)"/><path d="${p}" fill="none" stroke="url(#chrome)" stroke-width="2"/>`; }
     case "plate": return `<rect x="${x+4}" y="${y+2}" width="${w-8}" height="${h-4}" fill="url(#chrome)" stroke="#555"/>${[0,1,2,3].map(i=>`<circle cx="${x+10+(i%2)*(w-20)}" cy="${y+8+Math.floor(i/2)*(h-16)}" r="2" fill="#333"/>`).join("")}<path d="M${x+w*.2} ${y+h*.5}q${w*.15} -${h*.3} ${w*.3} 0t${w*.3} 0" fill="none" stroke="#666" stroke-width=".8"/>`;
@@ -254,7 +284,8 @@ function artPedal(blockId, model, enabled){
     s+=led(x+w/2,y+(r2.length?84:58),enabled,3.2);
     s+=`<rect x="${x+12}" y="${y+(r2.length?94:68)}" width="${w-24}" height="22" rx="2" fill="none" stroke="${P.ink}" stroke-width="1.2"/>`;
     s+=nameText(x+w/2,y+(r2.length?109:83),name,P.ink,name.length>10?10:12);
-    const by=y+h-58; s+=`<rect x="${x+10}" y="${by}" width="${w-20}" height="50" rx="5" fill="url(#bodyV)" stroke="#000" stroke-opacity=".5"/><rect x="${x+14}" y="${by+4}" width="${w-28}" height="42" rx="3" fill="url(#rubber)" opacity=".85"/>`;
+    const by=y+h-44; s+=`<rect x="${x+10}" y="${by}" width="${w-20}" height="38" rx="5" fill="url(#bodyV)" stroke="#000" stroke-opacity=".5"/><rect x="${x+14}" y="${by+4}" width="${w-28}" height="30" rx="3" fill="url(#rubber)" opacity=".85"/>`;
+    if (P.art){ const ay=y+(r2.length?119:93); s+=pedalArt(P.art,x+24,ay,w-48,Math.max(12,by-ay-4),P.ink); }
     s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="url(#shineX)"/>`;
   } else if (P.a==="big"){
     const w=268,h=150,x=(W-w)/2,y=22;
@@ -270,6 +301,7 @@ function artPedal(blockId, model, enabled){
     s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="url(#hammer)" stroke="#000" stroke-opacity=".55"/>`;
     s+=knobRow(ks.slice(0,4),x+20,x+w-20,y+40,11,P.k,P.ink,6);
     s+=nameText(x+w/2,y+80,name,P.ink,11,false,2)+led(x+w-18,y+16,enabled,3);
+    if (P.art) s+=pedalArt(P.art,x+30,y+88,w-60,14,P.ink);
     [x-6,x+w-6].forEach(jx=>[y+30,y+70].forEach(jy=>{ s+=`<rect x="${jx}" y="${jy}" width="12" height="14" rx="2" fill="url(#chrome)"/>`; }));
     s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="url(#shine)"/>`;
   } else {
@@ -347,7 +379,21 @@ function artCab(model){
     const pos=Math.min(2,blob[cPos.off]||0), [dx,dy]=L.pos[0], R=L.r;
     const dist=[0.92,0.52,0][pos]*R;
     const from = lastMicPos===null ? dist : lastMicPos; lastMicPos=dist;
-    s+=`<g class="micdot" data-tx="${cx+dx-dist}" data-ty="${cy+dy}" style="transform:translate(${cx+dx-from}px,${cy+dy}px);transition:transform .55s cubic-bezier(.3,1.4,.5,1)"><circle r="11" fill="rgba(240,160,48,.22)" stroke="#f0a030" stroke-width="2" style="filter:drop-shadow(0 0 4px #f0a030)"/><circle r="3.4" fill="#f0a030"/></g>`;
+    const cMic=ctr.find(c=>c.label==="MIC"), mt=cMic?Math.min(3,blob[cMic.off]||0):0;
+    const my=cy+dy, poleX=52, armY=22, floor=H-6-my;
+    const head=[
+      `<circle r="10" fill="#2b2d31" stroke="url(#chrome)" stroke-width="2.4"/><circle r="7" fill="url(#mesh57)"/>`,
+      `<rect x="-11" y="-8" width="22" height="16" rx="5" fill="#1c1d20" stroke="#55585e" stroke-width="1.2"/><rect x="-8" y="-5" width="16" height="10" rx="3" fill="url(#mesh57)"/>`,
+      `<circle r="12.5" fill="url(#chrome)" stroke="#8a8d93"/><circle r="10" fill="url(#mesh87)"/><circle r="12.5" fill="none" stroke="#000" stroke-opacity=".35"/>`,
+      `<rect x="-10" y="-12" width="20" height="24" rx="4" fill="#2c2d33" stroke="#c4a250" stroke-width="2"/><rect x="-7" y="-9" width="14" height="18" rx="2" fill="url(#mesh57)"/>`][mt];
+    s=s.replace("</defs>",`<pattern id="mesh57" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#3a3c40"/><circle cx="1.5" cy="1.5" r=".7" fill="#7d8088"/></pattern><pattern id="mesh87" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#b9bcc2"/><circle cx="1.5" cy="1.5" r=".6" fill="#6f727a"/></pattern></defs>`);
+    s+=`<g class="micdot" data-tx="${cx+dx-dist}" data-ty="${my}" style="transform:translate(${cx+dx-from}px,${my}px);transition:transform .7s cubic-bezier(.3,1.25,.5,1)">`+
+      `<ellipse cx="${poleX}" cy="${floor}" rx="26" ry="4" fill="#000" opacity=".45"/>`+
+      `<path d="M${poleX} ${floor-6} l-22 6 M${poleX} ${floor-6} l22 6 M${poleX} ${floor-6} l0 6" stroke="#1a1b1e" stroke-width="3.2" stroke-linecap="round"/>`+
+      `<rect x="${poleX-2.2}" y="${armY}" width="4.4" height="${floor-6-armY}" fill="url(#chrome)"/><rect x="${poleX-3.4}" y="${(armY+floor)/2}" width="6.8" height="6" rx="1.5" fill="#222"/>`+
+      `<path d="M${poleX} ${armY} L8 3" stroke="#d9dce1" stroke-width="3.6" stroke-linecap="round"/><path d="M${poleX} ${armY} L8 3" stroke="#6a6d73" stroke-width="1" stroke-linecap="round"/>`+
+      `<circle cx="${poleX}" cy="${armY}" r="4.4" fill="#222" stroke="#888"/><circle cx="${poleX+16}" cy="${armY+7}" r="4" fill="#333"/>`+
+      `<g style="filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))" transform="scale(1.25)">${head}</g><circle r="19" fill="none" stroke="#f0a030" stroke-width="1.6" stroke-dasharray="3 3" opacity=".9"/></g>`;
     s+=`<text x="${cx}" y="${y+L.h+14}" text-anchor="middle" font-family="${FONT_SANS}" font-weight="800" font-size="10" letter-spacing="1.5" fill="#f0a030">${escX(cPos.options[pos]||"")}</text>`;
   }
   return svg(W,H,s,"art art-cab");
