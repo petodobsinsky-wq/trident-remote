@@ -1599,14 +1599,17 @@ let irFile=null, irBusy=false, irProg="", irDest="preset", irLib=null, irSendOpe
 // "Send to" from the NUX editor (Trident.exe 0x4415E0 / 0x497F30): 08 01 <current preset> <target> 00×6 → the pedal copies the preset IR, reply 08 02 <source> <target>.
 const IR_COPY=0x08;
 async function irSendTo(targets, btn){
-  if (irBusy || !output || !slotKnown) return; irBusy=true; const src=curSlot; let ok=0, bad=[];
+  if (irBusy || !output || !slotKnown){ diag("Send IR: "+(irBusy?"busy":!output?"not connected":"current preset number unknown")); return; }
+  irBusy=true; const src=curSlot; let ok=0, bad=[];
+  diag("Send IR: preset "+(src+1)+" → "+targets.map(t=>t+1).join(", "));
   try {
     await waitIdle();
     for (const [k,t] of targets.entries()){
       if (!output) throw new Error("pedal disconnected");
       btn.textContent="Sending IR "+(k+1)+" / "+targets.length+"…";
-      try { const r=await request(IR_COPY, 0x01, [src,t,0,0,0,0,0,0], 3000); if (r[6]===src && r[7]===t){ ok++; if (irStoreCache[src]) await irStorePut(t, irStoreCache[src].name, irStoreCache[src].fb); } else bad.push(t+1); }
-      catch(e){ bad.push(t+1); }
+      diag("→ 08 01 "+src+" "+t);
+      try { const r=await request(IR_COPY, 0x01, [src,t,0,0,0,0,0,0], 3000); diag("← "+hx(r)); if (r[6]===src && r[7]===t){ ok++; if (irStoreCache[src]) await irStorePut(t, irStoreCache[src].name, irStoreCache[src].fb); } else bad.push(t+1); }
+      catch(e){ diag("Send IR to "+(t+1)+": "+e.message); bad.push(t+1); }
     }
     diag("IR from preset "+(src+1)+" sent to: "+targets.map(t=>t+1).join(", ")+(bad.length?" · not confirmed: "+bad.join(", "):""));
     toast(bad.length ? "✗ Not confirmed: "+bad.join(", ") : "✓ IR sent to "+ok+(ok===1?" preset":" presets"), bad.length?"bad":"ok");
