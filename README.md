@@ -16,7 +16,7 @@ It also works in Chrome or Edge on a PC or Mac.
 
 - All blocks (NG, BST, FX, S/R, AMP, CAB, EQ, MOD, DLY, RVB): on/off, model selection, and every parameter on a slider with the exact value plus −/+ buttons.
 - **Amp and drive descriptions:** each amp and drive pedal has a short description of its character, what it is good for (clean / crunch / drive / lead / high gain) and a usage tip for the drives.
-- **Preset switching** (◀ ▶ or a list with the names of all presets).
+- **Preset switching** (◀ ▶ or a list with the names of all presets). Presets are numbered like on the pedal: bank + letter, 01A–32C (e.g. 04B = preset 11).
 - **Saving presets** (Save button at the top): rename (max. 16 characters), save to the current slot or to another slot (messages 0B 01 and 07 01, like the original editor), with a double confirmation and verification.
 - **Signal chain overview** at the top: blocks in the pedal's order (LED = on); tap one to open it. Only one block is open at a time, with arrows to move to the next one.
 - **Effect order:** the ✎ Order button shows ▲ ▼ arrows in the block headers (message 0D from the original editor).

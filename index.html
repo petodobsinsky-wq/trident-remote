@@ -338,12 +338,12 @@ async function readPreset(first){
   // The 0C reply carries 00 at m[6], not the slot. Trident.exe takes the current slot from "15 00" (reply
   // handler 0x43e0b0: m[6] -> current slot, read by 0x447000) and from notifications 7E 02 0B/0C 00 <slot>.
   const ss = await readSlot();
-  if (first) diag("Preset loaded (slot "+(ss===null?"?":ss+1)+")");
+  if (first) diag("Preset loaded ("+(ss===null?"?":sn(ss))+")");
   const changed = !blob || hx(blob)!==hx(b);
   blob=b; const slot = ss===null ? curSlot : ss;
   if (slotVerify){
     const ok = slot===slotVerify.slot;
-    if (ok || Date.now()-slotVerify.t>1500){ toast(ok ? "✓ Preset "+(slot+1)+" "+(names[slot]||"") : "✗ Pedal did not switch preset", ok?"ok":"bad"); slotVerify=null; }
+    if (ok || Date.now()-slotVerify.t>1500){ toast(ok ? "✓ Preset "+sn(slot)+" "+(names[slot]||"") : "✗ Pedal did not switch preset", ok?"ok":"bad"); slotVerify=null; }
   }
   if (slot!==curSlot || changed) names[slot]=presetName(b);
   if (verify){
@@ -462,7 +462,9 @@ $("btnB").onclick=()=>{
   abSide="B"; applySnapshot(snapB,"B – your edits");
 };
 // ---------- Presets ----------
-function slotLabel(i){ return String(i+1).padStart(2,"0")+"  "+(names[i]!==undefined ? (names[i]||"—") : "…"); }
+// The pedal shows presets as bank + letter: 32 banks × A/B/C = 96 (e.g. 4B = slot 11).
+function sn(i){ i=+i; return String(Math.floor(i/3)+1).padStart(2,"0")+"ABC"[i%3]; }
+function slotLabel(i){ return sn(i)+"  "+(names[i]!==undefined ? (names[i]||"—") : "…"); }
 function renderPresetBar(){
   const sel=$("presetSel"); $("pbar").hidden=false;
   if (sel.options.length!==slotCount){ sel.innerHTML=""; for (let i=0;i<slotCount;i++) sel.append(el("option",{value:i},slotLabel(i))); }
@@ -472,7 +474,7 @@ function renderPresetBar(){
 function selectPreset(n){
   if (!output) return;
   n=(n+slotCount)%slotCount;
-  output.send([0xC0, n]); diag("→ Program Change "+n+" (preset "+(n+1)+")");
+  output.send([0xC0, n]); diag("→ Program Change "+n+" (preset "+sn(n)+")");
   slotVerify={slot:n,t:Date.now()}; verify=null;
   $("presetSel").value=String(n);
   scheduleRead(250); setTimeout(()=>{ if (slotVerify) readPreset(false); }, 900);
@@ -486,7 +488,7 @@ async function loadNames(){
       const m = await request(CMD.PRESET, OP_READ, [i,0,0,0,0,0,0,0], 1000);
       const b = m.slice(7,-1); if (b.length>=182) names[i]=presetName(b);
       if (i>=slotCount) slotCount=i+1;
-    } catch(e){ if (i<slotCount){ diag("Preset list: slot "+(i+1)+" "+e.message); } else break; }
+    } catch(e){ if (i<slotCount){ diag("Preset list: "+sn(i)+" "+e.message); } else break; }
     if (i%8===7 || i===slotCount-1) renderPresetBar();
   }
   namesLoading=false; renderPresetBar(); diag("Preset list loaded ("+slotCount+")");
@@ -1553,7 +1555,7 @@ async function savePreset(dest){
     const r = await request(CMD.PRESET, OP_READ, [dest,0,0,0,0,0,0,0], 1500);
     const rb = r.slice(7,-1);
     const diff=[]; for (let i=0;i<182;i++) if (rb[i]!==b[i]) diff.push(i);
-    if (!diff.length){ names[dest]=nm; nameDraft=null; if (dest===cur) resetHistory(); $("sheet").hidden=true; toast("✓ Saved to "+String(dest+1).padStart(2,"0")+" "+nm,"ok"); }
+    if (!diff.length){ names[dest]=nm; nameDraft=null; if (dest===cur) resetHistory(); $("sheet").hidden=true; toast("✓ Saved to "+sn(dest)+" "+nm,"ok"); }
     else { toast("✗ Save not confirmed","bad"); diag("Save: bytes differ "+diff.slice(0,20).join(",")); }
   } catch(e){ toast("✗ Save failed: "+e.message,"bad"); diag("Save: "+e.message); }
   saving=false;
@@ -1574,7 +1576,7 @@ function renderSaveSheet(){
   inp.addEventListener("input",()=>{ const c=cleanName(inp.value); if (c!==inp.value) inp.value=c; nameDraft=c; });
   body.append(el("div",{class:"ctl"}, el("div",{class:"lbl"},el("span",{},"NAME (max. 16 characters)")), inp));
   if (!slotKnown){ body.append(el("div",{class:"note"},"Could not get the current preset number, saving is disabled.")); return; }
-  const n=String(curSlot+1).padStart(2,"0");
+  const n=sn(curSlot);
   body.append(el("div",{class:"ctl"}, el("div",{class:"lbl"},el("span",{},"SAVE TO CURRENT SLOT")),
     confirmButton("Save to "+n, "Tap again: overwrite "+n, ()=>savePreset(curSlot))));
   const sel=el("select");
@@ -1602,17 +1604,17 @@ async function irSendTo(targets, btn){
   if (!slotKnown && output){ const sl=await readSlot(); if (sl!==null){ curSlot=sl; } }
   if (irBusy || !output || !slotKnown){ const why=irBusy?"another IR operation is still running":!output?"not connected":"current preset number unknown"; diag("Send IR: "+why); toast("✗ Send IR: "+why,"bad"); return; }
   irBusy=true; const src=curSlot; let ok=0, bad=[];
-  diag("Send IR: preset "+(src+1)+" → "+targets.map(t=>t+1).join(", "));
+  diag("Send IR: preset "+sn(src)+" → "+targets.map(sn).join(", "));
   try {
     await waitIdle();
     for (const [k,t] of targets.entries()){
       if (!output) throw new Error("pedal disconnected");
       btn.textContent="Sending IR "+(k+1)+" / "+targets.length+"…";
       diag("→ 08 01 "+src+" "+t);
-      try { const r=await request(IR_COPY, 0x01, [src,t,0,0,0,0,0,0], 3000); diag("← "+hx(r)); if (r[6]===src && r[7]===t){ ok++; if (irStoreCache[src]) await irStorePut(t, irStoreCache[src].name, irStoreCache[src].fb); } else bad.push(t+1); }
-      catch(e){ diag("Send IR to "+(t+1)+": "+e.message); bad.push(t+1); }
+      try { const r=await request(IR_COPY, 0x01, [src,t,0,0,0,0,0,0], 3000); diag("← "+hx(r)); if (r[6]===src && r[7]===t){ ok++; if (irStoreCache[src]) await irStorePut(t, irStoreCache[src].name, irStoreCache[src].fb); } else bad.push(sn(t)); }
+      catch(e){ diag("Send IR to "+sn(t)+": "+e.message); bad.push(sn(t)); }
     }
-    diag("IR from preset "+(src+1)+" sent to: "+targets.map(t=>t+1).join(", ")+(bad.length?" · not confirmed: "+bad.join(", "):""));
+    diag("IR from preset "+sn(src)+" sent to: "+targets.map(sn).join(", ")+(bad.length?" · not confirmed: "+bad.join(", "):""));
     toast(bad.length ? "✗ Not confirmed: "+bad.join(", ") : "✓ IR sent to "+ok+(ok===1?" preset":" presets"), bad.length?"bad":"ok");
     if (!bad.length){ irSendSel.clear(); irSendOpen=false; }
   } catch(e){ toast("✗ "+e.message,"bad"); }
@@ -1696,7 +1698,7 @@ async function irUpload(){
     const nm=irName(irFile);
     await irSendName(slot, nm, lib);
     if (!lib) await irStorePut(slot, nm, fb);
-    const where=(lib?"IR library slot ":"preset ")+String(slot+1).padStart(2,"0");
+    const where=lib?"IR library slot "+String(slot+1).padStart(2,"0"):"preset "+sn(slot);
     diag("IR \""+nm+"\" uploaded to "+where);
     toast("✓ IR uploaded to "+where,"ok");
     if (lib && irLib) irLib[slot]=nm;
@@ -1713,14 +1715,14 @@ function renderIr(model){
   file.onchange=()=>{ irFile=file.files[0]||null; refreshIr(""); };
   box.append(pick,file);
   const dest=el("select");
-  dest.append(el("option",{value:"preset"},"Current preset "+String(curSlot+1).padStart(2,"0")));
+  dest.append(el("option",{value:"preset"},"Current preset "+sn(curSlot)));
   for (let i=0;i<IRLIB_N;i++){ const n=irLib?irLib[i]:undefined; dest.append(el("option",{value:i},"IR library "+String(i+1).padStart(2,"0")+(n===undefined?"":"  "+(n===null?"?":n||"— empty"))));
   }
   dest.value=String(irDest); dest.onchange=()=>{ irDest=dest.value; refreshIr(""); };
   const rl=el("button",{type:"button"}, irLib?"Reload IR list":"Load IR list from pedal"); rl.onclick=irLoadLib; if (irBusy) rl.disabled=true;
   box.append(el("div",{class:"cl"},el("span",{},"UPLOAD TO")), dest, rl);
   if (irFile){
-    const lib=irDest!=="preset", n=String((lib?+irDest:curSlot)+1).padStart(2,"0"), lbl=lib?"to IR library "+n:"to preset "+n;
+    const lib=irDest!=="preset", n=lib?String(+irDest+1).padStart(2,"0"):sn(curSlot), lbl=lib?"to IR library "+n:"to preset "+n;
     const go=confirmButton("Upload IR "+lbl,"Tap again: overwrite "+n, irUpload); if (irBusy) go.disabled=true;
     box.append(go);
   }
@@ -1729,12 +1731,12 @@ function renderIr(model){
   so.onclick=()=>{ irSendOpen=!irSendOpen; refreshIr(""); };
   box.append(el("div",{class:"cl"},el("span",{},"SEND TO")), so);
   if (irSendOpen){
-    const n=String(curSlot+1).padStart(2,"0");
+    const n=sn(curSlot);
     const grid=el("div",{class:"irsend"});
     for (let i=0;i<slotCount;i++){ if (i===curSlot) continue;
       const cb=el("input",{type:"checkbox"}); cb.checked=irSendSel.has(i);
       cb.onchange=()=>{ cb.checked?irSendSel.add(i):irSendSel.delete(i); refreshIr(""); };
-      grid.append(el("label",{}, cb, el("span",{}, String(i+1).padStart(2,"0")+" "+(names[i]||"—"))));
+      grid.append(el("label",{}, cb, el("span",{}, sn(i)+" "+(names[i]||"—"))));
     }
     const all=el("button",{type:"button"}, irSendSel.size===slotCount-1?"Clear selection":"Select all");
     all.onclick=()=>{ if (irSendSel.size===slotCount-1) irSendSel.clear(); else for (let i=0;i<slotCount;i++) if (i!==curSlot) irSendSel.add(i); refreshIr(""); };
@@ -1862,12 +1864,12 @@ async function pfWrite(rec, dest, prog){
 }
 async function pfImport(items, btn){
   if (pfBusy || !output){ diag(".tridentpatch: "+(pfBusy?"already uploading":"not connected")); return; } pfBusy=true; let ok=0, bad=[];
-  diag(".tridentpatch: uploading "+items.length+" preset(s) → "+items.map(i=>i.dest+1).join(", "));
+  diag(".tridentpatch: uploading "+items.length+" preset(s) → "+items.map(i=>sn(i.dest)).join(", "));
   try {
     for (const [k,it] of items.entries()){
       if (!output) throw new Error("pedal disconnected");
       const pre=(items.length>1?(k+1)+"/"+items.length+" · ":"");
-      if (await pfWrite(it.rec, it.dest, t=>{ btn.textContent="Uploading "+pre+t; })) ok++; else bad.push(it.dest+1);
+      if (await pfWrite(it.rec, it.dest, t=>{ btn.textContent="Uploading "+pre+t; })) ok++; else bad.push(sn(it.dest));
     }
     toast(bad.length ? "✗ Not confirmed: "+bad.join(", ") : "✓ Uploaded: "+ok+(ok===1?" preset":" presets"), bad.length?"bad":"ok");
     diag(".tridentpatch: uploaded "+ok+(bad.length?", not confirmed "+bad.join(", "):""));
@@ -1888,15 +1890,15 @@ function renderPatchFile(){
     refreshPfCard(); };
   body.append(pick, file);
   if (pfList){
-    const ps=el("select"); pfList.forEach((x,i)=>ps.append(el("option",{value:i},(pfList.length>1?String(x.slot+1).padStart(2,"0")+"  ":"")+(x.name||"—")+(x.ir?"  · IR":""))));
+    const ps=el("select"); pfList.forEach((x,i)=>ps.append(el("option",{value:i},(pfList.length>1?sn(x.slot)+"  ":"")+(x.name||"—")+(x.ir?"  · IR":""))));
     ps.value=String(pfSel); ps.onchange=()=>{ pfSel=+ps.value; pfDest=null; refreshPfCard(); };
     const rec=pfList[pfSel];
-    const ds=el("select"); for (let i=0;i<slotCount;i++) ds.append(el("option",{value:i},"to "+String(i+1).padStart(2,"0")+"  "+(names[i]||"—")));
+    const ds=el("select"); for (let i=0;i<slotCount;i++) ds.append(el("option",{value:i},"to "+sn(i)+"  "+(names[i]||"—")));
     const dest = pfDest!==null ? pfDest : (pfList.length>1 && rec.slot<slotCount ? rec.slot : (slotKnown?curSlot:0));
     ds.value=String(dest); ds.onchange=()=>{ pfDest=+ds.value; refreshPfCard(); };
     body.append(el("div",{class:"cl"},el("span",{},"PRESET")), ps);
     if (rec.ir) body.append(el("div",{class:"note"},"Contains custom IR \""+rec.ir.name+"\" – it is uploaded to the same preset."));
-    const one=confirmButton("Upload to "+String(dest+1).padStart(2,"0"),"Tap again: overwrite "+String(dest+1).padStart(2,"0"),()=>pfImport([{rec,dest}],one));
+    const one=confirmButton("Upload to "+sn(dest),"Tap again: overwrite "+sn(dest),()=>pfImport([{rec,dest}],one));
     body.append(el("div",{class:"cl"},el("span",{},"TO SLOT")), ds, one);
     if (pfList.length>1){
       const items=pfList.filter(x=>x.slot<slotCount).map(rec=>({rec,dest:rec.slot}));
@@ -1908,7 +1910,7 @@ function renderPatchFile(){
   const ex=el("button",{type:"button"},"Save current preset as .tridentpatch");
   ex.onclick=()=>{ if (!blob) return; const nm=(presetName(blob)||"preset").replace(/[^\w\- ]+/g,"").trim()||"preset";
     const sl=slotKnown?curSlot:0;
-    shareFile(pfBuild(sl, Array.from(blob), irStoreCache[sl]), String(sl+1).padStart(2,"0")+" "+nm+".tridentpatch", "application/octet-stream"); };
+    shareFile(pfBuild(sl, Array.from(blob), irStoreCache[sl]), sn(sl)+" "+nm+".tridentpatch", "application/octet-stream"); };
   if (!blob) ex.disabled=true;
   const kept=slotKnown?irStoreCache[curSlot]:null;
   body.append(el("div",{class:"cl"},el("span",{},"EXPORT")), ex, el("div",{class:"note"}, kept
@@ -1989,7 +1991,7 @@ async function doRestore(list, btn){
     for (const [k,p] of list.entries()){
       if (!output) throw new Error("pedal disconnected");
       btn.textContent="Uploading "+(k+1)+" / "+list.length+"…";
-      if (await writePreset(p.dest, bytesOf(p.data))) ok++; else bad.push(p.dest+1);
+      if (await writePreset(p.dest, bytesOf(p.data))) ok++; else bad.push(sn(p.dest));
     }
     toast(bad.length ? "✗ Not confirmed: "+bad.join(", ") : "✓ Uploaded: "+ok+(ok===1?" preset":" presets"), bad.length?"bad":"ok");
   } catch(e){ toast("✗ Restore failed: "+e.message,"bad"); diag("Restore: "+e.message); }
@@ -2015,14 +2017,14 @@ function renderBackup(){
     const t=new Date(backup.created);
     body.append(el("div",{class:"note"},"Selected backup: "+t.toLocaleString("en-GB")+" · "+backup.presets.length+" presets"));
     const exp=el("button",{type:"button"},"Save this backup to a file"); exp.onclick=()=>exportBackup(backup); body.append(exp);
-    const ps=el("select"); backup.presets.forEach((x,i)=>ps.append(el("option",{value:i},String(x.slot+1).padStart(2,"0")+"  "+(x.name||"—"))));
+    const ps=el("select"); backup.presets.forEach((x,i)=>ps.append(el("option",{value:i},sn(x.slot)+"  "+(x.name||"—"))));
     ps.value=String(restoreSel);
-    const ds=el("select"); for (let i=0;i<slotCount;i++) ds.append(el("option",{value:i},"to "+String(i+1).padStart(2,"0")+"  "+(names[i]||"—")));
+    const ds=el("select"); for (let i=0;i<slotCount;i++) ds.append(el("option",{value:i},"to "+sn(i)+"  "+(names[i]||"—")));
     const sp=backup.presets[restoreSel]; ds.value=String(restoreDest!==null?restoreDest:(sp?sp.slot:0));
     ps.onchange=()=>{ restoreSel=+ps.value; restoreDest=null; refreshBackupCard(); };
     ds.onchange=()=>{ restoreDest=+ds.value; refreshBackupCard(); };
     const dest=+ds.value;
-    const one=confirmButton("Upload one preset","Tap again: overwrite "+String(dest+1).padStart(2,"0"),()=>doRestore([{dest,data:backup.presets[restoreSel].data}],one));
+    const one=confirmButton("Upload one preset","Tap again: overwrite "+sn(dest),()=>doRestore([{dest,data:backup.presets[restoreSel].data}],one));
     body.append(el("div",{class:"cl"},el("span",{},"ONE PRESET")), ps, ds, one);
     const all=confirmButton("Restore all ("+backup.presets.length+")","Tap again: overwrite all",()=>doRestore(backup.presets.filter(x=>x.slot<slotCount).map(x=>({dest:x.slot,data:x.data})),all));
     body.append(el("div",{class:"cl"},el("span",{},"FULL BACKUP")), all);
