@@ -163,43 +163,43 @@ function artAmp(modelId, model){
 
 // ===== STOMP BOXES =====
 const PEDALS={
-  "KATANA":{a:"mini",c:"#c9ccd1",k:"chrome",ink:"#1b1b1b",metal:1,art:"blade"},
-  "RC BST":{a:"mini",c:"#f1eee6",k:"default",ink:"#9b1c1c",art:"bolt"},
-  "AC BST":{a:"mini",c:"#1c1c1e",k:"chrome",ink:"#d7b55a",art:"deco"},
-  "T SCREAMER":{a:"ts",c:"#2f8a4f",k:"default",ink:"#f1f5ef",art:"scream"},
-  "BLUES DRIVE":{a:"compact",c:"#2457b8",k:"boss",ink:"#ffffff",art:"notes"},
-  "MORNING DRIVE":{a:"mini",c:"#e7d9b5",k:"cream",ink:"#6b4a1f",art:"sun"},
-  "RED DIRT":{a:"mini",c:"#b52a24",k:"default",ink:"#ffffff",art:"flame"},
-  "RED COMP":{a:"mini",c:"#c4281f",k:"default",ink:"#ffffff",script:1,art:"squeeze"},
+  "KATANA":{a:"mini",c:"#d8d2c4",k:"chrome",ink:"#b3121c",art:"blade",font:"script"},
+  "RC BST":{a:"mini",c:"#f1eee6",k:"default",ink:"#9b1c1c",art:"bolt",fx:"shadow"},
+  "AC BST":{a:"mini",c:"#1c1c1e",k:"chrome",ink:"#d7b55a",art:"deco",fx:"gold",font:"serif"},
+  "T SCREAMER":{a:"ts",c:"#2f8a4f",k:"default",ink:"#f6f1dc",art:"scream"},
+  "BLUES DRIVE":{a:"compact",c:"#1d4fae",k:"boss",ink:"#f5d76e",art:"notes",fx:"gold",font:"script",scene:"bluesnight"},
+  "MORNING DRIVE":{a:"mini",c:"#efe4c6",k:"cream",ink:"#4a2c0c",font:"serif",scene:"sunrise",fx:"plain"},
+  "RED DIRT":{a:"mini",c:"#a82a1e",k:"default",ink:"#fff1dc",scene:"desert"},
+  "RED COMP":{a:"mini",c:"#c4281f",k:"default",ink:"#ffffff",script:1,art:"squeeze",fx:"shadow"},
   "K COMP":{a:"mini",c:"#d9dde2",k:"default",ink:"#1b1b1b",metal:1,art:"squash"},
-  "STUDIO COMP":{a:"big",c:"#2b3746",k:"chrome",ink:"#dfe6ee",art:"meter"},
+  "STUDIO COMP":{a:"big",c:"#2b3746",k:"chrome",ink:"#dfe6ee",art:"meter",fx:"silver"},
   "DR.Q":{a:"mini",c:"#9aa3ad",k:"default",ink:"#5b2a8a",metal:1,script:1,art:"quack"},
   "WAH":{a:"rocker",c:"#1d1d1f",ink:"#cfcfcf"},
   "PITCH BENDER":{a:"rocker",c:"#b3261e",ink:"#ffffff"},
   "HARMONY":{a:"compact",c:"#1f8a96",k:"boss",ink:"#ffffff",art:"harmony"},
-  "CE-1":{a:"big",c:"#c9ced6",k:"default",ink:"#20314f",art:"stripes",metal:1},
+  "CE-1":{a:"big",c:"#c9ced6",k:"default",ink:"#20314f",art:"stripes",metal:1,font:"serif"},
   "ST CHORUS":{a:"compact",c:"#5aa7df",k:"boss",ink:"#0c2340",art:"rings"},
-  "FLANGER":{a:"mini",c:"#5b3c8f",k:"default",ink:"#f1e8ff",script:1,art:"swoosh"},
-  "CHORUS+":{a:"mini",c:"#3fb3c9",k:"default",ink:"#08303a",art:"bubbles"},
-  "ROTARY SPK":{a:"big",c:"#6b4426",k:"cream",ink:"#f3e2bd",art:"rotor",wood:1},
+  "FLANGER":{a:"mini",c:"#4a2f7a",k:"default",ink:"#f1e8ff",script:1,scene:"jet"},
+  "CHORUS+":{a:"mini",c:"#3fb3c9",k:"default",ink:"#ffffff",scene:"ocean"},
+  "ROTARY SPK":{a:"big",c:"#6b4426",k:"cream",ink:"#f3e2bd",art:"rotor",wood:1,fx:"gold",font:"serif"},
   "VIBRATO":{a:"compact",c:"#3a5fae",k:"boss",ink:"#ffffff",art:"sine"},
   "DETUNE":{a:"compact",c:"#a9b4c2",k:"boss",ink:"#1b2533",art:"detune"},
   "CE-2":{a:"compact",c:"#6fb3e3",k:"boss",ink:"#0c2340",art:"rings"},
   "SCH-1":{a:"mini",c:"#cfd3d8",k:"default",ink:"#1b1b1b",metal:1,art:"ripple"},
-  "TREMOLO":{a:"ts",c:"#c2602a",k:"default",ink:"#fff4e6",art:"trem"},
-  "PHASE 90":{a:"mini",c:"#ec6a12",k:"default",ink:"#1b1b1b",script:1,single:1,art:"spiral"},
+  "TREMOLO":{a:"ts",c:"#c2602a",k:"default",ink:"#fff4e6",scene:"surf",font:"script"},
+  "PHASE 90":{a:"mini",c:"#ec6a12",k:"default",ink:"#1b1b1b",script:1,single:1,art:"spiral",fx:"shadowL"},
   "PHASE 100":{a:"mini",c:"#6f8f3a",k:"default",ink:"#f6f8ee",art:"arcs"},
-  "U-VIBE":{a:"big",c:"#1a1a1c",k:"chrome",ink:"#e9d8a6",art:"lamp"},
-  "ANALOG DELAY":{a:"mini",c:"#3c7a3a",k:"default",ink:"#e9f5e5",art:"echo"},
+  "U-VIBE":{a:"big",c:"#1a1a1c",k:"chrome",ink:"#e9d8a6",scene:"psyche",fx:"gold"},
+  "ANALOG DELAY":{a:"mini",c:"#3c7a3a",k:"default",ink:"#f3f7e9",nk:"#16351a",scene:"canyon",fx:"plain"},
   "MODULATION":{a:"compact",c:"#1f4f7a",k:"boss",ink:"#ffffff",art:"wobble"},
-  "TAPE ECHO":{a:"big",c:"#5a4a3a",k:"cream",ink:"#f3e2bd",art:"reels"},
-  "DIGI DELAY":{a:"compact",c:"#e9ebee",k:"boss",ink:"#1b1b1b",art:"bits"},
+  "TAPE ECHO":{a:"big",c:"#5a4a3a",k:"cream",ink:"#f3e2bd",art:"reels",fx:"gold",font:"serif"},
+  "DIGI DELAY":{a:"compact",c:"#e9ebee",k:"boss",ink:"#1b1b1b",scene:"lcd"},
   "PAN DELAY":{a:"ts",c:"#265f93",k:"default",ink:"#e9f2fb",art:"pan"},
-  "SPRING":{a:"big",c:"#2f4b5a",k:"chrome",ink:"#d9eef8",art:"spring"},
+  "SPRING":{a:"big",c:"#2f4b5a",k:"chrome",ink:"#d9eef8",art:"spring",fx:"silver",font:"script"},
   "PLATE":{a:"big",c:"#5b636d",k:"default",ink:"#f0f2f4",art:"plate",metal:1},
-  "SHIMMER":{a:"compact",c:"#e8eef8",k:"boss",ink:"#3b5ba8",art:"stars"},
-  "ROOM":{a:"mini",c:"#6a4a8a",k:"default",ink:"#f3ecff",art:"room"},
-  "HALL":{a:"compact",c:"#26306e",k:"boss",ink:"#e6e9ff",art:"arches"},
+  "SHIMMER":{a:"compact",c:"#e8eef8",k:"boss",ink:"#3b5ba8",scene:"aurora"},
+  "ROOM":{a:"mini",c:"#6a4a8a",k:"default",ink:"#f3ecff",scene:"lounge"},
+  "HALL":{a:"compact",c:"#26306e",k:"boss",ink:"#e6e9ff",scene:"cathedral"},
   "NOISE GATE":{a:"util",c:"#3a3f46",k:"default",ink:"#e6e9ee",art:"gate"},
   "SEND RETURN":{a:"util",c:"#3a3f46",k:"default",ink:"#e6e9ee",art:"loop"}
 };
@@ -208,11 +208,12 @@ function pedalDefs(c){
 <linearGradient id="bodyV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(c,.12)}"/><stop offset="1" stop-color="${shade(c,-.22)}"/></linearGradient>
 <linearGradient id="cover" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(c,.08)}"/><stop offset=".08" stop-color="${shade(c,.22)}"/><stop offset=".12" stop-color="${c}"/><stop offset="1" stop-color="${shade(c,-.3)}"/></linearGradient>
 <pattern id="wood" width="40" height="8" patternUnits="userSpaceOnUse"><rect width="40" height="8" fill="${c}"/><path d="M0 2Q10 0 20 2T40 2M0 6Q12 4 22 6T40 6" stroke="${shade(c,-.25)}" stroke-width=".8" fill="none"/></pattern>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c4"/><stop offset=".45" stop-color="#e9bf4a"/><stop offset=".55" stop-color="#a87a12"/><stop offset="1" stop-color="#f3d77a"/></linearGradient>
 <pattern id="hammer" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="${c}"/><circle cx="2.5" cy="2.5" r="1.6" fill="${shade(c,.12)}"/><circle cx="3" cy="3" r="1.2" fill="${shade(c,-.12)}"/></pattern>`;
 }
 function pedalArt(kind,x,y,w,h,ink){
   switch(kind){
-    case "blade": return `<g transform="translate(${x+w/2} ${y+h/2}) rotate(-28)"><path d="M${-w*.42} -2 L${w*.3} -3.2 L${w*.42} 0 L${w*.3} 3.2 L${-w*.42} 2Z" fill="url(#chrome)" stroke="#555" stroke-width=".5"/><line x1="${-w*.38}" y1="0" x2="${w*.36}" y2="0" stroke="#fff" stroke-opacity=".6" stroke-width=".6"/><rect x="${-w*.47}" y="-6" width="3" height="12" rx="1" fill="${ink}"/><rect x="${-w*.6}" y="-2" width="${w*.13}" height="4" rx="1.5" fill="#222" stroke="${ink}" stroke-width=".5"/></g>`;
+    case "blade": return `<circle cx="${x+w/2}" cy="${y+h*.3}" r="${h*.46}" fill="#c8102e" opacity=".9"/><g transform="translate(${x+w/2} ${y+h*.3}) rotate(-22) scale(.85)"><path d="M${-w*.42} -2 L${w*.3} -3.2 L${w*.42} 0 L${w*.3} 3.2 L${-w*.42} 2Z" fill="url(#chrome)" stroke="#555" stroke-width=".5"/><line x1="${-w*.38}" y1="0" x2="${w*.36}" y2="0" stroke="#fff" stroke-opacity=".6" stroke-width=".6"/><rect x="${-w*.47}" y="-6" width="3" height="12" rx="1" fill="${ink}"/><rect x="${-w*.6}" y="-2" width="${w*.13}" height="4" rx="1.5" fill="#222" stroke="${ink}" stroke-width=".5"/></g>`;
     case "bolt": return `<path d="M${x+w*.56} ${y} L${x+w*.36} ${y+h*.55} H${x+w*.5} L${x+w*.42} ${y+h} L${x+w*.66} ${y+h*.4} H${x+w*.52}Z" fill="${ink}" stroke="#000" stroke-opacity=".25"/>`;
     case "deco": return `<g transform="translate(${x+w/2} ${y+h})">${[...Array(9)].map((_,i)=>`<line x1="0" y1="0" x2="0" y2="${-h*.95}" stroke="${ink}" stroke-width="1" transform="rotate(${-64+i*16})"/>`).join("")}<path d="M${-h*.5} 0 A${h*.5} ${h*.5} 0 0 1 ${h*.5} 0" fill="none" stroke="${ink}" stroke-width="1.4"/><path d="M${-h*.28} 0 A${h*.28} ${h*.28} 0 0 1 ${h*.28} 0Z" fill="${ink}"/></g>`;
     case "scream": return `<g fill="none" stroke="${ink}" stroke-width="1.3" stroke-linecap="round">${[0,1,2].map(i=>`<path d="M${x+w*.5-8-i*7} ${y+h*.2} Q${x+w*.5-14-i*9} ${y+h*.5} ${x+w*.5-8-i*7} ${y+h*.8} M${x+w*.5+8+i*7} ${y+h*.2} Q${x+w*.5+14+i*9} ${y+h*.5} ${x+w*.5+8+i*7} ${y+h*.8}" opacity="${1-i*.28}"/>`).join("")}</g><ellipse cx="${x+w/2}" cy="${y+h/2}" rx="4" ry="${h*.28}" fill="${ink}"/>`;
@@ -254,8 +255,117 @@ function pedalArt(kind,x,y,w,h,ink){
   }
   return "";
 }
-function nameText(x,y,name,ink,size,script,ls){
-  const f=script?FONT_SCRIPT:FONT_BLOCK; return `<text x="${x}" y="${y}" text-anchor="middle" font-family="${f}" ${script?'font-style="italic"':""} font-weight="900" font-size="${script?size*1.3:size}" fill="${ink}" letter-spacing="${ls??(script?0:1)}">${escX(name)}</text>`;
+function nameText(x,y,name,ink,size,script,ls,P){
+  P=P||{}; const sc=script||P.font==="script", serif=P.font==="serif";
+  const f=sc?FONT_SCRIPT:serif?FONT_SERIF:FONT_BLOCK, fs=sc?size*1.3:serif?size*1.08:size;
+  const fill=P.fx==="gold"?"url(#gold)":P.fx==="silver"?"url(#chrome)":ink;
+  const base=`text-anchor="middle" font-family="${f}" ${sc?'font-style="italic"':""} font-weight="900" font-size="${fs}" letter-spacing="${ls??(sc?0:serif?1.5:1)}"`;
+  let out="";
+  if (P.fx==="shadow"||(P.scene&&P.fx!=="plain")) out+=`<text x="${x+.9}" y="${y+1.2}" ${base} fill="#000" opacity=".55">${escX(name)}</text>`;
+  if (P.fx==="shadowL") out+=`<text x="${x+.8}" y="${y+1}" ${base} fill="#fff" opacity=".35">${escX(name)}</text>`;
+  const st=(P.fx==="gold"||P.fx==="silver")?` stroke="#2a1a00" stroke-width=".45" paint-order="stroke"`:"";
+  return out+`<text x="${x}" y="${y}" ${base} fill="${fill}"${st}>${escX(name)}</text>`;
+}
+let sceneN=0;
+function rayFan(cx,cy,r0,r1,n,a0,a1,col,op){ return [...Array(n)].map((_,i)=>{ const a=(a0+(a1-a0)*i/(n-1))*Math.PI/180; return `<line x1="${(cx+Math.cos(a)*r0).toFixed(1)}" y1="${(cy+Math.sin(a)*r0).toFixed(1)}" x2="${(cx+Math.cos(a)*r1).toFixed(1)}" y2="${(cy+Math.sin(a)*r1).toFixed(1)}" stroke="${col}" stroke-width="1.6" stroke-linecap="round" opacity="${op}"/>`; }).join(""); }
+function ridge(x,y,w,h,pts,col,op){ return `<path d="M${x} ${y+h} ${pts.map(([a,b])=>`L${(x+w*a).toFixed(1)} ${(y+h*b).toFixed(1)}`).join(" ")} L${x+w} ${y+h} Z" fill="${col}"${op?` opacity="${op}"`:""}/>`; }
+function sky(id,stops){ return `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join("")}</linearGradient>`; }
+function pedalScene(kind,x,y,w,h,rx){
+  const id="sc"+(++sceneN), g=id+"g"; const r=rx||0; let d=`<clipPath id="${id}"><path d="M${x} ${y} H${x+w} V${y+h-r} Q${x+w} ${y+h} ${x+w-r} ${y+h} H${x+r} Q${x} ${y+h} ${x} ${y+h-r}Z"/></clipPath>`, b="";
+  const cx=x+w/2;
+  switch(kind){
+    case "sunrise":
+      d+=sky(g,[[0,"#fdf1c2"],[.55,"#f9b65a"],[1,"#e2652f"]]);
+      b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${g})"/>`;
+      b+=`<g class="spin slow" style="transform-origin:${x+w*.66}px ${y+h*.62}px">${rayFan(x+w*.66,y+h*.62,h*.27,h*.5,13,180,360,"#fff3b8",.75)}</g>`;
+      b+=`<circle cx="${x+w*.66}" cy="${y+h*.62}" r="${h*.22}" fill="#ffd23f"/><circle cx="${x+w*.66}" cy="${y+h*.62}" r="${h*.22}" fill="none" stroke="#fff3b8" stroke-width="1.2" opacity=".8"/>`;
+      b+=ridge(x,y,w,h,[[0,.72],[.2,.58],[.42,.68],[.62,.6],[.85,.72],[1,.66]],"#7a4a26",.75);
+      b+=ridge(x,y,w,h,[[0,.86],[.18,.7],[.36,.66],[.5,.74],[.75,.8],[1,.74]],"#1a120c");
+      b+=`<path d="M${x+w*.14} ${y+h*.42} q3 -3 6 0 q3 -3 6 0 M${x+w*.28} ${y+h*.34} q2 -2 4 0 q2 -2 4 0" fill="none" stroke="#3a2412" stroke-width="1.1"/>`;
+      break;
+    case "desert":
+      d+=sky(g,[[0,"#3d0f2a"],[.45,"#c2361f"],[.68,"#ffb347"],[.68,"#7a2a14"],[1,"#4a160a"]]);
+      b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${g})"/>`;
+      b+=`<circle cx="${cx}" cy="${y+h*.6}" r="${h*.2}" fill="#ffd27a"/>`+[0,1,2].map(i=>`<rect x="${cx-h*.22}" y="${y+h*(.56+i*.04)}" width="${h*.44}" height="${1+i*.6}" fill="#e2652f"/>`).join("");
+      b+=ridge(x,y,w,h*.68,[[0,.72],[.06,.55],[.2,.55],[.24,.82],[.7,.84],[.74,.6],[.84,.48],[.94,.48],[.98,.7],[1,.75]],"#2a0a06");
+      b+=`<path d="M${cx-3} ${y+h*.68} L${cx-w*.32} ${y+h} H${cx+w*.32} L${cx+3} ${y+h*.68}Z" fill="#2a1410"/><path d="M${cx} ${y+h*.7} V${y+h}" stroke="#ffd27a" stroke-width="1.3" stroke-dasharray="3 3"/>`;
+      b+=`<path d="M${x+w*.12} ${y+h*.98} v-14 m0 6 h-4 v-5 m4 3 h4 v-6" fill="none" stroke="#1a0604" stroke-width="2.4" stroke-linecap="round"/>`;
+      break;
+    case "jet":
+      d+=sky(g,[[0,"#2a1858"],[.6,"#8a4ab0"],[1,"#f3a2c4"]]);
+      b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${g})"/>`;
+      b+=[0,1,2].map(i=>`<path d="M${x-4} ${y+h*(.92-i*.06)} C${x+w*.3} ${y+h*(.9-i*.05)} ${x+w*.55} ${y+h*(.55-i*.04)} ${x+w*.72} ${y+h*(.3+i*.02)}" fill="none" stroke="#fff" stroke-width="${2.6-i*.7}" opacity="${.7-i*.18}" stroke-linecap="round"/>`).join("");
+      b+=`<g transform="translate(${x+w*.76} ${y+h*.27}) rotate(-38)"><path d="M-8 0 L8 -1 L10 0 L8 1Z M-1 0 L-5 -7 H-3 L3 0 L-3 7 H-5Z M-7 0 L-9 -3 H-8 L-6 0Z" fill="#14092a"/></g>`;
+      b+=`<ellipse cx="${x+w*.22}" cy="${y+h*.3}" rx="${w*.16}" ry="4" fill="#fff" opacity=".22"/><ellipse cx="${x+w*.84}" cy="${y+h*.72}" rx="${w*.18}" ry="5" fill="#fff" opacity=".18"/>`;
+      break;
+    case "ocean":
+      d+=sky(g,[[0,"#9ff0f7"],[.35,"#2aa3c4"],[1,"#063049"]]);
+      b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${g})"/>`;
+      b+=[[.2,.1],[.45,.16],[.7,.12]].map(([a,s])=>`<path d="M${x+w*a} ${y} l${w*s} 0 l${w*s*1.6} ${h} l${-w*s*2.2} 0z" fill="#fff" opacity=".1"/>`).join("");
+      b+=[.18,.35,.82].map((a,i)=>`<path d="M${x+w*a} ${y+h} q${-5} ${-h*.2} 0 ${-h*.38} q5 ${-h*.16} 0 ${-h*.3}" fill="none" stroke="#0b3a2a" stroke-width="3" stroke-linecap="round" opacity=".9"/>`).join("");
+      b+=[[.55,.75,.08],[.62,.55,.055],[.5,.38,.04],[.7,.3,.03],[.4,.62,.05]].map(([a,c,r],i)=>`<circle class="float" style="animation-delay:${i*.4}s" cx="${x+w*a}" cy="${y+h*c}" r="${h*r}" fill="#fff" fill-opacity=".18" stroke="#fff" stroke-width=".8"/>`).join("");
+      b+=`<path d="M${x+w*.72} ${y+h*.62} q6 -5 12 0 q-6 5 -12 0z m12 0 l5 -4 v8z" fill="#ffb347"/>`;
+      break;
+    case "canyon":
+      d+=sky(g,[[0,"#fbeec0"],[1,"#b8d79a"]]);
+      b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${g})"/>`;
+      b+=[0,1,2,3].map(i=>`<path class="echo" style="animation-delay:${i*.25}s" d="M${x+w*.22+i*9} ${y+h*.42} a${8+i*7} ${8+i*7} 0 0 1 0 ${16+i*14}" fill="none" stroke="#fff" stroke-width="1.6" opacity="${.9-i*.2}"/>`).join("");
+      b+=ridge(x,y,w,h,[[0,.5],[.15,.28],[.3,.52],[.5,.35],[.66,.55],[.82,.3],[1,.48]],"#7aa86a");
+      b+=ridge(x,y,w,h,[[0,.7],[.22,.5],[.4,.68],[.6,.52],[.8,.7],[1,.6]],"#3c7a3a");
+      b+=ridge(x,y,w,h,[[0,.86],[.3,.72],[.55,.85],[.8,.74],[1,.84]],"#16351a");
+      b+=`<circle cx="${x+w*.8}" cy="${y+h*.16}" r="${h*.08}" fill="#fffbe6"/>`;
+      break;
+    case "surf":
+      d+=sky(g,[[0,"#ffe08a"],[.5,"#f2793a"],[.5,"#1f6f8f"],[1,"#0d3a52"]]);
+      b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${g})"/>`;
+      b+=`<circle cx="${cx}" cy="${y+h*.5}" r="${h*.3}" fill="#ffcf3a"/>`+[0,1,2,3].map(i=>`<rect x="${cx-h*.32}" y="${y+h*(.3+i*.05)}" width="${h*.64}" height="${.8+i*.5}" fill="#f2793a"/>`).join("");
+      b+=`<rect x="${x}" y="${y+h*.5}" width="${w}" height="${h*.5}" fill="url(#${g})"/>`;
+      b+=[0,1,2].map(i=>{ let p=`M${x} ${y+h*(.62+i*.13)}`; for (let k=0;k<8;k++) p+=` q${w/16} ${-6+i} ${w/8} 0`; return `<path d="${p}" fill="none" stroke="#e8f6ff" stroke-width="${1.6-i*.3}" opacity="${.85-i*.2}"/>`; }).join("");
+      b+=`<path d="M${x+w*.08} ${y+h} C${x+w*.05} ${y+h*.7} ${x+w*.3} ${y+h*.52} ${x+w*.42} ${y+h*.64} C${x+w*.32} ${y+h*.62} ${x+w*.28} ${y+h*.78} ${x+w*.36} ${y+h*.82}" fill="#0b2b3c" opacity=".85"/>`;
+      break;
+    case "psyche":
+      d+=`<radialGradient id="${g}" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#ffcf6a"/><stop offset=".25" stop-color="#e2452b"/><stop offset=".5" stop-color="#6a1f8a"/><stop offset=".75" stop-color="#1f6f8f"/><stop offset="1" stop-color="#0b0b14"/></radialGradient>`;
+      b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${g})"/>`;
+      b+=`<g class="spin slow" style="transform-origin:${cx}px ${y+h/2}px">`+[...Array(10)].map((_,i)=>`<path d="M${cx} ${y+h/2} q${w*.2} ${-h*.1} ${w*.28} ${h*.35}" fill="none" stroke="${["#ffcf6a","#ff7a3a","#c84ad0","#4ad0c8"][i%4]}" stroke-width="2" opacity=".7" transform="rotate(${i*36} ${cx} ${y+h/2})"/>`).join("")+`</g>`;
+      b+=`<circle class="pulse" cx="${cx}" cy="${y+h/2}" r="${h*.18}" fill="#ffe7a0" style="filter:drop-shadow(0 0 6px #ffb02e)"/>`;
+      break;
+    case "aurora":
+      d+=sky(g,[[0,"#070b24"],[1,"#1f2d6e"]])+sky(g+"a",[[0,"#5dffb6",],[1,"#5dffb6"]]).replace(`<stop offset="1" stop-color="#5dffb6"/>`,`<stop offset="1" stop-color="#5dffb6" stop-opacity="0"/>`);
+      b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${g})"/>`;
+      b+=[0,1,2].map(i=>`<path d="M${x-4} ${y+h*(.18+i*.08)} C${x+w*.25} ${y+h*(.05+i*.1)} ${x+w*.5} ${y+h*(.4+i*.05)} ${x+w+4} ${y+h*(.12+i*.09)} L${x+w+4} ${y+h*(.6+i*.06)} C${x+w*.5} ${y+h*(.85)} ${x+w*.25} ${y+h*.5} ${x-4} ${y+h*(.66+i*.05)}Z" fill="url(#${g}a)" opacity="${.42-i*.1}"/>`).join("");
+      b+=[[.12,.12,2.4],[.3,.3,1.6],[.55,.1,3],[.8,.22,2],[.9,.5,1.4],[.42,.5,1.2],[.68,.42,2.2]].map(([a,c,r],i)=>`<path d="M0 ${-r} L${r*.25} ${-r*.25} L${r} 0 L${r*.25} ${r*.25} L0 ${r} L${-r*.25} ${r*.25} L${-r} 0 L${-r*.25} ${-r*.25}Z" fill="#fff" class="twinkle" style="animation-delay:${(i*.37).toFixed(2)}s" transform="translate(${x+w*a} ${y+h*c})"/>`).join("");
+      b+=ridge(x,y,w,h,[[0,.8],[.18,.62],[.3,.74],[.52,.56],[.7,.76],[.86,.64],[1,.78]],"#04061a");
+      break;
+    case "cathedral":
+      d+=sky(g,[[0,"#1a2058"],[.6,"#6a4a9a"],[1,"#f0a86a"]]);
+      b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${g})"/>`;
+      { const t=y+h*.12, base=y+h; b+=`<path d="M${cx-w*.42} ${base} V${y+h*.55} L${cx-w*.36} ${y+h*.3} L${cx-w*.3} ${y+h*.55} V${y+h*.5} H${cx-w*.18} V${y+h*.42} L${cx} ${t} L${cx+w*.18} ${y+h*.42} V${y+h*.5} H${cx+w*.3} V${y+h*.55} L${cx+w*.36} ${y+h*.3} L${cx+w*.42} ${y+h*.55} V${base}Z" fill="#0b0b1a"/>`;
+        b+=`<circle cx="${cx}" cy="${y+h*.58}" r="${h*.13}" fill="#ffcf6a" style="filter:drop-shadow(0 0 4px #ffb02e)"/>`+[...Array(8)].map((_,i)=>`<line x1="${cx}" y1="${y+h*.58}" x2="${cx}" y2="${y+h*.58-h*.13}" stroke="#0b0b1a" stroke-width="1.1" transform="rotate(${i*45} ${cx} ${y+h*.58})"/>`).join("")+`<circle cx="${cx}" cy="${y+h*.58}" r="${h*.04}" fill="#0b0b1a"/>`;
+        b+=[-1,1].map(sg=>`<rect x="${cx+sg*w*.24-2}" y="${y+h*.66}" width="4" height="${h*.16}" rx="2" fill="#ffcf6a" opacity=".85"/>`).join(""); }
+      b+=`<circle cx="${x+w*.82}" cy="${y+h*.18}" r="${h*.07}" fill="#fff6d8"/>`;
+      break;
+    case "lounge":
+      d+=sky(g,[[0,"#2a1838"],[1,"#5a2a4a"]]);
+      b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${g})"/>`;
+      b+=`<path d="M${x+w*.15} ${y} V${y+h*.3}" stroke="#d9c08a" stroke-width=".8"/><path d="M${x+w*.08} ${y+h*.42} L${x+w*.15} ${y+h*.3} L${x+w*.22} ${y+h*.42}Z" fill="#f3d77a"/><ellipse class="pulse" cx="${x+w*.15}" cy="${y+h*.46}" rx="${w*.1}" ry="${h*.06}" fill="#ffcf6a" opacity=".5"/>`;
+      b+=`<path d="M${x+w*.45} ${y+h*.98} v-${h*.3} q0 -${h*.12} ${w*.12} -${h*.12} h${w*.22} q${w*.12} 0 ${w*.12} ${h*.12} v${h*.3}" fill="#8a2a3a" stroke="#1a0a12"/><rect x="${x+w*.42}" y="${y+h*.72}" width="${w*.52}" height="${h*.14}" rx="4" fill="#a8364a"/>`;
+      b+=`<rect x="${x}" y="${y+h*.88}" width="${w}" height="${h*.12}" fill="#1a0a12"/>`;
+      b+=`<path d="M${x+w*.25} ${y+h*.86} l4 -${h*.22} m-4 ${h*.22} l-4 -${h*.22}" stroke="#d9c08a" stroke-width="1"/>`;
+      break;
+    case "bluesnight":
+      d+=sky(g,[[0,"#0a1c4a"],[1,"#1d4fae"]]);
+      b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${g})"/>`;
+      b+=`<circle cx="${x+w*.8}" cy="${y+h*.46}" r="${h*.14}" fill="#f5e6a8"/><circle cx="${x+w*.84}" cy="${y+h*.42}" r="${h*.13}" fill="#163a80"/>`;
+      b+=[[.1,.08,.6],[.18,.06,.85],[.26,.1,.7],[.36,.05,.9],[.46,.09,.65],[.56,.06,.8],[.66,.08,.6]].map(([a,ww,hh])=>`<rect x="${x+w*a}" y="${y+h*(1-hh*.55)}" width="${w*ww}" height="${h*hh*.55}" fill="#06112e"/>`).join("");
+      b+=[[.13,.7],[.2,.62],[.29,.74],[.38,.6],[.49,.72],[.58,.66]].map(([a,c])=>`<rect x="${x+w*a}" y="${y+h*c}" width="2" height="2" fill="#f5d76e" opacity=".9"/>`).join("");
+      break;
+    case "lcd":
+      d+=sky(g,[[0,"#a9c48a"],[1,"#7d9a62"]]);
+      b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#222"/><rect x="${x+3}" y="${y+3}" width="${w-6}" height="${h-6}" rx="2" fill="url(#${g})"/>`;
+      b+=[...Array(14)].map((_,i)=>{ const v=Math.pow(.82,i); return `<rect x="${x+6+i*(w-12)/14}" y="${y+h-5-v*(h-12)}" width="${(w-12)/14-1.2}" height="${v*(h-12)}" fill="#1f2a14" opacity="${.9-i*.04}"/>`; }).join("");
+      break;
+  }
+  return `<defs>${d}</defs><g clip-path="url(#${id})">${b}</g><path d="M${x} ${y} H${x+w}" stroke="#000" stroke-opacity=".45" stroke-width="1.2"/>`;
 }
 function artPedal(blockId, model, enabled){
   const name=model?model.name:blockId;
@@ -271,10 +381,16 @@ function artPedal(blockId, model, enabled){
     s+=led(x+14,y+60,enabled,2.8);
     const cy=y+70, ch=h-78;
     s+=`<path d="M${x+4} ${cy} h${w-8} v${ch} a8 8 0 0 1 -8 8 h${-(w-24)} a8 8 0 0 1 -8 -8z" fill="url(#cover)" stroke="#000" stroke-opacity=".5"/>`;
-    s+=`<rect x="${x+12}" y="${cy+ch-38}" width="${w-24}" height="30" rx="3" fill="url(#rubber)" opacity=".92"/>`;
-    s+=`<rect x="${x+12}" y="${cy+10}" width="${w-24}" height="22" rx="2" fill="${shade(P.c,-.4)}" opacity=".9"/>`;
-    s+=nameText(x+w/2,cy+25,name,lumInk(shade(P.c,-.4),P.ink),name.length>10?9:11);
-    if (P.art) s+=pedalArt(P.art,x+16,cy+36,w-32,ch-80,P.ink);
+    if (P.scene){
+      s+=pedalScene(P.scene,x+4,cy+4,w-8,ch-4,8);
+      s+=`<rect x="${x+14}" y="${cy+ch-24}" width="${w-28}" height="16" rx="3" fill="url(#rubber)" opacity=".9"/>`;
+      s+=nameText(x+w/2,cy+20,name,P.ink==="#3b5ba8"?"#e8eeff":P.ink,name.length>10?9.5:11.5,false,undefined,P);
+    } else {
+      s+=`<rect x="${x+12}" y="${cy+ch-38}" width="${w-24}" height="30" rx="3" fill="url(#rubber)" opacity=".92"/>`;
+      s+=`<rect x="${x+12}" y="${cy+10}" width="${w-24}" height="22" rx="2" fill="${shade(P.c,-.4)}" opacity=".9"/>`;
+      s+=nameText(x+w/2,cy+25,name,lumInk(shade(P.c,-.4),P.ink),name.length>10?9:11,false,undefined,P);
+      if (P.art) s+=pedalArt(P.art,x+16,cy+36,w-32,ch-80,P.ink);
+    }
     s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="url(#shineX)"/>`;
   } else if (P.a==="ts"){
     const w=134,h=176,x=(W-w)/2,y=8;
@@ -282,25 +398,27 @@ function artPedal(blockId, model, enabled){
     const r1=ks.slice(0,3), r2=ks.slice(3,6);
     s+=knobRow(r1,x+8,x+w-8,y+34,11,P.k,P.ink,5.6); if (r2.length) s+=knobRow(r2,x+20,x+w-20,y+66,8,P.k,P.ink,5);
     s+=led(x+w/2,y+(r2.length?84:58),enabled,3.2);
-    s+=`<rect x="${x+12}" y="${y+(r2.length?94:68)}" width="${w-24}" height="22" rx="2" fill="none" stroke="${P.ink}" stroke-width="1.2"/>`;
-    s+=nameText(x+w/2,y+(r2.length?109:83),name,P.ink,name.length>10?10:12);
+    if (P.scene){ const sy=y+(r2.length?90:64); s+=pedalScene(P.scene,x,sy,w,y+h-sy,8); }
+    s+=`<rect x="${x+12}" y="${y+(r2.length?94:68)}" width="${w-24}" height="22" rx="2" fill="${P.scene?"rgba(0,0,0,.35)":"none"}" stroke="${P.ink}" stroke-width="1.2"/>`;
+    s+=nameText(x+w/2,y+(r2.length?109:83),name,P.ink,name.length>10?10:12,false,undefined,P);
     const by=y+h-44; s+=`<rect x="${x+10}" y="${by}" width="${w-20}" height="38" rx="5" fill="url(#bodyV)" stroke="#000" stroke-opacity=".5"/><rect x="${x+14}" y="${by+4}" width="${w-28}" height="30" rx="3" fill="url(#rubber)" opacity=".85"/>`;
-    if (P.art){ const ay=y+(r2.length?119:93); s+=pedalArt(P.art,x+24,ay,w-48,Math.max(12,by-ay-4),P.ink); }
+    if (P.art && !P.scene){ const ay=y+(r2.length?119:93); s+=pedalArt(P.art,x+24,ay,w-48,Math.max(12,by-ay-4),P.ink); }
     s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="url(#shineX)"/>`;
   } else if (P.a==="big"){
     const w=268,h=150,x=(W-w)/2,y=22;
     s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${fill}" stroke="#000" stroke-opacity=".55"/>`;
     s+=screw(x+8,y+8)+screw(x+w-8,y+8)+screw(x+8,y+h-8)+screw(x+w-8,y+h-8);
     s+=knobRow(ks.slice(0,6),x+14,x+w-14,y+30,10.5,P.k,P.ink,5.8);
-    if (P.art) s+=pedalArt(P.art,x+24,y+52,w-48,52,P.ink);
-    s+=nameText(x+w/2,y+122,name,P.ink,13,false,2);
+    if (P.scene) s+=`<rect x="${x+22}" y="${y+50}" width="${w-44}" height="56" rx="5" fill="#000" opacity=".6"/>`+pedalScene(P.scene,x+24,y+52,w-48,52,4);
+    else if (P.art) s+=pedalArt(P.art,x+24,y+52,w-48,52,P.ink);
+    s+=nameText(x+w/2,y+122,name,P.ink,13,false,2,P.scene?{...P,scene:null}:P);
     s+=led(x+w/2,y+136,enabled,3)+footswitch(x+36,y+h-18,10)+footswitch(x+w-36,y+h-18,10);
     s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="url(#shine)"/>`;
   } else if (P.a==="util"){
     const w=180,h=110,x=(W-w)/2,y=40;
     s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="url(#hammer)" stroke="#000" stroke-opacity=".55"/>`;
     s+=knobRow(ks.slice(0,4),x+20,x+w-20,y+40,11,P.k,P.ink,6);
-    s+=nameText(x+w/2,y+80,name,P.ink,11,false,2)+led(x+w-18,y+16,enabled,3);
+    s+=nameText(x+w/2,y+80,name,P.ink,11,false,2,P)+led(x+w-18,y+16,enabled,3);
     if (P.art) s+=pedalArt(P.art,x+30,y+88,w-60,14,P.ink);
     [x-6,x+w-6].forEach(jx=>[y+30,y+70].forEach(jy=>{ s+=`<rect x="${jx}" y="${jy}" width="12" height="14" rx="2" fill="url(#chrome)"/>`; }));
     s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="url(#shine)"/>`;
@@ -311,8 +429,11 @@ function artPedal(blockId, model, enabled){
     else if (ks.length<=2) s+=knobRow(ks,x+6,x+w-6,y+38,14,P.k,P.ink,5.8);
     else { s+=knobRow(ks.slice(0,2),x+6,x+w-6,y+32,12,P.k,P.ink,5.4); s+=knobRow(ks.slice(2,5),x+6,x+w-6,y+66,9,P.k,P.ink,5); }
     const ny = ks.length>2 ? y+100 : y+86;
-    if (P.art) s+=pedalArt(P.art,x+18,ny-26,w-36,22,P.ink);
-    s+=nameText(x+w/2,ny+(P.art?8:0),name,P.ink,name.length>9?(P.script?10:9):(P.script?13:11.5),P.script,P.script?0:.8);
+    if (P.scene){ const sy=ks.length>2 ? y+80 : y+62; s+=pedalScene(P.scene,x,sy,w,y+h-sy,7); s+=nameText(x+w/2,sy+16,name,P.nk||P.ink,name.length>9?(P.script?10:9):(P.script?13:11.5),P.script,P.script?0:.8,P); }
+    else {
+      if (P.art) s+=pedalArt(P.art,x+18,ny-26,w-36,22,P.ink);
+      s+=nameText(x+w/2,ny+(P.art?8:0),name,P.ink,name.length>9?(P.script?10:9):(P.script?13:11.5),P.script,P.script?0:.8,P);
+    }
     s+=led(x+w/2,y+h-50,enabled,3.4)+footswitch(x+w/2,y+h-24,11);
     s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="url(#shineX)"/>`;
   }
