@@ -32,7 +32,7 @@ Funguje aj v Chrome alebo Edge na PC či Macu.
 
 Zmeny sa robia v aktuálnom presete. Natrvalo ich uložíte uložením presetu na pedáli.
 
-Zatiaľ nevie: Harmony key.
+- **Harmony:** tónina (KEY, C až B, riadok 25) a MAJOR / MINOR (riadok 28).
 
 ## Ako to funguje
 

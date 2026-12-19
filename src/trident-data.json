@@ -485,6 +485,42 @@
      "sel": 2,
      "controls": [
       {
+       "k": 1,
+       "label": "KEY",
+       "kind": "select",
+       "options": [
+        "C",
+        "C#",
+        "D",
+        "Eb",
+        "E",
+        "F",
+        "F#",
+        "G",
+        "Ab",
+        "A",
+        "Bb",
+        "B"
+       ],
+       "row": 25,
+       "off": 59
+      },
+      {
+       "k": 4,
+       "label": "MODE",
+       "kind": "select",
+       "options": [
+        "MAJOR",
+        "MINOR"
+       ],
+       "values": [
+        0,
+        100
+       ],
+       "row": 28,
+       "off": 62
+      },
+      {
        "k": 2,
        "label": "BALANCE",
        "min": 0,
@@ -499,15 +535,6 @@
        "max": 9,
        "row": 27,
        "off": 61
-      },
-      {
-       "k": 4,
-       "label": "SWITCH",
-       "kind": "toggle",
-       "min": 0,
-       "max": 100,
-       "row": 28,
-       "off": 62
       }
      ]
     }

@@ -582,7 +582,7 @@ function fmt(c, v){
   if (c.fmt==="peqG"){ const db=v/10-18; return (db>0?"+":"")+db.toFixed(1)+" dB"; }
   if (c.fmt==="peqF") return PEQ_FREQ[v]!==undefined ? hz(PEQ_FREQ[v]) : String(v);
   if (c.fmt==="peqQ") return (0.1+v*9.9/41).toFixed(2);
-  if (c.kind==="select") return c.options[v] ?? String(v);
+  if (c.kind==="select") return c.values ? c.options[v>c.values[0]?1:0] : (c.options[v] ?? String(v));
   if (c.kind==="toggle") return v>c.min ? "ON" : "OFF";
   return String(v);
 }
@@ -617,8 +617,9 @@ function renderControl(c, value, commit){
   const lab=el("div",{class:"cl"}, el("span",{}, c.label, c.extra?el("span",{class:"new"},"  NOVÉ"):""), valEl);
   wrap.append(lab);
   if (c.kind==="select"){
-    const s=el("select"); c.options.forEach((o,i)=>s.append(el("option",{value:i},o)));
-    if (value>=c.options.length) s.append(el("option",{value},String(value)));
+    const s=el("select"); c.options.forEach((o,i)=>s.append(el("option",{value:c.values?c.values[i]:i},o)));
+    if (c.values) value = value>c.values[0] ? c.values[1] : c.values[0];
+    else if (value>=c.options.length) s.append(el("option",{value},String(value)));
     s.value=String(value); s.addEventListener("change",()=>{ valEl.textContent=fmt(c,+s.value); commit(+s.value); });
     wrap.append(s); return wrap;
   }
