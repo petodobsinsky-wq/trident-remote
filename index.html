@@ -56,6 +56,29 @@ input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:#3b3
 input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:var(--acc)}
 input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#f4f5f7;border:0}
 .note{color:var(--mute);font-size:13px;margin:6px 2px}
+.art .spin,.art .horn,.art .pulse,.art .twinkle,.art .float,.art .echo{transform-box:fill-box;transform-origin:center}
+.art-pedal.on .spin{animation:spin 2.6s linear infinite}
+.art-pedal.on .spin.slow{animation-duration:9s}
+.art-pedal.on .horn{animation:horn 1.1s ease-in-out infinite}
+.art-pedal.on .pulse{animation:pulse 2.2s ease-in-out infinite}
+.art-pedal.on .twinkle{animation:twinkle 2.4s ease-in-out infinite}
+.art-pedal.on .float{animation:float 3.2s ease-in-out infinite}
+.art-pedal.on .echo{animation:echo 1.6s ease-in-out infinite}
+.art .ledon{animation:led 2.8s ease-in-out infinite}
+.pedal.flash{animation:flash .6s ease-out}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes horn{0%,100%{transform:scaleX(1)}50%{transform:scaleX(-1)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes twinkle{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.6)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes echo{0%,100%{transform:scale(1)}30%{transform:scale(1.25)}}
+@keyframes led{0%,100%{opacity:1}50%{opacity:.7}}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(240,160,48,.7)}100%{box-shadow:0 0 0 14px rgba(240,160,48,0)}}
+@media (prefers-reduced-motion:reduce){.art *{animation:none!important}.pedal.flash{animation:none}}
+.pedal[data-id="BACKUP"] .pb > button,.pedal[data-id="BACKUP"] .pb > select{width:100%;margin:6px 0;min-height:44px}
+.pedal[data-id="BACKUP"] .pb > .cl{margin-top:14px}
+.bsrc{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.bsrc button{flex:1 1 140px;min-height:40px;font-size:13px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
 .card h2{font-size:13px;letter-spacing:1px;margin:0 0 8px;color:var(--acc)}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);transform:translateX(-50%);background:#24272e;border:1px solid #3a3e47;border-radius:12px;padding:10px 14px;font-size:14px;max-width:92vw;box-shadow:0 8px 24px #0008;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -89,6 +112,13 @@ button.warn{background:#b3261e !important;border-color:#e0574f !important;color:
 .chip.on i{background:#ff3b30;box-shadow:0 0 6px #ff3b30}
 .chip:not(.on){opacity:.55}
 .chip.act{outline:2px solid var(--acc);outline-offset:1px;opacity:1}
+.tools{display:flex;align-items:center;gap:8px;margin-top:8px}
+.tools button{min-height:32px;padding:0 12px;font-size:13px}
+.tools button:disabled{opacity:.35}
+.ab{display:flex;border:1px solid var(--line,#3a3f48);border-radius:10px;overflow:hidden}
+.ab button{border:0;border-radius:0;min-width:40px;font-weight:800}
+.ab button.on{background:var(--acc);color:#1a1205}
+.abinfo{font-size:11.5px;color:#8d93a0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #btnOrder{flex:none;min-height:34px;padding:0 10px;font-size:13px}
 #btnOrder.act{background:var(--acc);border-color:var(--acc);color:#1a1205;font-weight:700}
 #btnSave{min-width:52px;font-size:15px}
@@ -124,6 +154,11 @@ body.loaded .brand small{display:none}
   <div id="chainbar" class="chainbar" hidden>
     <div id="chain"></div>
     <button id="btnOrder" type="button">✎ Poradie</button>
+  </div>
+  <div id="tools" class="tools" hidden>
+    <button id="btnUndo" type="button" disabled>↶ Späť</button>
+    <div class="ab" role="group" aria-label="Porovnanie A/B"><button id="btnA" type="button" class="on">A</button><button id="btnB" type="button" disabled>B</button></div>
+    <span id="abInfo" class="abinfo">A = uložený preset</span>
   </div>
   <div id="status">Nepripojené</div>
 </header>
@@ -249,6 +284,7 @@ function disconnect(){
 function ccFor(row){ return ccTable && ccTable[row]!==undefined && ccTable[row]<128 ? ccTable[row] : row; }
 function sendRow(row, val, label, check){
   if (!output) return;
+  noteUndo("r"+row);
   const msg=[0xB0, ccFor(row), val&0x7F];
   output.send(msg); diag("→ "+label+": CC "+msg[1]+" = "+msg[2]);
   verify = check ? {...check, label, val, t:Date.now()} : null;
@@ -294,7 +330,10 @@ async function readPreset(first){
   }
   const orderChanged = await readOrder();
   const typing = document.activeElement && document.activeElement.classList.contains("name");
-  if ((changed || orderChanged || slot!==curSlot) && !touching && !typing) render(slot);
+  const slotChanged = slot!==curSlot;
+  if (slotChanged || !snapA) { curSlot=slot; resetHistory(); }
+  if ((changed || orderChanged || slotChanged) && !touching && !typing) render(slot);
+  updateTools();
 }
 // Signal chain order (Trident.exe: read 0x43fa80 "0D 00", reply handler 0x43fba0 reads bytes from m[6],
 // write 0x43f8f0 "0D 01 <10 block indices>"; index names 0x4ab070: NG BST FX SR AMP CAB EQ MOD DLY RVB).
@@ -316,7 +355,7 @@ async function readOrder(){
 function sendOrder(c){
   if (!output || !validChain(c)) return;
   const msg=[...HDR, CMD.ORDER, 0x01, ...c, 0xF7];
-  diag("→ "+hx(msg));
+  noteUndo(); diag("→ "+hx(msg));
   try { output.send(msg); } catch(e){ toast("Chyba odoslania: "+e.message,"bad"); return; }
   orderVerify=c.slice(); chain=c.slice(); render(curSlot);
   scheduleRead(350);
@@ -333,6 +372,66 @@ function blockState(id){
 function modelOf(id, modelId){ return DATA.blocks[id].models.find(m=>m.id===modelId); }
 function selectorFor(id, modelId){ const m=modelOf(id,modelId); return m?m.sel:0; }
 
+// ---------- Undo and A/B ----------
+// The pedal has no command that writes the edit buffer without storing it (Trident.exe writes presets only
+// with "0B 01 <slot>"), so going back re-sends the parameters that differ, as CCs, the way the sliders do.
+let undoStack=[], snapA=null, snapB=null, abSide="A", applying=false, lastUndoT=0, lastUndoKey="";
+function snap(){ return {blob:blob.slice(), chain:chain.slice()}; }
+function noteUndo(key){
+  if (applying || !blob) return;
+  const now=Date.now(); if (key && key===lastUndoKey && now-lastUndoT<1500){ lastUndoT=now; return; }
+  lastUndoKey=key||""; lastUndoT=now;
+  undoStack.push(snap()); if (undoStack.length>40) undoStack.shift();
+  if (abSide==="A" && snapA){ snapB=null; } else if (abSide==="B") { /* editing B */ }
+  updateTools();
+}
+function resetHistory(){ undoStack=[]; snapA=blob?snap():null; snapB=null; abSide="A"; updateTools(); }
+function updateTools(){
+  const t=$("tools"); if (!t) return; t.hidden=!blob;
+  $("btnUndo").disabled=!undoStack.length || applying;
+  const differs = snapA && blob && hx(snapA.blob)!==hx(blob);
+  $("btnA").classList.toggle("on",abSide==="A"); $("btnB").classList.toggle("on",abSide==="B");
+  $("btnB").disabled = !(snapB || (abSide==="A" && differs));
+  $("btnA").disabled = applying; 
+  $("abInfo").textContent = abSide==="B" ? "B = vaše úpravy" : differs ? "A = upravené, ťuknite B na porovnanie" : snapB ? "A = uložený preset" : "A = uložený preset";
+  if (abSide==="A" && differs) $("abInfo").textContent="Upravené · A/B porovná s uloženým";
+}
+async function applySnapshot(t, label){
+  if (!output || !blob || applying) return;
+  applying=true; updateTools();
+  const cur=blob.slice(); let n=0;
+  const send=async (row,val)=>{ output.send([0xB0, ccFor(row), val&0x7F]); n++; await sleep(12); };
+  try {
+    if (hx(t.chain)!==hx(chain) && validChain(t.chain)){ output.send([...HDR, CMD.ORDER, 0x01, ...t.chain, 0xF7]); chain=t.chain.slice(); n++; await sleep(40); }
+    for (const id of BLOCK_ORDER){
+      const B=DATA.blocks[id], sT=blockStateFrom(id,t.blob), sC=blockStateFrom(id,cur);
+      const newModel = sT.model!==sC.model;
+      if (newModel && B.typeRow!=null){ await send(B.typeRow, sT.model); await sleep(60); }
+      if (sT.enabled!==sC.enabled) await send(B.enableRow, sT.enabled?127:0);
+      if (id==="EQ"){
+        for (let w=0;w<12;w++){ const v=eqWord(t.blob,w); if (newModel || v!==eqWord(cur,w)){ await send(56+2*w,(v>>7)&0x7F); await send(57+2*w,v&0x7F); } }
+        continue;
+      }
+      const m=modelOf(id,sT.model); if (!m) continue;
+      for (const c of m.controls) if (newModel || t.blob[c.off]!==cur[c.off]) await send(c.row, t.blob[c.off]);
+    }
+    const o=DATA.exp.off;
+    if (t.blob[o]!==cur[o]) await send(11, t.blob[o]);
+    for (let i=1;i<5;i++) if (t.blob[o]!==cur[o] || t.blob[o+i]!==cur[o+i]) await send(11+i, t.blob[o+i]);
+    if (t.blob[DATA.routing.off]!==cur[DATA.routing.off]) await send(DATA.routing.row, t.blob[DATA.routing.off]);
+    if (t.blob[DATA.patchLevel.off]!==cur[DATA.patchLevel.off]) await send(DATA.patchLevel.row, t.blob[DATA.patchLevel.off]);
+    diag("→ "+label+": "+n+" správ");
+    verify={check:b=>{ const d=[]; for (let i=0;i<182;i++) if (b[i]!==t.blob[i] && !(i>=0x9F && i<0x9F+16)) d.push(i); if (d.length) diag(label+": líši sa bajt "+d.slice(0,12).join(",")); return !d.length; }, label, t:Date.now()};
+  } catch(e){ toast("✗ "+label+": "+e.message,"bad"); }
+  applying=false; updateTools(); scheduleRead(400);
+}
+$("btnUndo").onclick=()=>{ const t=undoStack.pop(); if (t){ if (abSide==="B") snapB=null; applySnapshot(t,"Späť"); } updateTools(); };
+$("btnA").onclick=()=>{ if (abSide==="A" || !snapA) return; snapB=snap(); abSide="A"; applySnapshot(snapA,"A – uložený preset"); };
+$("btnB").onclick=()=>{
+  if (abSide==="B") return;
+  if (!snapB){ if (!snapA || hx(snapA.blob)===hx(blob)) return; snapB=snap(); abSide="B"; updateTools(); toast("Toto je B – vaše úpravy. Ťuknite A pre uložený zvuk.","ok"); return; }
+  abSide="B"; applySnapshot(snapB,"B – vaše úpravy");
+};
 // ---------- Presets ----------
 function slotLabel(i){ return String(i+1).padStart(2,"0")+"  "+(names[i]!==undefined ? (names[i]||"—") : "…"); }
 function renderPresetBar(){
@@ -414,7 +513,7 @@ function knobRow(ctrls,x0,x1,y,r,style,labelColor,fs){
   return s;
 }
 function screw(x,y){ return `<g transform="translate(${x} ${y})"><circle r="2.6" fill="url(#chromeR)"/><path d="M-1.6 -1.6L1.6 1.6M-1.6 1.6L1.6 -1.6" stroke="#555" stroke-width=".7"/></g>`; }
-function led(x,y,on,r){ r=r||4; return `<circle cx="${x}" cy="${y}" r="${r+1.4}" fill="url(#chrome)"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${on?"ledOn":"ledOff"})" ${on?'style="filter:drop-shadow(0 0 4px #ff3b30)"':""}/>`; }
+function led(x,y,on,r){ r=r||4; return `<circle cx="${x}" cy="${y}" r="${r+1.4}" fill="url(#chrome)"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${on?"ledOn":"ledOff"})" ${on?'class="ledon" style="filter:drop-shadow(0 0 4px #ff3b30)"':""}/>`; }
 function footswitch(x,y,r){ r=r||11; return `<g transform="translate(${x} ${y})"><polygon points="${[...Array(6)].map((_,i)=>{const t=i*60*Math.PI/180; return (Math.cos(t)*r*1.25).toFixed(1)+","+(Math.sin(t)*r*1.25).toFixed(1);}).join(" ")}" fill="url(#chrome)" stroke="#555" stroke-width=".6"/><circle r="${r}" fill="url(#chromeR)" stroke="#666"/><circle r="${r*.55}" fill="none" stroke="#fff" stroke-opacity=".6"/></g>`; }
 
 // ===== AMPS: every model its own look =====
@@ -590,7 +689,7 @@ function pedalArt(kind,x,y,w,h,ink){
     case "harmony": return [0,1,2].map(i=>`<path d="M${x+6} ${y+h*(.25+i*.25)} H${x+w-6}" stroke="${ink}" stroke-opacity=".35"/>`).join("")+[[.3,.62],[.5,.38],[.7,.15]].map(([a,b])=>`<ellipse cx="${x+w*a}" cy="${y+h*b+3}" rx="4.4" ry="3.2" transform="rotate(-20 ${x+w*a} ${y+h*b+3})" fill="${ink}"/><rect x="${x+w*a+3.4}" y="${y+h*b-12}" width="1.3" height="15" fill="${ink}"/>`).join("");
     case "rings": return [0,1,2].map(i=>`<circle cx="${x+w*(.36+i*.14)}" cy="${y+h/2}" r="${h*.4}" fill="none" stroke="${ink}" stroke-width="1.4" opacity="${.9-i*.22}"/>`).join("");
     case "swoosh": return [0,1,2].map(i=>`<path d="M${x+4} ${y+h*(.75-i*.12)} C${x+w*.3} ${y+h*(.1+i*.12)} ${x+w*.6} ${y+h*(1-i*.1)} ${x+w-4} ${y+h*(.2+i*.12)}" fill="none" stroke="${ink}" stroke-width="${1.8-i*.4}" opacity="${1-i*.25}"/>`).join("")+`<path d="M${x+w-4} ${y+h*.2} l-7 -1 l4 6z" fill="${ink}"/>`;
-    case "bubbles": return [[.2,.6,.22],[.38,.3,.15],[.55,.62,.3],[.75,.35,.18],[.88,.68,.12]].map(([a,b,r])=>`<circle cx="${x+w*a}" cy="${y+h*b}" r="${h*r}" fill="${ink}" fill-opacity=".14" stroke="${ink}" stroke-width="1"/><circle cx="${x+w*a-h*r*.35}" cy="${y+h*b-h*r*.35}" r="${h*r*.22}" fill="#fff" opacity=".7"/>`).join("");
+    case "bubbles": return [[.2,.6,.22],[.38,.3,.15],[.55,.62,.3],[.75,.35,.18],[.88,.68,.12]].map(([a,b,r])=>`<circle class="float" style="animation-delay:${(a*2).toFixed(2)}s" cx="${x+w*a}" cy="${y+h*b}" r="${h*r}" fill="${ink}" fill-opacity=".14" stroke="${ink}" stroke-width="1"/><circle cx="${x+w*a-h*r*.35}" cy="${y+h*b-h*r*.35}" r="${h*r*.22}" fill="#fff" opacity=".7"/>`).join("");
     case "sine": case "detune": case "trem": case "wobble": case "ripple": {
       const wave=(ph,amp,f,sw,op,mod)=>{ let d=""; for (let i=0;i<=60;i++){ const t=i/60, a=amp*(mod?(.25+.75*Math.abs(Math.sin(t*Math.PI*2))):1); d+=(i?" L":"M")+(x+2+t*(w-4)).toFixed(1)+" "+(y+h/2-Math.sin(t*Math.PI*f+ph)*a*h*.42).toFixed(1); } return `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${sw}" opacity="${op}" stroke-linecap="round"/>`; };
       if (kind==="sine") return wave(0,1,4,1.8,1);
@@ -599,23 +698,23 @@ function pedalArt(kind,x,y,w,h,ink){
       if (kind==="wobble") return wave(0,.6,3,1.6,1)+[.2,.45,.7,.9].map((t,i)=>`<circle cx="${x+w*t}" cy="${y+h/2}" r="${3.5-i*.7}" fill="${ink}" opacity="${1-i*.2}"/>`).join("");
       return [0,1,2,3].map(i=>`<ellipse cx="${x+w/2}" cy="${y+h/2}" rx="${w*(.12+i*.12)}" ry="${h*(.12+i*.12)}" fill="none" stroke="${ink}" stroke-width="1.1" opacity="${1-i*.22}"/>`).join("");
     }
-    case "spiral": { let d=""; for (let i=0;i<=90;i++){ const t=i/90*Math.PI*6, r=t/(Math.PI*6)*h*.46; d+=(i?" L":"M")+(x+w/2+Math.cos(t)*r).toFixed(1)+" "+(y+h/2+Math.sin(t)*r).toFixed(1); } return `<path d="${d}" fill="none" stroke="${ink}" stroke-width="1.5"/>`; }
+    case "spiral": { let d=""; for (let i=0;i<=90;i++){ const t=i/90*Math.PI*6, r=t/(Math.PI*6)*h*.46; d+=(i?" L":"M")+(x+w/2+Math.cos(t)*r).toFixed(1)+" "+(y+h/2+Math.sin(t)*r).toFixed(1); } return `<path class="spin slow" d="${d}" fill="none" stroke="${ink}" stroke-width="1.5"/>`; }
     case "arcs": return [0,1,2,3].map(i=>`<path d="M${x+w/2-h*(.15+i*.12)} ${y+h*.9} A${h*(.15+i*.12)} ${h*(.15+i*.12)} 0 0 1 ${x+w/2+h*(.15+i*.12)} ${y+h*.9}" fill="none" stroke="${ink}" stroke-width="1.6" opacity="${1-i*.2}"/>`).join("")+`<circle cx="${x+w/2}" cy="${y+h*.9}" r="2.6" fill="${ink}"/>`;
-    case "echo": return [0,1,2,3,4].map(i=>`<circle cx="${x+w*(.14+i*.18)}" cy="${y+h/2}" r="${h*(.36-i*.06)}" fill="${ink}" opacity="${1-i*.19}"/>`).join("");
+    case "echo": return [0,1,2,3,4].map(i=>`<circle cx="${x+w*(.14+i*.18)}" cy="${y+h/2}" r="${h*(.36-i*.06)}" fill="${ink}" class="echo" style="animation-delay:${(i*.22).toFixed(2)}s;opacity:${1-i*.19}"/>`).join("");
     case "bits": return [...Array(12)].map((_,i)=>{ const v=[.9,.6,.75,.4,.55,.3,.42,.2,.28,.12,.18,.08][i]; return `<rect x="${x+4+i*(w-8)/12}" y="${y+h*(1-v)}" width="${(w-8)/12-1.5}" height="${h*v}" fill="${ink}"/>`; }).join("");
     case "pan": return `<g fill="${ink}"><path d="M${x+4} ${y+h/2} l10 -7 v4 h${w*.3} v6 h${-w*.3} v4z"/><path d="M${x+w-4} ${y+h/2} l-10 -7 v4 h${-w*.3} v6 h${w*.3} v4z"/></g><text x="${x+10}" y="${y+h*.22}" font-size="7" font-weight="900" font-family="${FONT_SANS}" fill="${ink}">L</text><text x="${x+w-14}" y="${y+h*.22}" font-size="7" font-weight="900" font-family="${FONT_SANS}" fill="${ink}">R</text>`;
     case "room": { const a=x+w*.3,b=x+w*.7,t=y+h*.25,u=y+h*.75; return `<g fill="none" stroke="${ink}" stroke-width="1.2"><rect x="${x+4}" y="${y+2}" width="${w-8}" height="${h-4}"/><rect x="${a}" y="${t}" width="${b-a}" height="${u-t}"/><path d="M${x+4} ${y+2} L${a} ${t} M${x+w-4} ${y+2} L${b} ${t} M${x+4} ${y+h-2} L${a} ${u} M${x+w-4} ${y+h-2} L${b} ${u}"/></g>`; }
     case "arches": return [0,1,2,3,4].map(i=>{ const cx=x+w*(.1+i*.2), r=w*.09; return `<path d="M${cx-r} ${y+h} V${y+h*.45} A${r} ${r} 0 0 1 ${cx+r} ${y+h*.45} V${y+h}" fill="none" stroke="${ink}" stroke-width="1.2"/>`; }).join("")+`<path d="M${x} ${y+h*.12} H${x+w}" stroke="${ink}" stroke-width="1.6"/>`;
     case "gate": return [...Array(7)].map((_,i)=>`<rect x="${x+w*(.08+i*.13)}" y="${y+2}" width="3" height="${h-4}" rx="1.5" fill="${ink}" opacity=".85"/>`).join("")+`<rect x="${x+2}" y="${y+h*.45}" width="${w-4}" height="3" fill="${ink}"/>`;
     case "loop": return `<path d="M${x+w*.2} ${y+h*.3} H${x+w*.75} A${h*.2} ${h*.2} 0 0 1 ${x+w*.75} ${y+h*.7} H${x+w*.25} A${h*.2} ${h*.2} 0 0 1 ${x+w*.25} ${y+h*.3}" fill="none" stroke="${ink}" stroke-width="1.6"/><path d="M${x+w*.55} ${y+h*.3} l-7 -5 v10z M${x+w*.45} ${y+h*.7} l7 -5 v10z" fill="${ink}"/>`;
-    case "reels": return [x+w*.3,x+w*.7].map(cx=>`<g transform="translate(${cx} ${y+h/2})"><circle r="${h*.42}" fill="#1b1714" stroke="${ink}" stroke-opacity=".4"/><circle r="${h*.3}" fill="#3a2e24"/>${[0,120,240].map(a=>`<rect x="-2" y="${-h*.28}" width="4" height="${h*.2}" fill="#8a7a66" transform="rotate(${a})"/>`).join("")}<circle r="${h*.08}" fill="url(#chromeR)"/></g>`).join("")+`<path d="M${x+w*.3} ${y+h*.92} H${x+w*.7}" stroke="#2a221c" stroke-width="2.4"/>`;
+    case "reels": return [x+w*.3,x+w*.7].map(cx=>`<g transform="translate(${cx} ${y+h/2})"><circle r="${h*.42}" fill="#1b1714" stroke="${ink}" stroke-opacity=".4"/><g class="spin"><circle r="${h*.3}" fill="#3a2e24"/>${[0,120,240].map(a=>`<rect x="-2" y="${-h*.28}" width="4" height="${h*.2}" fill="#8a7a66" transform="rotate(${a})"/>`).join("")}</g><circle r="${h*.08}" fill="url(#chromeR)"/></g>`).join("")+`<path d="M${x+w*.3} ${y+h*.92} H${x+w*.7}" stroke="#2a221c" stroke-width="2.4"/>`;
     case "spring": { let p=`M${x+8} ${y+h/2}`; for (let i=0;i<=28;i++){ const xx=x+8+i*(w-16)/28; p+=` L${xx.toFixed(1)} ${(y+h/2+(i%2?-1:1)*h*.28).toFixed(1)}`; } return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="rgba(0,0,0,.35)"/><path d="${p}" fill="none" stroke="url(#chrome)" stroke-width="2"/>`; }
     case "plate": return `<rect x="${x+4}" y="${y+2}" width="${w-8}" height="${h-4}" fill="url(#chrome)" stroke="#555"/>${[0,1,2,3].map(i=>`<circle cx="${x+10+(i%2)*(w-20)}" cy="${y+8+Math.floor(i/2)*(h-16)}" r="2" fill="#333"/>`).join("")}<path d="M${x+w*.2} ${y+h*.5}q${w*.15} -${h*.3} ${w*.3} 0t${w*.3} 0" fill="none" stroke="#666" stroke-width=".8"/>`;
-    case "rotor": return `<rect x="${x+w*.3}" y="${y}" width="${w*.4}" height="${h}" rx="4" fill="url(#wood)" stroke="#2a1a0c"/>${[0,1,2,3,4].map(i=>`<rect x="${x+w*.34}" y="${y+5+i*(h-10)/5}" width="${w*.32}" height="${(h-10)/5-2}" fill="#1a120a"/>`).join("")}<path d="M${x+w*.5} ${y+h*.15} l${w*.18} -${h*.08} v${h*.16}z M${x+w*.5} ${y+h*.15} l-${w*.18} -${h*.08} v${h*.16}z" fill="url(#chrome)"/>`;
+    case "rotor": return `<rect x="${x+w*.3}" y="${y}" width="${w*.4}" height="${h}" rx="4" fill="url(#wood)" stroke="#2a1a0c"/>${[0,1,2,3,4].map(i=>`<rect x="${x+w*.34}" y="${y+5+i*(h-10)/5}" width="${w*.32}" height="${(h-10)/5-2}" fill="#1a120a"/>`).join("")}<path class="horn" d="M${x+w*.5} ${y+h*.15} l${w*.18} -${h*.08} v${h*.16}z M${x+w*.5} ${y+h*.15} l-${w*.18} -${h*.08} v${h*.16}z" fill="url(#chrome)"/>`;
     case "meter": return `<rect x="${x+w*.3}" y="${y}" width="${w*.4}" height="${h}" rx="3" fill="#f3ecd8" stroke="#555"/><path d="M${x+w*.36} ${y+h*.75} A${w*.16} ${w*.16} 0 0 1 ${x+w*.64} ${y+h*.75}" fill="none" stroke="#333" stroke-width=".8"/><line x1="${x+w*.5}" y1="${y+h*.88}" x2="${x+w*.42}" y2="${y+h*.3}" stroke="#b3261e" stroke-width="1.2"/><text x="${x+w*.5}" y="${y+h*.95}" text-anchor="middle" font-size="5" font-family="${FONT_SANS}" fill="#333">GR</text>`;
-    case "lamp": return `<circle cx="${x+w/2}" cy="${y+h/2}" r="${h*.42}" fill="#2a2216" stroke="url(#chrome)" stroke-width="2"/><circle cx="${x+w/2}" cy="${y+h/2}" r="${h*.25}" fill="#ffcf6a" style="filter:drop-shadow(0 0 6px #ffb02e)"/>`;
+    case "lamp": return `<circle cx="${x+w/2}" cy="${y+h/2}" r="${h*.42}" fill="#2a2216" stroke="url(#chrome)" stroke-width="2"/><circle class="pulse" cx="${x+w/2}" cy="${y+h/2}" r="${h*.25}" fill="#ffcf6a" style="filter:drop-shadow(0 0 6px #ffb02e)"/>`;
     case "stripes": return [0,1,2].map(i=>`<rect x="${x}" y="${y+h*.2+i*h*.22}" width="${w}" height="${h*.1}" fill="${ink}" opacity="${.8-i*.2}"/>`).join("");
-    case "stars": return [[.2,.3,4],[.5,.6,6],[.8,.35,3.5],[.35,.75,3],[.68,.18,2.5]].map(([a,b,r])=>`<path d="M0 ${-r} L${r*.25} ${-r*.25} L${r} 0 L${r*.25} ${r*.25} L0 ${r} L${-r*.25} ${r*.25} L${-r} 0 L${-r*.25} ${-r*.25}Z" fill="${ink}" transform="translate(${x+w*a} ${y+h*b})"/>`).join("");
+    case "stars": return [[.2,.3,4],[.5,.6,6],[.8,.35,3.5],[.35,.75,3],[.68,.18,2.5]].map(([a,b,r])=>`<path d="M0 ${-r} L${r*.25} ${-r*.25} L${r} 0 L${r*.25} ${r*.25} L0 ${r} L${-r*.25} ${r*.25} L${-r} 0 L${-r*.25} ${-r*.25}Z" fill="${ink}" class="twinkle" style="animation-delay:${(a*2.3).toFixed(2)}s" transform="translate(${x+w*a} ${y+h*b})"/>`).join("");
     case "sun": return `<g transform="translate(${x+w/2} ${y+h/2})">${[...Array(12)].map((_,i)=>`<line x1="0" y1="${-h*.28}" x2="0" y2="${-h*.46}" stroke="${ink}" stroke-width="1.4" transform="rotate(${i*30})"/>`).join("")}<circle r="${h*.22}" fill="${ink}"/></g>`;
   }
   return "";
@@ -682,7 +781,7 @@ function artPedal(blockId, model, enabled){
     s+=led(x+w/2,y+h-50,enabled,3.4)+footswitch(x+w/2,y+h-24,11);
     s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="url(#shineX)"/>`;
   }
-  return svg(W,H,s,"art art-pedal");
+  return svg(W,H,s,"art art-pedal"+(enabled?" on":""));
 }
 function lumInk(bg,ink){ return ink; }
 
@@ -848,6 +947,7 @@ function render(slot){
   });
   box.append(renderExp());
   box.append(renderGlobal());
+  box.append(renderBackup());
   renderChain();
   if (!$("sheet").hidden) renderSaveSheet();
   applyOpen(false);
@@ -905,6 +1005,8 @@ function renderBlock(id){
     // Trident.exe (CC dispatcher 0x445160): value 0 = bypass, any other value = on.
     const v = cb.checked ? 127 : 0;
     sendRow(B.enableRow, v, BLOCK_NAME[id]+(cb.checked?" zapnutý":" vypnutý"), {check:b=>blockStateFrom(id,b).enabled===cb.checked});
+    p.classList.remove("flash"); void p.offsetWidth; p.classList.add("flash");
+    const ap=p.querySelector(".art-pedal"); if (ap) ap.classList.toggle("on",cb.checked);
   });
   let head=[sw];
   const sel=el("select");
@@ -959,6 +1061,7 @@ function eqControls(mid){
 function eqWord(b,w){ return (b[0x58+2*w]&0x7F)*128 + (b[0x59+2*w]&0x7F); }
 function sendWord(w, val, label){
   if (!output) return;
+  noteUndo("w"+w);
   const hi=(val>>7)&0x7F, lo=val&0x7F;
   output.send([0xB0, ccFor(56+2*w), hi]); output.send([0xB0, ccFor(57+2*w), lo]);
   diag("→ "+label+": CC "+ccFor(56+2*w)+" = "+hi+", CC "+ccFor(57+2*w)+" = "+lo);
@@ -1044,7 +1147,7 @@ async function savePreset(dest){
     const r = await request(CMD.PRESET, OP_READ, [dest,0,0,0,0,0,0,0], 1500);
     const rb = r.slice(7,-1);
     const diff=[]; for (let i=0;i<182;i++) if (rb[i]!==b[i]) diff.push(i);
-    if (!diff.length){ names[dest]=nm; nameDraft=null; $("sheet").hidden=true; toast("✓ Uložené do "+String(dest+1).padStart(2,"0")+" "+nm,"ok"); }
+    if (!diff.length){ names[dest]=nm; nameDraft=null; if (dest===cur) resetHistory(); $("sheet").hidden=true; toast("✓ Uložené do "+String(dest+1).padStart(2,"0")+" "+nm,"ok"); }
     else { toast("✗ Uloženie sa nepotvrdilo","bad"); diag("Uloženie: rozdiel v bajtoch "+diff.slice(0,20).join(",")); }
   } catch(e){ toast("✗ Uloženie zlyhalo: "+e.message,"bad"); diag("Uloženie: "+e.message); }
   saving=false;
@@ -1075,6 +1178,105 @@ function renderSaveSheet(){
   const upd=()=>{ btn.disabled = +sel.value===curSlot; }; sel.addEventListener("change",upd); upd();
   body.append(el("div",{class:"ctl"}, el("div",{class:"lbl"},el("span",{},"ULOŽIŤ NA INÉ MIESTO")), sel, btn));
   body.append(el("div",{class:"note"},"Uloženie prepíše vybrané miesto v pedáli natrvalo. Pred ťuknutím skontrolujte číslo."));
+}
+// ---------- Backup ----------
+// Each preset is read with "0B 00 <slot>" and written back unchanged with "0B 01 <slot> <182 B>", as the
+// editor's own save does. Custom IR audio is not part of the 182 bytes.
+let backup=null, backupBusy=false, restoreSel=0, restoreDest=null;
+function loadStoredBackups(){ try { return JSON.parse(localStorage.getItem("tr-backups")||"[]"); } catch(e){ return []; } }
+function storeBackup(b){ const all=loadStoredBackups().filter(x=>x.created!==b.created); all.unshift(b); try { localStorage.setItem("tr-backups", JSON.stringify(all.slice(0,3))); } catch(e){ diag("Uloženie zálohy v zariadení: "+e.message); } }
+function validBackup(b){ return b && b.format==="trident-remote-backup" && Array.isArray(b.presets) && b.presets.every(p=>Number.isInteger(p.slot) && typeof p.data==="string" && p.data.length===364 && /^[0-9a-fA-F]+$/.test(p.data)); }
+function bytesOf(h){ const a=[]; for (let i=0;i<h.length;i+=2) a.push(parseInt(h.substr(i,2),16)&0x7F); return a; }
+async function waitIdle(){ while (pending.length || touching || verify || slotVerify || applying || namesLoading) await sleep(60); }
+async function readAllPresets(progress){
+  const out=[];
+  for (let i=0;i<slotCount;i++){
+    if (!output) throw new Error("pedál odpojený");
+    await waitIdle();
+    let m=null;
+    for (let tries=0;tries<3 && !m;tries++){ try { m=await request(CMD.PRESET, OP_READ, [i,0,0,0,0,0,0,0], 1500); } catch(e){ if (tries===2) throw new Error("preset "+(i+1)+": "+e.message); } }
+    const b=m.slice(7,-1); if (b.length<182) throw new Error("preset "+(i+1)+" má "+b.length+" B");
+    out.push({slot:i, name:presetName(b), data:b.slice(0,182).map(x=>x.toString(16).padStart(2,"0")).join("")});
+    names[i]=presetName(b); progress(i+1);
+  }
+  return out;
+}
+async function doBackup(btn){
+  if (backupBusy || !output) return; backupBusy=true;
+  try {
+    const presets=await readAllPresets(n=>{ btn.textContent="Čítam "+n+" / "+slotCount+"…"; });
+    backup={format:"trident-remote-backup",version:1,created:new Date().toISOString(),device:"NUX NME-5",presets};
+    storeBackup(backup); toast("✓ Záloha "+presets.length+" presetov uložená v zariadení","ok");
+    await exportBackup(backup);
+  } catch(e){ toast("✗ Záloha zlyhala: "+e.message,"bad"); diag("Záloha: "+e.message); }
+  backupBusy=false; renderPresetBar(); refreshBackupCard();
+}
+function backupFileName(b){ return "trident-zaloha-"+b.created.slice(0,16).replace(/[:T]/g,"-")+".json"; }
+async function exportBackup(b){
+  const text=JSON.stringify(b), name=backupFileName(b);
+  try {
+    const f=new File([text], name, {type:"application/json"});
+    if (navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:name}); return; }
+  } catch(e){ if (e && e.name==="AbortError") return; diag("Zdieľanie súboru: "+e.message); }
+  try {
+    const a=el("a",{href:URL.createObjectURL(new Blob([text],{type:"application/json"})), download:name}); document.body.append(a); a.click(); a.remove();
+  } catch(e){ diag("Stiahnutie súboru: "+e.message); }
+}
+async function writePreset(slot, data){
+  await waitIdle();
+  const mw=[...HDR, CMD.PRESET, 0x01, slot, ...data, 0xF7];
+  output.send(mw); diag("→ 0B 01 "+slot+" ("+mw.length+" B)");
+  await sleep(450);
+  const r=await request(CMD.PRESET, OP_READ, [slot,0,0,0,0,0,0,0], 1500);
+  const rb=r.slice(7,-1); for (let i=0;i<182;i++) if (rb[i]!==data[i]) return false;
+  names[slot]=presetName(rb); return true;
+}
+async function doRestore(list, btn){
+  if (backupBusy || !output) return; backupBusy=true; let ok=0, bad=[];
+  try {
+    for (const [k,p] of list.entries()){
+      if (!output) throw new Error("pedál odpojený");
+      btn.textContent="Nahrávam "+(k+1)+" / "+list.length+"…";
+      if (await writePreset(p.dest, bytesOf(p.data))) ok++; else bad.push(p.dest+1);
+    }
+    toast(bad.length ? "✗ Nepotvrdené: "+bad.join(", ") : "✓ Nahrané: "+ok+(ok===1?" preset":ok<5?" presety":" presetov"), bad.length?"bad":"ok");
+  } catch(e){ toast("✗ Obnova zlyhala: "+e.message,"bad"); diag("Obnova: "+e.message); }
+  backupBusy=false; renderPresetBar(); refreshBackupCard(); scheduleRead(300);
+}
+function refreshBackupCard(){ const old=document.querySelector(".pedal[data-id='BACKUP']"); if (old) old.replaceWith(renderBackup()); }
+function renderBackup(){
+  const p=pedalShell("BACKUP","ZÁLOHA",["#2c3038","#1d2026"],true,[el("div",{class:"mname"},"Záloha presetov")]);
+  p.querySelector(".led").style.visibility="hidden";
+  const body=el("div",{class:"pb"});
+  body.append(el("div",{class:"note"},"Uloží všetkých "+slotCount+" presetov do súboru v iPhone a do pamäte tejto stránky. Vlastné IR súbory záloha neobsahuje."));
+  const bk=el("button",{type:"button",class:"pri wide"},"Zálohovať všetky presety"); bk.onclick=()=>doBackup(bk); if (backupBusy) bk.disabled=true;
+  body.append(bk);
+  const stored=loadStoredBackups();
+  const src=el("div",{class:"bsrc"});
+  const file=el("input",{type:"file",accept:".json,application/json",style:"display:none"});
+  const pick=el("button",{type:"button"},"Otvoriť súbor zálohy…"); pick.onclick=()=>file.click();
+  file.onchange=async()=>{ try { const b=JSON.parse(await file.files[0].text()); if (!validBackup(b)) throw new Error("toto nie je záloha z Trident Remote"); backup=b; restoreSel=0; restoreDest=null; refreshBackupCard(); } catch(e){ toast("✗ "+e.message,"bad"); } };
+  src.append(pick,file);
+  stored.forEach(b=>{ const t=new Date(b.created); const x=el("button",{type:"button"},"Záloha "+t.toLocaleDateString("sk-SK")+" "+t.toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"})); x.onclick=()=>{ backup=b; restoreSel=0; restoreDest=null; refreshBackupCard(); }; src.append(x); });
+  body.append(el("div",{class:"cl"},el("span",{},"OBNOVA")), src);
+  if (backup && validBackup(backup)){
+    const t=new Date(backup.created);
+    body.append(el("div",{class:"note"},"Vybraná záloha: "+t.toLocaleString("sk-SK")+" · "+backup.presets.length+" presetov"));
+    const exp=el("button",{type:"button"},"Uložiť túto zálohu do súboru"); exp.onclick=()=>exportBackup(backup); body.append(exp);
+    const ps=el("select"); backup.presets.forEach((x,i)=>ps.append(el("option",{value:i},String(x.slot+1).padStart(2,"0")+"  "+(x.name||"—"))));
+    ps.value=String(restoreSel);
+    const ds=el("select"); for (let i=0;i<slotCount;i++) ds.append(el("option",{value:i},"do "+String(i+1).padStart(2,"0")+"  "+(names[i]||"—")));
+    const sp=backup.presets[restoreSel]; ds.value=String(restoreDest!==null?restoreDest:(sp?sp.slot:0));
+    ps.onchange=()=>{ restoreSel=+ps.value; restoreDest=null; refreshBackupCard(); };
+    ds.onchange=()=>{ restoreDest=+ds.value; refreshBackupCard(); };
+    const dest=+ds.value;
+    const one=confirmButton("Nahrať jeden preset","Ťuknite znova: prepísať "+String(dest+1).padStart(2,"0"),()=>doRestore([{dest,data:backup.presets[restoreSel].data}],one));
+    body.append(el("div",{class:"cl"},el("span",{},"JEDEN PRESET")), ps, ds, one);
+    const all=confirmButton("Obnoviť všetky ("+backup.presets.length+")","Ťuknite znova: prepísať všetky",()=>doRestore(backup.presets.filter(x=>x.slot<slotCount).map(x=>({dest:x.slot,data:x.data})),all));
+    body.append(el("div",{class:"cl"},el("span",{},"CELÁ ZÁLOHA")), all);
+    if (backupBusy){ one.disabled=true; all.disabled=true; }
+  }
+  p.append(body); return p;
 }
 function renderGlobal(){
   const p=pedalShell("PATCH","PATCH",["#2c3038","#1d2026"],true,[el("div",{class:"mname"},"Nastavenia presetu")]);
