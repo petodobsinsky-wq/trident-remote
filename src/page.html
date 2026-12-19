@@ -2,20 +2,20 @@
 <html lang="sk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#121316">
 <title>Trident Remote</title>
 <style>
 :root{--bg:#121316;--card:#1c1e23;--line:#2c2f36;--txt:#eceef2;--mute:#8d93a0;--ok:#4cc38a;--bad:#ef6b6b;--acc:#f0a030}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html,body{margin:0;max-width:100%;overflow-x:hidden;overscroll-behavior-x:none;touch-action:manipulation;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 header{position:sticky;top:0;z-index:10;background:rgba(18,19,22,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 8px) 14px 10px}
 .top{display:flex;align-items:center;gap:10px}
 .brand{font-weight:700;letter-spacing:.5px}
 .brand small{display:block;font-weight:400;color:var(--mute);font-size:12px;letter-spacing:0}
 .top .sp{flex:1}
-button{font:inherit;color:var(--txt);background:#2a2d34;border:1px solid #3a3e47;border-radius:10px;padding:9px 14px;min-height:40px}
+button{font:inherit;touch-action:manipulation;color:var(--txt);background:#2a2d34;border:1px solid #3a3e47;border-radius:10px;padding:9px 14px;min-height:40px}
 button.pri{background:var(--acc);border-color:var(--acc);color:#1a1205;font-weight:700}
 button:disabled{opacity:.45}
 #status{font-size:13px;color:var(--mute);margin-top:6px;min-height:18px}
@@ -34,7 +34,7 @@ main{padding:12px 12px calc(env(safe-area-inset-bottom) + 90px);max-width:760px;
 .pedal:not(.off) .led{background:#ff3b30;box-shadow:0 0 10px #ff3b30,inset 0 0 2px #fff8}
 .ph .tag{font-weight:800;font-size:13px;letter-spacing:1px;opacity:.85;min-width:34px}
 .ph select{flex:1;min-width:0}
-select{font:inherit;color:var(--txt);background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:9px 10px;min-height:40px;width:100%;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#aaa 50%),linear-gradient(135deg,#aaa 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
+select{font:inherit;font-size:16px;color:var(--txt);background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:9px 10px;min-height:40px;width:100%;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#aaa 50%),linear-gradient(135deg,#aaa 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
 .sw{position:relative;width:54px;height:32px;flex:none}
 .sw input{opacity:0;width:0;height:0;position:absolute}
 .sw span{position:absolute;inset:0;background:#444a55;border-radius:16px;transition:.15s}
@@ -49,7 +49,7 @@ select{font:inherit;color:var(--txt);background:rgba(0,0,0,.35);border:1px solid
 .cl .new{color:var(--acc);font-size:11px;letter-spacing:.3px;font-weight:600}
 .row{display:flex;align-items:center;gap:8px}
 .row button{min-width:44px;padding:6px 0;font-size:20px;line-height:1}
-input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:34px;background:transparent;margin:0}
+input[type=range]{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:44px;background:transparent;margin:0}
 input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--acc) var(--p,50%),#3b3f48 var(--p,50%))}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#f4f5f7;margin-top:-10px;box-shadow:0 1px 4px #000a}
 input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:#3b3f48}
