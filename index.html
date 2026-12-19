@@ -42,6 +42,7 @@ select{font:inherit;font-size:16px;color:var(--txt);background:rgba(0,0,0,.35);b
 .sw input:checked+span{background:var(--ok)}
 .sw input:checked+span:before{transform:translateX(22px)}
 .pb{background:rgba(0,0,0,.28);padding:6px 14px 12px;border-top:1px solid rgba(255,255,255,.06)}
+.eqwrap{margin:4px 0 8px}.eqg{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 .ctl{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
 .ctl:last-child{border-bottom:0}
 .cl{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;letter-spacing:.8px;color:#c9ccd3;font-weight:600;margin-bottom:4px}
@@ -1318,7 +1319,18 @@ function renderBlock(id){
   const body=el("div",{class:"pb"});
   const art=artFor(id, model, st); if (art) body.append(art);
   if (id==="AMP" && AMP_INFO[st.model]) body.append(el("div",{class:"ampinfo"}, AMP_INFO[st.model][1]));
-  if (id==="EQ"){ for (const c of eqControls(st.model)) body.append(renderControl(c, eqWord(blob,c.w), v=>sendWord(c.w, v, (model?model.name:"EQ")+" "+c.label+" = "+fmt(c,v)))); }
+  if (id==="EQ"){
+    const vals={}; for (let w=0;w<12;w++) vals[w]=eqWord(blob,w);
+    const cs=eqControls(st.model), byW={}, rng={}; for (const c of cs) byW[c.w]=c;
+    const lab=(w,v)=>(model?model.name:"EQ")+" "+byW[w].label+" = "+fmt(byW[w],v);
+    const g=eqGraph(st.model, vals, (w,v)=>{ const r=rng[w]; if (r){ r.value=v; r.dispatchEvent(new Event("input")); } }, (w,v)=>{ if (byW[w]) sendWord(w, v, lab(w,v)); });
+    body.append(el("div",{class:"eqwrap"}, g.node, el("div",{class:"note"},"Ťahaj body prstom: vľavo/vpravo frekvencia, hore/dole zisk"+(st.model===2?". Q nastavíš posuvníkom.":"."))));
+    for (const c of cs){
+      const wrap=renderControl(c, vals[c.w], v=>{ vals[c.w]=v; g.redraw(); sendWord(c.w, v, lab(c.w,v)); });
+      const r=wrap.querySelector('input[type=range]'); if (r){ rng[c.w]=r; r.addEventListener("input",()=>{ vals[c.w]=+r.value; g.redraw(); }); }
+      body.append(wrap);
+    }
+  }
   else if (model) for (const c of model.controls) body.append(renderControl(c, blob[c.off], (v)=>{
     sendRow(c.row, v, (model.name+" "+c.label+" = "+fmt(c,v)), {off:c.off, expect:v});
   }));
@@ -1365,6 +1377,87 @@ function sendWord(w, val, label){
   diag("→ "+label+": CC "+ccFor(56+2*w)+" = "+hi+", CC "+ccFor(57+2*w)+" = "+lo);
   verify = sysexOk===false ? null : {check:b=>eqWord(b,w)===val, label, val, t:Date.now()};
   scheduleRead(300);
+}
+// ---------- EQ graf ----------
+function biquadDb(type, f0, db, q, f){
+  const fs=48000, A=Math.pow(10,db/40), w0=2*Math.PI*Math.min(f0,fs*0.45)/fs, cs=Math.cos(w0), sn=Math.sin(w0);
+  let b0,b1,b2,a0,a1,a2;
+  if (type==="peak"){ const al=sn/(2*q); b0=1+al*A; b1=-2*cs; b2=1-al*A; a0=1+al/A; a1=-2*cs; a2=1-al/A; }
+  else { const al=sn/2*Math.SQRT2, sA=2*Math.sqrt(A)*al;
+    if (type==="low"){ b0=A*((A+1)-(A-1)*cs+sA); b1=2*A*((A-1)-(A+1)*cs); b2=A*((A+1)-(A-1)*cs-sA); a0=(A+1)+(A-1)*cs+sA; a1=-2*((A-1)+(A+1)*cs); a2=(A+1)+(A-1)*cs-sA; }
+    else { b0=A*((A+1)+(A-1)*cs+sA); b1=-2*A*((A-1)+(A+1)*cs); b2=A*((A+1)+(A-1)*cs-sA); a0=(A+1)-(A-1)*cs+sA; a1=2*((A-1)-(A+1)*cs); a2=(A+1)-(A-1)*cs-sA; } }
+  const w=2*Math.PI*f/fs, c1=Math.cos(w), s1=Math.sin(w), c2=Math.cos(2*w), s2=Math.sin(2*w);
+  const nr=b0+b1*c1+b2*c2, ni=-(b1*s1+b2*s2), dr=a0+a1*c1+a2*c2, di=-(a1*s1+a2*s2);
+  return 10*Math.log10((nr*nr+ni*ni)/(dr*dr+di*di));
+}
+function eqBands(mid, v){
+  if (mid===2){
+    const G=x=>v[x]/10-18, Q=x=>0.1+v[x]*9.9/41, F=x=>PEQ_FREQ[Math.max(0,Math.min(112,v[x]))];
+    return [
+      {name:"LOW", type:"low", wf:0, wg:1, f:F(0), g:G(1), q:0.707, col:"#5fb3ff"},
+      {name:"MID", type:"peak", wf:3, wg:4, wq:5, f:F(3), g:G(4), q:Q(5), col:"#8fdc6a"},
+      {name:"MID 2", type:"peak", wf:6, wg:7, wq:8, f:F(6), g:G(7), q:Q(8), col:"#f0c040"},
+      {name:"HIGH", type:"high", wf:9, wg:10, f:F(9), g:G(10), q:0.707, col:"#ff7a6a"}];
+  }
+  const cols=["#5fb3ff","#6fd0e0","#8fdc6a","#d8e05a","#f0c040","#ff9a50","#ff6a7a"];
+  return [100,200,400,800,1600,3200,6400].map((f,i)=>({name:["100","200","400","800","1.6k","3.2k","6.4k"][i], type:"peak", wg:i, f, g:(v[i]-50)*0.3, q:1.4, col:cols[i]}));
+}
+function eqGraph(mid, vals, onLive, onCommit){
+  const NS="http://www.w3.org/2000/svg", W=340, H=190, L=26, R=8, T=10, B=20, pw=W-L-R, ph=H-T-B;
+  const RANGE = mid===2 ? 18 : 15;
+  const X=f=>L+Math.log10(f/20)/3*pw, Fx=x=>20*Math.pow(10,(x-L)/pw*3), Y=db=>T+ph/2-db/RANGE*ph/2, Dy=y=>(T+ph/2-y)/(ph/2)*RANGE;
+  const svg=document.createElementNS(NS,"svg"); svg.setAttribute("viewBox",`0 0 ${W} ${H}`); svg.setAttribute("class","eqg");
+  const mk=(t,a)=>{ const e=document.createElementNS(NS,t); for (const k in a) e.setAttribute(k,a[k]); return e; };
+  let grid=`<defs><linearGradient id="eqfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0a030" stop-opacity=".45"/><stop offset="1" stop-color="#f0a030" stop-opacity=".05"/></linearGradient><clipPath id="eqclip"><rect x="${L}" y="${T}" width="${pw}" height="${ph}" rx="6"/></clipPath></defs>`;
+  grid+=`<rect x="${L}" y="${T}" width="${pw}" height="${ph}" rx="6" fill="#101216" stroke="#2c2f36"/>`;
+  for (const f of [50,100,200,500,1000,2000,5000,10000]){ const x=X(f).toFixed(1); grid+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${T+ph}" stroke="#262a31"/><text x="${x}" y="${H-6}" fill="#7d8390" font-size="9" text-anchor="middle">${f>=1000?f/1000+"k":f}</text>`; }
+  const step = RANGE===18 ? 6 : 5;
+  for (let d=-RANGE+ (RANGE%step); d<=RANGE; d+=step){ const y=Y(d).toFixed(1); grid+=`<line x1="${L}" x2="${L+pw}" y1="${y}" y2="${y}" stroke="${d===0?"#4a4f5a":"#22262c"}"/><text x="${L-4}" y="${+y+3}" fill="#7d8390" font-size="9" text-anchor="end">${d>0?"+"+d:d}</text>`; }
+  svg.innerHTML=grid;
+  const area=mk("path",{fill:"url(#eqfill)","clip-path":"url(#eqclip)"}), line=mk("path",{fill:"none",stroke:"#f0a030","stroke-width":"2.2","stroke-linejoin":"round","clip-path":"url(#eqclip)"});
+  const hg=mk("g",{}); svg.append(area,line,hg);
+  let bands=[], active=-1;
+  function redraw(){
+    bands=eqBands(mid, vals);
+    let d="", N=140;
+    for (let i=0;i<=N;i++){ const x=L+pw*i/N, f=Fx(x); let db=0; for (const b of bands) db+=biquadDb(b.type,b.f,b.g,b.q,f);
+      db=Math.max(-RANGE-2,Math.min(RANGE+2,db)); d+=(i?"L":"M")+x.toFixed(1)+" "+Y(db).toFixed(1); }
+    line.setAttribute("d",d); area.setAttribute("d",d+`L${L+pw} ${Y(-RANGE-2)}L${L} ${Y(-RANGE-2)}Z`);
+    hg.innerHTML="";
+    bands.forEach((b,i)=>{ const cx=X(b.f), cy=Y(Math.max(-RANGE,Math.min(RANGE,b.g)));
+      if (i===active) hg.append(mk("line",{x1:cx,x2:cx,y1:T,y2:T+ph,stroke:b.col,"stroke-dasharray":"3 3","stroke-opacity":".7"}));
+      hg.append(mk("circle",{cx,cy,r:i===active?11:9,fill:b.col,"fill-opacity":i===active?".95":".8",stroke:"#0c0d10","stroke-width":"2"}));
+      const t=mk("text",{x:cx,y:cy+3.2,"font-size":mid===2?"8":"7","text-anchor":"middle",fill:"#0c0d10","font-weight":"700"}); t.textContent=mid===2?b.name.replace("MID 2","M2").replace("MID","M").replace("LOW","L").replace("HIGH","H"):String(i+1); hg.append(t);
+      if (i===active){ const lab=mk("text",{x:Math.min(L+pw-4,Math.max(L+4,cx)),y:Math.max(T+12,cy-16),"font-size":"10","text-anchor":cx>L+pw-40?"end":cx<L+40?"start":"middle",fill:"#eceef2","font-weight":"600"});
+        lab.textContent=b.name+" · "+hz(b.f)+" · "+(b.g>0?"+":"")+b.g.toFixed(1)+" dB"; hg.append(lab); }
+    });
+  }
+  const pt=e=>{ const m=svg.getScreenCTM().inverse(); const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m); return p; };
+  const changed=new Set(); let timer=null;
+  const flush=()=>{ timer=null; for (const w of changed) onCommit(w, vals[w]); changed.clear(); };
+  const setW=(w,v)=>{ if (vals[w]===v) return; vals[w]=v; onLive(w,v); changed.add(w); if (!timer) timer=setTimeout(flush,160); };
+  svg.addEventListener("pointerdown",e=>{
+    const p=pt(e); let best=-1, bd=1e9;
+    bands.forEach((b,i)=>{ const dx=X(b.f)-p.x, dy=Y(Math.max(-RANGE,Math.min(RANGE,b.g)))-p.y, d=dx*dx+dy*dy; if (d<bd){bd=d;best=i;} });
+    if (best<0 || bd>32*32) return;
+    active=best; touching++; svg.setPointerCapture(e.pointerId); e.preventDefault(); move(e);
+  });
+  function move(e){
+    if (active<0) return; const p=pt(e), b=bands[active];
+    const db=Math.max(-RANGE,Math.min(RANGE,Dy(p.y)));
+    if (mid===2){
+      setW(b.wg, Math.round((db+18)*10));
+      const f=Fx(Math.max(L,Math.min(L+pw,p.x))); let bi=0, bd=1e9;
+      PEQ_FREQ.forEach((q,i)=>{ const d=Math.abs(Math.log(q/f)); if (d<bd){bd=d;bi=i;} });
+      setW(b.wf, bi);
+    } else setW(b.wg, Math.max(0,Math.min(100,Math.round(db/0.3+50))));
+    redraw();
+  }
+  svg.addEventListener("pointermove",move);
+  const up=()=>{ if (active<0) return; active=-1; clearTimeout(timer); flush(); redraw(); setTimeout(()=>{ touching=Math.max(0,touching-1); },300); };
+  svg.addEventListener("pointerup",up); svg.addEventListener("pointercancel",up);
+  redraw();
+  return {node:svg, redraw};
 }
 function renderControl(c, value, commit){
   const wrap=el("div",{class:"ctl"});
