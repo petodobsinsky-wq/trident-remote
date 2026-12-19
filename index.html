@@ -77,6 +77,16 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 @media (prefers-reduced-motion:reduce){.art *{animation:none!important}.pedal.flash{animation:none}}
 .pedal[data-id="BACKUP"] .pb > button,.pedal[data-id="BACKUP"] .pb > select{width:100%;margin:6px 0;min-height:44px}
 .pedal[data-id="BACKUP"] .pb > .cl{margin-top:14px}
+.pedal[data-id="SETTINGS"]{color:#2a2418;border-color:rgba(90,70,30,.35)}
+.pedal[data-id="SETTINGS"] .ph,.pedal[data-id="SETTINGS"] .mname,.pedal[data-id="SETTINGS"] .lbl,.pedal[data-id="SETTINGS"] .lbl span,.pedal[data-id="SETTINGS"] .cl,.pedal[data-id="SETTINGS"] .cl span,.pedal[data-id="SETTINGS"] .note,.pedal[data-id="SETTINGS"] .val{color:#2a2418}
+.pedal[data-id="SETTINGS"] .note{opacity:.75}
+.pedal[data-id="SETTINGS"] .pb{background:#fbf6e8;border-top:1px solid #d9cba4}
+.pedal[data-id="SETTINGS"] select{background:#fffdf6;color:#2a2418;border-color:#cdbf98}
+.pedal[data-id="SETTINGS"] .pb > button{width:100%;margin:6px 0;min-height:44px}
+.gbytes{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px 0;font:12px ui-monospace,Menlo,monospace}
+.gbytes div{background:#fffaf0;border:1px solid #cdbf98;border-radius:6px;padding:4px;text-align:center}
+.gbytes div b{display:block;font-size:10px;opacity:.6;font-weight:600}
+.gbytes div.chg{background:#ffd98a;border-color:#c48a1a}
 .bsrc{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .irbox{margin-top:10px;display:flex;flex-direction:column;gap:6px}
 .irbox button{min-height:40px}
@@ -1232,6 +1242,7 @@ function render(slot){
   });
   box.append(renderExp());
   box.append(renderGlobal());
+  box.append(renderSettings());
   box.append(renderBackup());
   renderChain();
   if (!$("sheet").hidden) renderSaveSheet();
@@ -1327,6 +1338,7 @@ function fmt(c, v){
   if (c.fmt==="peqQ") return (0.1+v*9.9/41).toFixed(2);
   if (c.kind==="select") return c.values ? c.options[v>c.values[0]?1:0] : (c.options[v] ?? String(v));
   if (c.kind==="toggle") return v>c.min ? "ON" : "OFF";
+  if (c.kind==="usblevel") return v===50 ? "0 dB" : (v>50?"+":"−")+Math.abs(v-50);
   return String(v);
 }
 // ---------- EQ (Trident.exe) ----------
@@ -1563,6 +1575,50 @@ function renderIr(model){
   if (irProg) box.append(el("div",{class:"note"},irProg));
   box.append(el("div",{class:"note"}, "IR presetu hrá pri kabinete USER, IR z knižnice pri kabinete „Knižnica IR 01–32“ (hneď za USER v zozname kabinetov). "+"Súbor sa prepočíta na 48 kHz mono a použije sa prvých 2048 vzoriek (43 ms), ako v editore NUX. Knižnica IR má 32 miest."));
   return box;
+}
+// ---------- Global settings ----------
+// "14 00" reads and "14 01 <packed>" writes the 25-byte USB/global block (Trident.exe 0x43e4b0 / 0x43e2d0,
+// reply 14 02 unpacked at 0x43e5d0). The editor's Settings page uses: byte 6 Recording Level, byte 7 Playback
+// Level (0..100, reset default 50 = 0 dB, 0x4e99a9), byte 8 low 4 bits Routing Mode (0 = Normal, the reset
+// default; 1 and 2 = the other two buttons, 0x4e9206). The other bytes are not used by the editor.
+const GSET=0x14;
+let gset=null, gsetPrev=null, gsetBusy=false;
+async function readGlobal(){
+  if (gsetBusy) return; gsetBusy=true;
+  try { await waitIdle(); const r=await request(GSET, OP_READ, [], 1500); const b=unpack3(r.slice(6,-1)).slice(0,25);
+    if (b.length<25) throw new Error("krátka odpoveď"); gsetPrev=gset; gset=b; diag("Globálne nastavenia: "+b.join(" ")); }
+  catch(e){ toast("✗ Nastavenia: "+e.message,"bad"); }
+  gsetBusy=false; refreshSettings();
+}
+async function writeGlobal(idx, val, label){
+  if (!gset) return; const nb=gset.slice(); nb[idx]=val&0xFF;
+  try { await waitIdle(); output.send([...HDR,GSET,0x01,...pack3(nb),0xF7]); await sleep(250);
+    const r=await request(GSET, OP_READ, [], 1500); const b=unpack3(r.slice(6,-1)).slice(0,25);
+    gsetPrev=gset; gset=b; const ok=b[idx]===nb[idx]; toast((ok?"✓ ":"✗ ")+label, ok?"ok":"bad"); diag("Nastavenie "+label+(ok?" OK":" nepotvrdené")+": "+b.join(" "));
+  } catch(e){ toast("✗ "+label+": "+e.message,"bad"); }
+  refreshSettings();
+}
+function refreshSettings(){ const old=document.querySelector(".pedal[data-id='SETTINGS']"); if (old) old.replaceWith(renderSettings()); }
+function renderSettings(){
+  const p=pedalShell("SETTINGS","SET",["#f3ead3","#ddcfa8"],true,[el("div",{class:"mname"},"Nastavenia pedálu")]);
+  p.querySelector(".led").style.visibility="hidden";
+  const body=el("div",{class:"pb"});
+  if (!gset){
+    body.append(el("div",{class:"note"},"Globálne nastavenia pedálu (USB a ďalšie). Platia pre všetky presety."));
+    const b=el("button",{type:"button",class:"pri"},"Načítať nastavenia z pedálu"); b.onclick=readGlobal; if (gsetBusy) b.disabled=true; body.append(b);
+    p.append(body); return p;
+  }
+  body.append(el("div",{class:"cl"},el("span",{},"USB")));
+  const lv=(i,label)=>{ const c={label,min:0,max:100,kind:"usblevel"}; return renderControl(c, gset[i], v=>writeGlobal(i,v,label+" = "+fmt(c,v))); };
+  body.append(lv(6,"RECORDING LEVEL"), lv(7,"PLAYBACK LEVEL"));
+  const rc={label:"ROUTING MODE",kind:"select",options:["NORMAL","REAMP","DRY OUT"]};
+  body.append(renderControl(rc, gset[8]&0x0F, v=>writeGlobal(8,(gset[8]&0xF0)|v,"Routing = "+rc.options[v])));
+  body.append(el("div",{class:"note"},"Úroveň 50 = 0 dB (predvolené). Pri Routing Mode je NORMAL overené; ktoré z ďalších dvoch je REAMP a ktoré DRY OUT, treba overiť."));
+  body.append(el("div",{class:"cl"},el("span",{},"MAPOVANIE OSTATNÝCH NASTAVENÍ")));
+  body.append(el("div",{class:"note"},"Zmeňte nastavenie na pedáli (napr. MIDI kanál, PC IN/OUT), potom ťuknite na Načítať znova. Zmenené bajty sa zvýraznia."));
+  const g=el("div",{class:"gbytes"}); gset.forEach((v,i)=>g.append(el("div",{class:gsetPrev&&gsetPrev[i]!==v?"chg":""},el("b",{},"#"+i),String(v)))); body.append(g);
+  const rb=el("button",{type:"button"},"Načítať znova"); rb.onclick=readGlobal; if (gsetBusy) rb.disabled=true; body.append(rb);
+  p.append(body); return p;
 }
 // ---------- Backup ----------
 // Each preset is read with "0B 00 <slot>" and written back unchanged with "0B 01 <slot> <182 B>", as the
