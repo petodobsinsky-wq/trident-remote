@@ -165,7 +165,7 @@ body.loaded .brand small{display:none}
 .ccable{flex:none;width:40px;align-self:center;margin:0 -4px;z-index:1}
 .cab-svg{width:40px;height:24px;display:block}
 .cflow{stroke-dasharray:3 6;animation:flow 1s linear infinite}
-.cdetail .pedal>.pb>.artbox{display:none}
+.cdetail .pedal:not([data-id="CAB"])>.pb>.artbox{display:none}
 .cwrap{position:relative}
 .cnav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:64px;min-height:0;padding:0;border-radius:12px;font-size:30px;line-height:1;background:rgba(20,22,27,.82);border:1px solid rgba(255,255,255,.18);z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .cnav.l{left:2px}.cnav.r{right:2px}
@@ -597,7 +597,17 @@ function viewSwitch(){
   }
   return w;
 }
-let cDrag=null;
+let cDrag=null, snapT=0;
+// Scroll the chain so that the tile is centred. Measured on screen (not offsetLeft) and with snapping
+// switched off meanwhile, so iOS does not snap to a different tile.
+function centerTile(strip, id, smooth){
+  const t=strip.querySelector(`.ctile[data-id="${id}"]`); if (!t) return;
+  const s=strip.getBoundingClientRect(), r=t.getBoundingClientRect();
+  const delta=(r.left+r.width/2)-(s.left+s.width/2);
+  strip.style.scrollSnapType="none"; clearTimeout(snapT);
+  strip.scrollBy({left:delta, behavior:smooth?"smooth":"auto"});
+  snapT=setTimeout(()=>{ strip.style.scrollSnapType=""; }, 900);
+}
 function chainNavUpdate(){ const strip=document.querySelector(".cstrip"); if (!strip) return; const w=strip.parentNode, max=strip.scrollWidth-strip.clientWidth; w.querySelector(".cnav.l").hidden=strip.scrollLeft<=4; w.querySelector(".cnav.r").hidden=strip.scrollLeft>=max-4; }
 window.addEventListener("resize",chainNavUpdate);
 window.addEventListener("pointermove",e=>{ if (!cDrag) return; const dx=e.clientX-cDrag.x; if (Math.abs(dx)>4) cDrag.moved=true; cDrag.s.scrollLeft=cDrag.l-dx; });
@@ -638,7 +648,7 @@ function renderChainView(ids){
   // drag with the mouse on a computer (touch scrolls natively)
   strip.addEventListener("pointerdown",e=>{ if (e.pointerType!=="mouse") return; cDrag={s:strip,x:e.clientX,l:strip.scrollLeft,moved:false}; });
   const wrap=el("div",{class:"chainview"}, el("div",{class:"cwrap"}, strip, L, R), el("div",{class:"cdetail"}, sel?chainDetail(sel, ids):el("div",{class:"note chint"},"Tap an effect in the chain to edit it.")));
-  setTimeout(()=>{ const t=sel&&strip.querySelector(`.ctile[data-id="${sel}"]`); if (t) strip.scrollTo({left:t.offsetLeft-(strip.clientWidth-t.offsetWidth)/2}); upd(); },0);
+  setTimeout(()=>{ if (sel) centerTile(strip, sel, false); upd(); },0);
   return wrap;
 }
 function chainDetail(id, ids){
@@ -654,7 +664,7 @@ function selectChain(id){
   document.querySelectorAll("#chain .chip").forEach(c=>c.classList.toggle("act", c.dataset.id===id));
   det.innerHTML=""; det.append(id?chainDetail(id, ids):el("div",{class:"note chint"},"Tap an effect in the chain to edit it."));
   if (!id) return;
-  const t=strip.querySelector(`.ctile[data-id="${id}"]`); if (t) strip.scrollTo({left:t.offsetLeft-(strip.clientWidth-t.offsetWidth)/2,behavior:"smooth"});
+  centerTile(strip, id, true);
 }
 function renderNoSysex(){
   $("intro").style.display="none";
