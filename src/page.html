@@ -87,6 +87,11 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .pedal[data-id="SETTINGS"] .pb{background:#fbf6e8;border-top:1px solid #d9cba4}
 .pedal[data-id="SETTINGS"] select{background:#fffdf6;color:#2a2418;border-color:#cdbf98}
 .pedal[data-id="SETTINGS"] .pb > button{width:100%;margin:6px 0;min-height:44px}
+.calrow{display:flex;gap:8px;margin:6px 0}.calrow button{flex:1}
+.calstep{font-weight:700;color:#4a3d24}
+.setart svg.art-cal{max-width:420px}
+.maptog{margin-top:18px;min-height:30px;padding:0 10px;font-size:11px;background:transparent;border:1px dashed #bfae84;color:#8a7a58}
+.mapbox .gbytes{font-size:10px}
 .gbytes{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px 0;font:12px ui-monospace,Menlo,monospace}
 .gbytes div{background:#fffaf0;border:1px solid #cdbf98;border-radius:6px;padding:4px;text-align:center}
 .gbytes div b{display:block;font-size:10px;opacity:.6;font-weight:600}
@@ -161,6 +166,8 @@ body.loaded .brand small{display:none}
 .ct-art{flex:1;display:flex;align-items:center;justify-content:center;min-height:200px}
 .ct-art .artbox{margin:0;width:100%}
 .ct-art .artbox svg.art,.ct-art .artbox svg{width:100%;max-width:none;max-height:240px}
+.ct-art .artbox.withmic svg.art-cab{width:auto;flex:1;min-width:0}
+.ct-art .artbox.withmic svg.art-mic{width:24%;flex:none}
 .ct-n{text-align:center;font-weight:800;font-size:14px;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ccable{flex:none;width:40px;align-self:center;margin:0 -4px;z-index:1}
 .cab-svg{width:40px;height:24px;display:block}
@@ -177,7 +184,7 @@ body.loaded .brand small{display:none}
 .setsec:first-child{border-top:0;margin-top:4px;padding-top:0}
 .setart svg.art{max-width:460px}
 .setart svg.art-eq{max-width:380px}
-.setart svg.art-sm{max-width:300px}
+.setart svg.art-sm{max-width:240px}
 .setart svg.art-tile{max-width:380px}
 .artbox{display:flex;align-items:center;justify-content:center;gap:4px;margin:6px 0 4px;position:relative}
 .artbox svg.art{width:100%;max-width:420px;height:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
@@ -1140,7 +1147,7 @@ function renderIr(model){
 // Level (0..100, reset default 50 = 0 dB, 0x4e99a9), byte 8 low 4 bits Routing Mode (0 = Normal, the reset
 // default; 1 and 2 = the other two buttons, 0x4e9206). The other bytes are not used by the editor.
 const GSET=0x14;
-let gset=null, gsetPrev=null, gsetBusy=false, gx={18:null,19:null}, gxPrev={18:null,19:null};
+let cal=null, showMap=false, gset=null, gsetPrev=null, gsetBusy=false, gx={18:null,19:null}, gxPrev={18:null,19:null};
 // Two more small groups the editor reads (Trident.exe 0x4404e0 "18 00" → 3 raw bytes, 0x440820 "19 00" → 8 raw bytes,
 // replies stored at 0x440600 / 0x440940). The editor never writes or labels them, so they are shown read-only for mapping.
 const GX_LEN={18:3,19:8};
@@ -1154,14 +1161,33 @@ async function readGlobal(){
     catch(e){ diag("Group "+k+": "+e.message); } }
   gsetBusy=false; refreshSettings();
 }
-async function writeGlobal(idx, val, label){
-  if (!gset) return; const nb=gset.slice(); nb[idx]=val&0xFF;
+async function writeGlobal(idx, val, label){ return writeGlobalSet({[idx]:val}, label); }
+async function writeGlobalSet(chg, label){
+  if (!gset) return false; const nb=gset.slice(); for (const k in chg) nb[k]=chg[k]&0xFF; const idx=+Object.keys(chg)[0]; let ok=false;
   try { await waitIdle(); output.send([...HDR,GSET,0x01,...pack3(nb),0xF7]); await sleep(250);
     const r=await request(GSET, OP_READ, [], 1500); const b=unpack3(r.slice(6,-1)).slice(0,25);
-    gsetPrev=gset; gset=b; const ok=b[idx]===nb[idx]; toast((ok?"✓ ":"✗ ")+label, ok?"ok":"bad"); diag("Setting "+label+(ok?" OK":" not confirmed")+": "+b.join(" "));
+    gsetPrev=gset; gset=b; ok=Object.keys(chg).every(k=>b[k]===nb[k]); toast((ok?"✓ ":"✗ ")+label, ok?"ok":"bad"); diag("Setting "+label+(ok?" OK":" not confirmed")+": "+b.join(" "));
   } catch(e){ toast("✗ "+label+": "+e.message,"bad"); }
+  refreshSettings(); return ok;
+}
+// Expression pedal calibration (bytes #10 = heel, #11 = toe, 0..100). During capture the range is opened to 0..100,
+// so the pedal's CC 100 value (0..127) maps straight to the raw position.
+async function calStart(){
+  if (!gset) return; cal={step:1, orig:[gset[10],gset[11]]};
+  const ok=await writeGlobalSet({10:0,11:100},"Calibration: full range"); if (!ok){ cal=null; refreshSettings(); }
+}
+function calNext(){
+  if (!cal) return;
+  if (expPos==null){ toast("✗ Move the expression pedal first – no position received yet","bad"); return; }
+  const v=Math.round(expPos/127*100);
+  if (cal.step===1){ cal.heel=v; cal.step=2; }
+  else { cal.toe=v; cal.min=Math.min(cal.heel,cal.toe); cal.max=Math.max(cal.heel,cal.toe); cal.step=3;
+    if (cal.max-cal.min<20){ toast("✗ The two positions are too close ("+cal.heel+" / "+cal.toe+"). Try again.","bad"); cal.step=1; } }
   refreshSettings();
 }
+async function calSave(){ if (!cal) return; const {min,max}=cal; cal=null; await writeGlobalSet({10:min,11:max},"Calibration "+min+" – "+max); }
+async function calCancel(){ if (!cal) return; const o=cal.orig; cal=null; await writeGlobalSet({10:o[0],11:o[1]},"Calibration cancelled"); }
+function calLive(){ const b=document.getElementById("calart"); if (b && cal) b.innerHTML=artCal(cal.step<3?0:gset[10], cal.step<3?100:gset[11], expPos, cal.step); }
 function refreshSettings(){ const old=document.querySelector(".pedal[data-id='SETTINGS']"); if (old) old.replaceWith(renderSettings()); }
 function renderSettings(){
   const p=pedalShell("SETTINGS","SET",["#f3ead3","#ddcfa8"],true,[el("div",{class:"mname"},"Pedal settings")]);
@@ -1182,24 +1208,45 @@ function renderSettings(){
   body.append(pic(A.eq), sl(1,"LOW"), sl(2,"MID"), sl(3,"M-FREQ"), sl(4,"HIGH"));
   body.append(el("div",{class:"note"},"Global output EQ for the selected output mode (50 = flat)."));
   body.append(sec("MIDI"), pic(A.midi));
-  const ch={label:"MIDI CHANNEL",min:1,max:16};
-  body.append(renderControl(ch, Math.max(1,gset[13]), v=>writeGlobal(13,v,"MIDI channel = "+v)));
+  const ch={label:"MIDI CHANNEL",kind:"select",options:["OMNI (all channels)",...Array.from({length:16},(_,i)=>"Channel "+(i+1))]};
+  body.append(renderControl(ch, gset[13], v=>writeGlobal(13,v,"MIDI channel = "+(v?v:"OMNI"))));
   body.append(tg(14,"PC IN"), tg(15,"PC OUT"));
   body.append(sec("PARA FOLLOW"), pic(A.para), tg(5,"PARA FOLLOW"));
   body.append(el("div",{class:"note"},"ON: when you switch presets, the parameter follows the physical knob position."));
   body.append(sec("REVERB FREEZE"), pic(A.hold), tg(16,"REVERB / FX HOLD (FREEZE)"));
+  body.append(sec("EXPRESSION PEDAL CALIBRATION"));
+  const calPic=pic(artCal(cal&&cal.step<3?0:gset[10], cal&&cal.step<3?100:gset[11], expPos, cal?cal.step:0)); calPic.id="calart"; body.append(calPic);
+  if (!cal){
+    body.append(el("div",{class:"note"},"Range "+gset[10]+" – "+gset[11]+". Recalibrate if the pedal does not reach the full effect at heel or toe."));
+    body.append(el("button",{type:"button",onclick:calStart},"Calibrate expression pedal"));
+  } else {
+    const txt = cal.step===1 ? "Step 1/2: rock the pedal fully BACK (heel down), then tap Next."
+      : cal.step===2 ? "Step 2/2: rock the pedal fully FORWARD (toe down), then tap Next."
+      : "New range: "+cal.min+" – "+cal.max+". Tap Save to store it in the pedal.";
+    body.append(el("div",{class:"note calstep"},txt));
+    const row=el("div",{class:"calrow"});
+    row.append(el("button",{type:"button",onclick:calCancel},"Cancel"));
+    row.append(cal.step<3 ? el("button",{type:"button",class:"pri",onclick:calNext},"Next") : el("button",{type:"button",class:"pri",onclick:calSave},"Save"));
+    body.append(row);
+  }
   body.append(sec("USB AUDIO"), pic(artUsb(gset)));
   const lv=(i,label)=>{ const c={label,min:0,max:100,kind:"usblevel"}; return renderControl(c, gset[i], v=>writeGlobal(i,v,label+" = "+fmt(c,v))); };
   body.append(lv(6,"RECORDING LEVEL"), lv(7,"PLAYBACK LEVEL"));
   const rc={label:"ROUTING MODE",kind:"select",options:["NORMAL","DRY OUT","REAMP"]};
   body.append(renderControl(rc, gset[8]&0x0F, v=>writeGlobal(8,(gset[8]&0xF0)|v,"Routing = "+rc.options[v])));
   body.append(el("div",{class:"note"},"Level 50 = 0 dB (default)."));
-  body.append(el("div",{class:"cl"},el("span",{},"MAPPING OTHER SETTINGS")));
-  body.append(el("div",{class:"note"},"Still unknown: bytes #9–#12 (probably EXPRESSION LINK). Change a setting in the pedal's GLOBAL SETTING menu, then tap Reload. Changed bytes are highlighted in orange – tell me which setting moved which byte and I will add a proper control for it."));
-  const grid=(title,arr,prev)=>{ body.append(el("div",{class:"note"},title)); const g=el("div",{class:"gbytes"}); arr.forEach((v,i)=>g.append(el("div",{class:prev&&prev[i]!==v?"chg":""},el("b",{},"#"+i),String(v)))); body.append(g); };
-  grid("Group 14 (USB / global, 25 bytes)", gset, gsetPrev);
-  for (const k of ["18","19"]) grid("Group "+k+" ("+GX_LEN[k]+" bytes)"+(gx[k]?"":" – no reply"), gx[k]||[], gxPrev[k]);
-  const rb=el("button",{type:"button"},"Reload"); rb.onclick=readGlobal; if (gsetBusy) rb.disabled=true; body.append(rb);
+  const mapBox=el("div",{class:"mapbox"}); const mt=el("button",{type:"button",class:"maptog"}, (showMap?"▾ Hide":"▸ Show")+" raw settings bytes (for mapping)");
+  mt.onclick=()=>{ showMap=!showMap; refreshSettings(); };
+  body.append(mt);
+  if (showMap){
+    const add=x=>mapBox.append(x);
+    add(el("div",{class:"note"},"Bytes #9 and #12 are internal values the pedal menu does not show. After changing something on the pedal, tap Reload – changed bytes turn orange."));
+    const grid=(title,arr,prev)=>{ add(el("div",{class:"note"},title)); const g=el("div",{class:"gbytes"}); arr.forEach((v,i)=>g.append(el("div",{class:prev&&prev[i]!==v?"chg":""},el("b",{},"#"+i),String(v)))); add(g); };
+    grid("Group 14 (global, 25 bytes)", gset, gsetPrev);
+    for (const k of ["18","19"]) grid("Group "+k+" ("+GX_LEN[k]+" bytes)"+(gx[k]?"":" – no reply"), gx[k]||[], gxPrev[k]);
+    const rb=el("button",{type:"button"},"Reload"); rb.onclick=readGlobal; if (gsetBusy) rb.disabled=true; add(rb);
+    body.append(mapBox);
+  }
   p.append(body); return p;
 }
 // ---------- .tridentpatch (files of the original editor) ----------
@@ -1397,7 +1444,7 @@ async function doRestore(list, btn){
 }
 function refreshBackupCard(){ const old=document.querySelector(".pedal[data-id='BACKUP']"); if (old) old.replaceWith(renderBackup()); }
 function renderBackup(){
-  const p=pedalShell("BACKUP","BACKUP",["#2c3038","#1d2026"],true,[el("div",{class:"mname"},"Preset backup")]);
+  const p=pedalShell("BACKUP","PRESETS",["#2c3038","#1d2026"],true,[el("div",{class:"mname"},"All presets – backup & restore")]);
   p.querySelector(".led").style.visibility="hidden";
   const body=el("div",{class:"pb"});
   body.append(el("div",{class:"note"},"Saves all "+slotCount+" presets to a file on your iPhone and in this page's storage. Custom IRs are not included."));
