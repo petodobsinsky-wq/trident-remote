@@ -740,7 +740,7 @@ function artKnob(off, v){
 
 // ===== SETTINGS: signal path scene for the output mode + global EQ / MIDI panel =====
 function artSettings(g){
-  const W=320, H=228, mode=Math.min(2,g[0]|0), F=FONT_SANS;
+  const W=320, H=250, mode=Math.min(2,g[0]|0), F=FONT_SANS;
   const MODES=["STUDIO DIRECT","AMP FRONT","AMP REAR"];
   let c=DEFS+`<defs>
 <linearGradient id="room" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2330"/><stop offset="1" stop-color="#0d1016"/></linearGradient>
@@ -752,33 +752,30 @@ function artSettings(g){
 <pattern id="grl" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#3b3226"/><path d="M0 4L4 0" stroke="#5a4a36" stroke-width=".9"/></pattern>
 </defs>`;
   // room
-  c+=`<rect x="0" y="0" width="${W}" height="128" rx="10" fill="url(#room)"/><rect x="0" y="0" width="${W}" height="128" rx="10" fill="url(#spot)"/>`;
-  c+=`<path d="M0 108H${W}" stroke="#2a303c" stroke-width="1"/><rect x="0" y="108" width="${W}" height="20" fill="#0a0c10" opacity=".6"/>`;
-  // guitar: sunburst double-cut solid body
-  c+=`<defs><radialGradient id="burst" cx=".5" cy=".55" r=".62"><stop offset="0" stop-color="#f3c25a"/><stop offset=".45" stop-color="#d9822a"/><stop offset=".78" stop-color="#7a2e12"/><stop offset="1" stop-color="#2a0f06"/></radialGradient>
-<linearGradient id="maple" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9aa66"/><stop offset=".5" stop-color="#f0cf92"/><stop offset="1" stop-color="#c99350"/></linearGradient>
-<linearGradient id="rose" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a1a12"/><stop offset=".5" stop-color="#4a2e1e"/><stop offset="1" stop-color="#24150e"/></linearGradient></defs>
-<g transform="translate(47 99) rotate(18) scale(.56)">
-<ellipse cx="4" cy="6" rx="31" ry="38" fill="#000" opacity=".3"/>
-<rect x="-4.4" y="-102" width="8.8" height="80" rx="1.5" fill="url(#maple)"/>
-<rect x="-3.6" y="-100" width="7.2" height="76" fill="url(#rose)"/>
-${[...Array(16)].map((_,k)=>`<line x1="-3.6" y1="${(-98+k*4.7).toFixed(1)}" x2="3.6" y2="${(-98+k*4.7).toFixed(1)}" stroke="#c8ccd2" stroke-width=".55"/>`).join("")}
-${[3,5,7,9,15].map(k=>`<circle cx="0" cy="${(-98+(k-.5)*4.7).toFixed(1)}" r=".95" fill="#efe9da"/>`).join("")}<circle cx="-1.6" cy="${(-98+11.5*4.7).toFixed(1)}" r=".85" fill="#efe9da"/><circle cx="1.6" cy="${(-98+11.5*4.7).toFixed(1)}" r=".85" fill="#efe9da"/>
-<path d="M-4.4 -102 C-6 -108 -8.5 -114 -7.5 -122 C-6.5 -129 -1 -132 4 -129 C9.5 -126 13 -120 11 -114 C9.5 -110 7 -108 5.5 -105 C5 -104 4.6 -103 4.4 -102Z" fill="url(#maple)" stroke="#8a6332" stroke-width=".55"/>
-<rect x="-2.6" y="-103" width="5.2" height="1.3" fill="#efe9da"/>
-${[0,1,2,3,4,5].map(k=>`<circle cx="${(-9.6+k*.25).toFixed(2)}" cy="${(-106.5-k*3.6).toFixed(1)}" r="1.7" fill="url(#chromeR)" stroke="#555" stroke-width=".3"/><circle cx="${(-5.2+k*.3).toFixed(2)}" cy="${(-106.5-k*3.6).toFixed(1)}" r=".7" fill="#ddd"/>`).join("")}
-<path d="M-6 -24 C-8 -32 -14 -44 -20 -44 C-26 -44 -27 -34 -26 -26 C-25 -18 -24 -12 -27 -4 C-32 10 -30 30 -14 37 C-5 41 8 41 16 37 C30 30 32 10 27 -4 C24 -12 25 -18 24 -22 C23 -30 21 -36 16 -36 C11 -36 9 -28 6 -24Z" fill="url(#burst)" stroke="#1a0904" stroke-width="1"/>
-<path d="M-23 -34 C-24 -24 -21 -14 -25 -2" stroke="#fff" stroke-opacity=".28" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-<path d="M-6 -24 C-14 -28 -20 -30 -21 -22 C-22 -14 -21 -6 -24 2 C-27 12 -22 24 -12 26 C-4 28 4 26 8 22 C12 16 14 11 19 8 C23 5 23 -4 19 -8 C15 -12 10 -14 8 -18 C7 -21 6 -24 6 -24Z" fill="#f4f0e6" stroke="#b9b29f" stroke-width=".5"/>
-${[[-21,-18],[-23,0],[-13,23],[4,24],[16,-6],[9,-16]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".55" fill="#aaa"/>`).join("")}
-${[[-15,0],[-5,0],[6,-9]].map(([y,a])=>`<g transform="translate(0 ${y}) rotate(${a})"><rect x="-5.6" y="-2.1" width="11.2" height="4.2" rx="2.1" fill="#fbf9f2" stroke="#a49d8b" stroke-width=".45"/>${[-3.8,-2.3,-.8,.8,2.3,3.8].map(x=>`<circle cx="${x}" cy="0" r=".5" fill="#8a8a8a"/>`).join("")}</g>`).join("")}
-<rect x="-7.5" y="14" width="15" height="6.5" rx="1" fill="url(#chrome)" stroke="#666" stroke-width=".35"/>${[-5.6,-3.4,-1.2,1.1,3.3,5.5].map(x=>`<rect x="${x-.8}" y="14.8" width="1.6" height="3" rx=".4" fill="#9aa0a8"/>`).join("")}
-<path d="M7.5 18 C13 19 19 22 26 30" stroke="url(#chrome)" stroke-width="1.3" fill="none" stroke-linecap="round"/><circle cx="26.2" cy="30.3" r="1.3" fill="#f4f0e6"/>
-${[-3.75,-2.25,-.75,.75,2.25,3.75].map((x,k)=>`<line x1="${(x*.55).toFixed(2)}" y1="-128" x2="${(x*.55).toFixed(2)}" y2="-103" stroke="#eef0f3" stroke-width=".22" opacity=".85"/><line x1="${(x*.75).toFixed(2)}" y1="-103" x2="${(-5.5+k*2.2).toFixed(2)}" y2="16" stroke="#eef0f3" stroke-width=".22" opacity=".9"/>`).join("")}
-<line x1="15" y1="-1" x2="18" y2="2.5" stroke="#555" stroke-width="1.6" stroke-linecap="round"/><circle cx="18.2" cy="2.8" r="1.2" fill="#fbf9f2"/>
-<circle cx="9" cy="9" r="2.5" fill="#fbf9f2" stroke="#a49d8b" stroke-width=".4"/><circle cx="11.5" cy="15.5" r="2.5" fill="#fbf9f2" stroke="#a49d8b" stroke-width=".4"/><circle cx="12.5" cy="22" r="2.5" fill="#fbf9f2" stroke="#a49d8b" stroke-width=".4"/>
-<ellipse cx="22" cy="23" rx="3.4" ry="2" transform="rotate(-50 22 23)" fill="url(#chrome)" stroke="#666" stroke-width=".3"/><circle cx="22" cy="23" r=".9" fill="#111"/>
+  c+=`<rect x="0" y="0" width="${W}" height="150" rx="10" fill="url(#room)"/><rect x="0" y="0" width="${W}" height="150" rx="10" fill="url(#spot)"/>`;
+  c+=`<path d="M0 130H${W}" stroke="#2a303c" stroke-width="1"/><rect x="0" y="130" width="${W}" height="20" fill="#0a0c10" opacity=".6"/>`;
+  // guitar: own vector drawing of a classic red S-style guitar (no logo)
+  c+=`<defs><linearGradient id="maple" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9b56e"/><stop offset=".5" stop-color="#ecd29a"/><stop offset="1" stop-color="#d3a95f"/></linearGradient>
+<linearGradient id="redb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2463c"/><stop offset=".55" stop-color="#c62f29"/><stop offset="1" stop-color="#8f1c18"/></linearGradient></defs>
+<g transform="translate(44 92) rotate(10) scale(.78) translate(0 -96)">
+<path d="M-4 111 C-6 104 -10 99 -14 99.5 C-19 100 -21 106 -20 113 C-19 119 -14 123 -15.5 128 C-17 134 -24 142 -23 152 C-22 162 -12 168 0 168 C12 168 24 163 23.5 153 C23 144 17 136 18.5 128 C20 122 21 116 19 111.5 C18 108.5 15.5 108.5 14.5 111 C13 114.5 11 117 9 117 L3 119 L-3 119 C-3.5 116 -3.5 113 -4 111Z" fill="#000" opacity=".35" transform="translate(3 3)"/>
+<path d="M-4 111 C-6 104 -10 99 -14 99.5 C-19 100 -21 106 -20 113 C-19 119 -14 123 -15.5 128 C-17 134 -24 142 -23 152 C-22 162 -12 168 0 168 C12 168 24 163 23.5 153 C23 144 17 136 18.5 128 C20 122 21 116 19 111.5 C18 108.5 15.5 108.5 14.5 111 C13 114.5 11 117 9 117 L3 119 L-3 119 C-3.5 116 -3.5 113 -4 111Z" fill="url(#redb)" stroke="#5e0f0c" stroke-width=".7"/>
+<path d="M-17.5 104 C-19 110 -16 118 -14 122 M-21 146 C-21 155 -15 162 -6 165" stroke="#ff9a8a" stroke-opacity=".45" stroke-width="1" fill="none" stroke-linecap="round"/>
+<path d="M-4 119 C-5 116 -6 114.5 -7.5 114.5 C-9.5 115 -9.5 120 -9.5 126 C-9.5 132 -11 136 -10.8 140 C-10.6 143 -9 144.5 -6 144.5 L6.5 144.5 C7.5 147 9 148.5 12 149.5 C16 150.5 19.8 152 20.3 149 C21 143 20.5 136 20 129 C19.5 122 19 116 16 113 C14.5 112 13 114 11.5 116.5 C10.5 118 8 119 4 119Z" fill="#fbfbf8" stroke="#c9c4b6" stroke-width=".4"/>
+${[[-7.6,116.5],[-9.2,129],[-9.6,141],[-1,143.6],[11,148],[19,149.5],[19.4,136],[18.5,122],[15.8,114.5],[8,118.4]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".38" fill="#9c9c9c"/>`).join("")}
+<g transform="translate(0 122.5) rotate(0)"><rect x="-5.2" y="-1.25" width="10.4" height="2.5" rx="1.25" fill="#fbfaf5" stroke="#b5ae9c" stroke-width=".35"/><circle cx="-3.6" cy="0" r=".42" fill="#9a9a9a"/><circle cx="-2.2" cy="0" r=".42" fill="#9a9a9a"/><circle cx="-0.8" cy="0" r=".42" fill="#9a9a9a"/><circle cx="0.8" cy="0" r=".42" fill="#9a9a9a"/><circle cx="2.2" cy="0" r=".42" fill="#9a9a9a"/><circle cx="3.6" cy="0" r=".42" fill="#9a9a9a"/></g><g transform="translate(0 131) rotate(0)"><rect x="-5.2" y="-1.25" width="10.4" height="2.5" rx="1.25" fill="#fbfaf5" stroke="#b5ae9c" stroke-width=".35"/><circle cx="-3.6" cy="0" r=".42" fill="#9a9a9a"/><circle cx="-2.2" cy="0" r=".42" fill="#9a9a9a"/><circle cx="-0.8" cy="0" r=".42" fill="#9a9a9a"/><circle cx="0.8" cy="0" r=".42" fill="#9a9a9a"/><circle cx="2.2" cy="0" r=".42" fill="#9a9a9a"/><circle cx="3.6" cy="0" r=".42" fill="#9a9a9a"/></g><g transform="translate(0 139) rotate(-9)"><rect x="-5.2" y="-1.25" width="10.4" height="2.5" rx="1.25" fill="#fbfaf5" stroke="#b5ae9c" stroke-width=".35"/><circle cx="-3.6" cy="0" r=".42" fill="#9a9a9a"/><circle cx="-2.2" cy="0" r=".42" fill="#9a9a9a"/><circle cx="-0.8" cy="0" r=".42" fill="#9a9a9a"/><circle cx="0.8" cy="0" r=".42" fill="#9a9a9a"/><circle cx="2.2" cy="0" r=".42" fill="#9a9a9a"/><circle cx="3.6" cy="0" r=".42" fill="#9a9a9a"/></g>
+<rect x="-5.5" y="144" width="11.5" height="5.6" rx=".6" fill="url(#chrome)" stroke="#6a6a6a" stroke-width=".3"/>${[-4.2,-2.6,-1,.6,2.2,3.8].map(x=>`<rect x="${x}" y="144.8" width="1.2" height="2.6" rx=".3" fill="#7d838b"/>`).join("")}
+<line x1="12.5" y1="135.5" x2="15.5" y2="139" stroke="#333" stroke-width=".9" stroke-linecap="round"/><circle cx="14" cy="137.2" r=".8" fill="#fbfaf5" stroke="#999" stroke-width=".2"/>
+${[[7.5,141.5],[13,144.8],[17.3,148.6]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.9" fill="#f6f3ea" stroke="#b5ae9c" stroke-width=".35"/><circle cx="${x}" cy="${y}" r=".7" fill="#e5e0d3"/>`).join("")}
+<g transform="translate(13 155) rotate(42)"><ellipse rx="4.4" ry="2.3" fill="url(#chrome)" stroke="#666" stroke-width=".3"/><ellipse rx="1.7" ry="1.2" fill="#1a1a1a"/></g>
+<rect x="-3" y="51.5" width="6" height="68" rx=".6" fill="url(#maple)" stroke="#a88650" stroke-width=".3"/>
+<line x1="-3" y1="56.8" x2="3" y2="56.8" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="61.9" x2="3" y2="61.9" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="66.7" x2="3" y2="66.7" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="71.2" x2="3" y2="71.2" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="75.4" x2="3" y2="75.4" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="79.4" x2="3" y2="79.4" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="83.2" x2="3" y2="83.2" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="86.8" x2="3" y2="86.8" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="90.1" x2="3" y2="90.1" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="93.3" x2="3" y2="93.3" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="96.3" x2="3" y2="96.3" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="99.2" x2="3" y2="99.2" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="101.8" x2="3" y2="101.8" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="104.3" x2="3" y2="104.3" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="106.7" x2="3" y2="106.7" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="109.0" x2="3" y2="109.0" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="111.1" x2="3" y2="111.1" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="113.1" x2="3" y2="113.1" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="115.0" x2="3" y2="115.0" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="116.8" x2="3" y2="116.8" stroke="#9a8a6a" stroke-width=".45"/><line x1="-3" y1="118.5" x2="3" y2="118.5" stroke="#9a8a6a" stroke-width=".45"/><circle cx="0" cy="64.3" r=".75" fill="#1a1a1a"/><circle cx="0" cy="73.3" r=".75" fill="#1a1a1a"/><circle cx="0" cy="81.3" r=".75" fill="#1a1a1a"/><circle cx="0" cy="88.4" r=".75" fill="#1a1a1a"/><circle cx="0" cy="105.5" r=".75" fill="#1a1a1a"/><circle cx="0" cy="110.0" r=".75" fill="#1a1a1a"/><circle cx="0" cy="114.1" r=".75" fill="#1a1a1a"/><circle cx="0" cy="117.6" r=".75" fill="#1a1a1a"/><circle cx="-1.4" cy="97.7" r=".75" fill="#1a1a1a"/><circle cx="1.4" cy="97.7" r=".75" fill="#1a1a1a"/>
+<path d="M-3 51.5 L-3.5 46 C-4.5 42 -6 36 -6 32 C-6 28 -3 25 1 24.5 C5 24 9.5 26 9.5 29.5 C9.5 33 6.5 36 5.5 40 C4.8 43.5 4.5 47 3 51.5Z" fill="url(#maple)" stroke="#a88650" stroke-width=".35"/>
+<rect x="-3" y="51" width="6" height=".9" fill="#f4efe2"/>
+<rect x="-3.1" y="28.3" width="3.4" height="3" rx="1.2" fill="url(#chrome)" stroke="#777" stroke-width=".25"/><line x1="0.1" y1="29.8" x2="2.5" y2="29.8" stroke="#bbb" stroke-width=".8"/><circle cx="2.5" cy="29.8" r="1" fill="url(#chromeR)" stroke="#666" stroke-width=".25"/><rect x="-4.1" y="31.5" width="3.4" height="3" rx="1.2" fill="url(#chrome)" stroke="#777" stroke-width=".25"/><line x1="-0.9" y1="33.0" x2="1.5" y2="33.0" stroke="#bbb" stroke-width=".8"/><circle cx="1.5" cy="33.0" r="1" fill="url(#chromeR)" stroke="#666" stroke-width=".25"/><rect x="-5.1" y="35.0" width="3.4" height="3" rx="1.2" fill="url(#chrome)" stroke="#777" stroke-width=".25"/><line x1="-1.9" y1="36.5" x2="0.5" y2="36.5" stroke="#bbb" stroke-width=".8"/><circle cx="0.5" cy="36.5" r="1" fill="url(#chromeR)" stroke="#666" stroke-width=".25"/><rect x="-6.3" y="38.5" width="3.4" height="3" rx="1.2" fill="url(#chrome)" stroke="#777" stroke-width=".25"/><line x1="-3.1" y1="40.0" x2="-0.7" y2="40.0" stroke="#bbb" stroke-width=".8"/><circle cx="-0.7" cy="40.0" r="1" fill="url(#chromeR)" stroke="#666" stroke-width=".25"/><rect x="-7.3" y="41.7" width="3.4" height="3" rx="1.2" fill="url(#chrome)" stroke="#777" stroke-width=".25"/><line x1="-4.1" y1="43.2" x2="-1.7" y2="43.2" stroke="#bbb" stroke-width=".8"/><circle cx="-1.7" cy="43.2" r="1" fill="url(#chromeR)" stroke="#666" stroke-width=".25"/><rect x="-8.3" y="45.1" width="3.4" height="3" rx="1.2" fill="url(#chrome)" stroke="#777" stroke-width=".25"/><line x1="-5.1" y1="46.6" x2="-2.7" y2="46.6" stroke="#bbb" stroke-width=".8"/><circle cx="-2.7" cy="46.6" r="1" fill="url(#chromeR)" stroke="#666" stroke-width=".25"/><circle cx="1.6" cy="42.8" r=".55" fill="#ccc"/>
+<line x1="-2.7" y1="46.6" x2="-2.20" y2="51.5" stroke="#e9ecef" stroke-width=".18"/><line x1="-2.20" y1="51.5" x2="-3.90" y2="146" stroke="#f2f4f6" stroke-width=".2"/><line x1="-1.7" y1="43.2" x2="-1.32" y2="51.5" stroke="#e9ecef" stroke-width=".18"/><line x1="-1.32" y1="51.5" x2="-2.30" y2="146" stroke="#f2f4f6" stroke-width=".2"/><line x1="-0.7" y1="40.0" x2="-0.44" y2="51.5" stroke="#e9ecef" stroke-width=".18"/><line x1="-0.44" y1="51.5" x2="-0.70" y2="146" stroke="#f2f4f6" stroke-width=".2"/><line x1="0.5" y1="36.5" x2="0.44" y2="51.5" stroke="#e9ecef" stroke-width=".18"/><line x1="0.44" y1="51.5" x2="0.90" y2="146" stroke="#f2f4f6" stroke-width=".2"/><line x1="1.5" y1="33.0" x2="1.32" y2="51.5" stroke="#e9ecef" stroke-width=".18"/><line x1="1.32" y1="51.5" x2="2.50" y2="146" stroke="#f2f4f6" stroke-width=".2"/><line x1="2.5" y1="29.8" x2="2.20" y2="51.5" stroke="#e9ecef" stroke-width=".18"/><line x1="2.20" y1="51.5" x2="4.10" y2="146" stroke="#f2f4f6" stroke-width=".2"/>
 </g>`;
+  c+=`<g transform="translate(0 22)">`;
   // floor unit
   const ux=92, uy=76, uw=78, uh=30;
   c+=`<g><rect x="${ux}" y="${uy}" width="${uw}" height="${uh}" rx="4" fill="url(#unit)" stroke="#000" stroke-width=".8"/>
@@ -786,7 +783,7 @@ ${[-3.75,-2.25,-.75,.75,2.25,3.75].map((x,k)=>`<line x1="${(x*.55).toFixed(2)}" 
 ${[0,1,2,3].map(i=>`<circle cx="${ux+48+i*7}" cy="${uy+9}" r="2.4" fill="url(#blackR)"/>`).join("")}
 ${[0,1,2,3].map(i=>`<circle cx="${ux+12+i*18}" cy="${uy+23}" r="3.6" fill="url(#chromeR)"/>`).join("")}</g>`;
   // cable guitar → unit
-  c+=`<path d="M55 116 C64 126 80 118 ${ux} ${uy+20}" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/><path class="flow" d="M55 116 C64 126 80 118 ${ux} ${uy+20}" fill="none" stroke="#f0a030" stroke-width="1.3" stroke-linecap="round"/>`;
+  c+=`<path d="M46 116 C56 128 78 120 ${ux} ${uy+20}" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/><path class="flow" d="M46 116 C56 128 78 120 ${ux} ${uy+20}" fill="none" stroke="#f0a030" stroke-width="1.3" stroke-linecap="round"/>`;
   // destination
   let dest="", end="";
   if (mode===0){
@@ -820,8 +817,10 @@ ${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${ax+12+i*10.5}" y="${ay+42}" width="5" hei
     }
   }
   c+=dest+end;
+  c+=`</g>`;
   c+=`<text x="12" y="16" font-size="8.5" font-weight="800" letter-spacing="1.2" font-family="${F}" fill="#f0a030">${MODES[mode]}</text>`;
   c+=`<text x="12" y="26" font-size="6" font-family="${F}" fill="#8d93a0">${["into a desk, interface or FRFR monitors","into the front input of a guitar amp","into the FX return of a guitar amp"][mode]}</text>`;
+  c+=`<g transform="translate(0 22)">`;
   // cream panel: EQ knobs + MIDI box
   c+=`<rect x="0" y="134" width="${W}" height="94" rx="10" fill="url(#plate)" stroke="#bfae84"/>`;
   c+=`<text x="12" y="148" font-size="6.5" font-weight="800" letter-spacing="1" font-family="${F}" fill="#6e5d3a">OUTPUT EQ</text>`;
@@ -841,5 +840,6 @@ ${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${ax+12+i*10.5}" y="${ay+42}" width="5" hei
   const hold=!!g[16];
   c+=`<g transform="translate(${mx+44} ${my+66})"><g class="${hold?"twinkle":""}">${[0,60,120].map(r=>`<path d="M0 -5V5M-1.8 -3.4L0 -5L1.8 -3.4M-1.8 3.4L0 5L1.8 3.4" stroke="${hold?"#7fd3ff":"#4b5059"}" stroke-width="1" fill="none" transform="rotate(${r})"/>`).join("")}</g></g>`;
   c+=`<text x="${mx+50}" y="${my+68}" font-size="5.5" font-weight="700" font-family="${F}" fill="${hold?"#7fd3ff":"#6b707a"}">FX HOLD ${hold?"ON":"OFF"}</text>`;
+  c+=`</g>`;
   return svg(W,H,c,"art art-set");
 }
