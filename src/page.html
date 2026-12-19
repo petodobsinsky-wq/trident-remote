@@ -363,7 +363,7 @@ function renderGlobal(){
   p.querySelector(".led").style.visibility="hidden";
   const body=el("div",{class:"pb"}); const c={row:DATA.patchLevel.row,label:"PATCH LEVEL",min:0,max:100};
   body.append(renderControl(c, blob[DATA.patchLevel.off], v=>sendRow(c.row,v,"Patch level = "+v,{off:DATA.patchLevel.off,expect:v})));
-  const R=DATA.routing, rc={row:R.row,label:"DELAY / REVERB",kind:"select",options:["0 = SÉRIOVO","1 = PARALELNE"]};
+  const R=DATA.routing, rc={row:R.row,label:"DELAY / REVERB",kind:"select",options:["PARALLEL","DLY → RVB","RVB → DLY"]};
   body.append(renderControl(rc, blob[R.off], v=>sendRow(R.row,v,"Delay/Reverb = "+rc.options[v],{off:R.off,expect:v})));
   p.append(body); return p;
 }

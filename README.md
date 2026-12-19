@@ -19,7 +19,7 @@ Funguje aj v Chrome alebo Edge na PC či Macu.
 - **Expression pedál** presetu: Module, Para, Taper, Min, Max.
 - **CAB:** Low Cut a High Cut sa zobrazujú v Hz, Level v dB (tabuľky z originálneho editora).
 - **Prepínanie presetov** (◀ ▶ alebo zoznam s názvami všetkých presetov).
-- Patch Level a smerovanie **Delay / Reverb** (sériovo / paralelne).
+- Patch Level a smerovanie **Delay / Reverb** (Parallel / DLY → RVB / RVB → DLY).
 - Po každej zmene si preset znova prečíta a ukáže, či ju pedál prijal (✓ / ✗).
 
 Zmeny sa robia v aktuálnom presete. Natrvalo ich uložíte uložením presetu na pedáli.
