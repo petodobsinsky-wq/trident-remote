@@ -109,7 +109,7 @@ const DATA = {"blocks":{"NG":{"enableRow":0,"typeRow":16,"selOff":null,"headers"
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const HDR = [0xF0,0x43,0x58,0x70], OP_READ = 0x00, OP_REPLY = 0x02;
-const CMD = { SAVE: 0x07, ORDER: 0x0D, PRESET: 0x0B, CURRENT: 0x0C, CCTABLE: 0x0F, HANDSHAKE: 0x62, NOTIFY: 0x7E };
+const CMD = { STATE: 0x15, SAVE: 0x07, ORDER: 0x0D, PRESET: 0x0B, CURRENT: 0x0C, CCTABLE: 0x0F, HANDSHAKE: 0x62, NOTIFY: 0x7E };
 const BLOCK_ORDER = ["NG","BST","FX","SR","AMP","CAB","EQ","MOD","DLY","RVB"];
 const BLOCK_NAME = {NG:"Noise Gate",BST:"Boost / Drive",FX:"Comp / FX",SR:"Send / Return",AMP:"Amp",CAB:"Cab",EQ:"EQ",MOD:"Modulation",DLY:"Delay",RVB:"Reverb"};
 const BLOCK_COLOR = {NG:["#39404a","#22262c"],BST:["#5a3a12","#2e1f0b"],FX:["#1d4a3a","#122b22"],SR:["#39404a","#22262c"],AMP:["#4a3418","#2a1d0e"],CAB:["#4a2730","#2a161b"],EQ:["#21444a","#13282c"],MOD:["#1f3c5a","#13243a"],DLY:["#173f52","#0e2633"],RVB:["#3b2c5a","#221a36"]};
@@ -182,6 +182,12 @@ function sendRow(row, val, label, check){
   verify = check ? {...check, label, val, t:Date.now()} : null;
   scheduleRead(300);
 }
+let slotKnown=false;
+async function readSlot(){
+  try { const r = await request(CMD.STATE); if (r.length>=8 && r[6]<slotCount){ slotKnown=true; return r[6]; } diag("Neznáma odpoveď 15: "+hx(r)); }
+  catch(e){ diag("Číslo presetu (15 00): "+e.message); }
+  return null;
+}
 function scheduleRead(ms){ clearTimeout(readTimer); readTimer=setTimeout(()=>readPreset(false), ms); }
 async function readPreset(first){
   if (!output) return;
@@ -196,9 +202,12 @@ async function readPreset(first){
   sysexOk=true;
   const b = m.slice(7,-1);
   if (b.length<182){ diag("Krátka odpoveď presetu: "+b.length+" B"); return; }
-  if (first) diag("Preset načítaný (slot "+m[6]+")");
+  // The 0C reply carries 00 at m[6], not the slot. Trident.exe takes the current slot from "15 00" (reply
+  // handler 0x43e0b0: m[6] -> current slot, read by 0x447000) and from notifications 7E 02 0B/0C 00 <slot>.
+  const ss = await readSlot();
+  if (first) diag("Preset načítaný (slot "+(ss===null?"?":ss+1)+")");
   const changed = !blob || hx(blob)!==hx(b);
-  blob=b; const slot=m[6];
+  blob=b; const slot = ss===null ? curSlot : ss;
   if (slotVerify){
     const ok = slot===slotVerify.slot;
     if (ok || Date.now()-slotVerify.t>1500){ toast(ok ? "✓ Preset "+(slot+1)+" "+(names[slot]||"") : "✗ Pedál neprepol preset", ok?"ok":"bad"); slotVerify=null; }
@@ -423,7 +432,9 @@ async function savePreset(dest){
   if (!output || saving) return;
   saving=true;
   try {
-    const cur=curSlot;
+    const cur = await readSlot();
+    if (cur===null) throw new Error("nepodarilo sa zistiť číslo aktuálneho presetu");
+    if (cur!==curSlot) throw new Error("preset sa medzitým zmenil, skúste znova");
     const m = await request(CMD.CURRENT);
     const b = m.slice(7,-1);
     if (b.length!==182) throw new Error("preset má "+b.length+" B");
@@ -461,6 +472,7 @@ function renderSave(){
   inp.value = nameDraft!==null ? nameDraft : presetName();
   inp.addEventListener("input",()=>{ const c=cleanName(inp.value); if (c!==inp.value) inp.value=c; nameDraft=c; });
   body.append(el("div",{class:"ctl"}, el("div",{class:"lbl"},el("span",{},"NÁZOV (max. 16 znakov)")), inp));
+  if (!slotKnown){ body.append(el("div",{class:"note"},"Číslo aktuálneho presetu sa nepodarilo zistiť, ukladanie je vypnuté.")); p.append(body); return p; }
   const n=String(curSlot+1).padStart(2,"0");
   body.append(el("div",{class:"ctl"}, el("div",{class:"lbl"},el("span",{},"ULOŽIŤ DO AKTUÁLNEHO MIESTA")),
     confirmButton("Uložiť do "+n, "Ťuknite znova: prepísať "+n, ()=>savePreset(curSlot))));
