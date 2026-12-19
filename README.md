@@ -1,49 +1,51 @@
 # Trident Remote
 
-Neoficiálny ovládač pre multiefekt **NUX Trident (NME-5)** v prehliadači, určený hlavne pre iPhone a iPad.
+An unofficial browser-based controller for the **NUX Trident (NME-5)** multi-effects pedal, made mainly for iPhone and iPad.
 
-**Stránka:** https://petodobsinsky-wq.github.io/trident-remote/
+**Open it here:** https://petodobsinsky-wq.github.io/trident-remote/
 
-## Ako použiť na iPhone / iPade
+## How to use it on iPhone / iPad
 
-1. Pripojte Trident cez adaptér Lightning na USB (alebo USB-C kábel).
-2. Otvorte stránku v aplikácii **MIDIWeb Browser** z App Store. Safari Web MIDI nepodporuje.
-3. Kliknite na **Pripojiť**.
+1. Connect the Trident with a Lightning to USB adapter (or a USB-C cable).
+2. Open the page in the **MIDIWeb Browser** app from the App Store. Safari does not support Web MIDI.
+3. Tap **Connect**.
 
-Funguje aj v Chrome alebo Edge na PC či Macu.
+It also works in Chrome or Edge on a PC or Mac.
 
-## Čo vie
+## Features
 
-- Všetky bloky (NG, BST, FX, S/R, AMP, CAB, MOD, DLY, RVB): zapnutie, výber modelu, parametre posuvníkmi s presnou hodnotou a tlačidlami −/+.
-- S/R blok: režim SERIAL / PARAL. / BRANCH (riadok 35, ako v originálnom editore).
-- **Nastavenia pedálu** (krémová karta): USB Recording Level, Playback Level a Routing Mode (správa 14, ako v originálnom editore) a zobrazenie všetkých 25 bajtov globálneho bloku na mapovanie ďalších nastavení.
-- Späť a porovnanie A/B (uložený zvuk vs. vaše úpravy), záloha a obnova všetkých presetov do súboru v iPhone, animácie krabičiek.
-- **Presety zo súboru .tridentpatch** (súbory originálneho editora NUX): jeden preset aj AllPatch so všetkými presetmi, aj starší formát z firmvéru 1.x (prevod ako v originálnom editore). Ak preset obsahuje vlastnú IR, nahrá sa s ním. Aktuálny preset sa dá uložiť ako .tridentpatch, aj s vlastnou IR, ak bola nahratá cez túto stránku (kópia v zariadení, ako to robí originálny editor).
-- EQ: 7-BAND EQ (100 Hz–6.4 kHz a LEVEL, ±15 dB) aj PARA EQ (Low, Mid, Mid 2, High: frekvencia, zisk ±18 dB, Q), ako v originálnom editore. Graf krivky s bodmi, ktoré sa dajú ťahať prstom.
-- Grafika: každý amp, krabička a kabinet má vlastný vzhľad, WAH a PITCH BENDER ako šliapák, expression pedál s krivkou a živou polohou.
-- **Nota delayu (SUB D)** pre všetky delaye: 1/32, 1/8 T, 1/16, 1/4 T, 1/8, 1/8 D, 1/4.
-- **Expression pedál** presetu: Module, Para, Taper, Min, Max.
-- **Uloženie presetu** (tlačidlo Uložiť hore): premenovanie (max. 16 znakov), uloženie do aktuálneho miesta alebo na iné miesto (správy 0B 01 a 07 01 ako v originálnom editore), s dvojitým potvrdením a overením.
-- **Prehľad reťazca** hore: krabičky v poradí z pedálu (LED = zapnutý), ťuknutím sa otvorí daný blok. Otvorený je vždy len jeden blok, so šípkami na prechod k susednému.
-- **Poradie efektov:** tlačidlo ✎ Poradie zobrazí šípky ▲ ▼ v hlavičkách blokov (správa 0D z originálneho editora).
-- **Import vlastnej IR** (blok CAB): WAV sa prepočíta na 48 kHz mono, použije sa 2048 vzoriek, hlasitosť sa upraví ako v originálnom editore a nahrá sa do aktuálneho presetu (správy 10 01 a 09 01) alebo do jedného z 32 miest knižnice IR (6A 01 a 6C 01, zoznam názvov 6C 00). IR presetu sa dá poslať na iné presety (Send To, správa 08 01 ako v originálnom editore). IR z knižnice sa vyberá ako kabinet „Knižnica IR 01–32“ (čísla kabinetu 30–61, ako v originálnom editore).
-- **CAB:** Low Cut a High Cut sa zobrazujú v Hz, Level v dB (tabuľky z originálneho editora).
-- **Prepínanie presetov** (◀ ▶ alebo zoznam s názvami všetkých presetov).
-- Patch Level a smerovanie **Delay / Reverb** (Parallel / DLY → RVB / RVB → DLY).
-- Po každej zmene si preset znova prečíta a ukáže, či ju pedál prijal (✓ / ✗).
+- All blocks (NG, BST, FX, S/R, AMP, CAB, EQ, MOD, DLY, RVB): on/off, model selection, and every parameter on a slider with the exact value plus −/+ buttons.
+- **Amp and drive descriptions:** each amp and drive pedal has a short description of its character, what it is good for (clean / crunch / drive / lead / high gain) and a usage tip for the drives.
+- **Preset switching** (◀ ▶ or a list with the names of all presets).
+- **Saving presets** (Save button at the top): rename (max. 16 characters), save to the current slot or to another slot (messages 0B 01 and 07 01, like the original editor), with a double confirmation and verification.
+- **Signal chain overview** at the top: blocks in the pedal's order (LED = on); tap one to open it. Only one block is open at a time, with arrows to move to the next one.
+- **Effect order:** the ✎ Order button shows ▲ ▼ arrows in the block headers (message 0D from the original editor).
+- **Delay note value (SUB D)** for all delays: 1/32, 1/8 T, 1/16, 1/4 T, 1/8, 1/8 D, 1/4.
+- **EQ:** 7-BAND EQ (100 Hz–6.4 kHz and LEVEL, ±15 dB) and PARA EQ (Low, Mid, Mid 2, High: frequency, gain ±18 dB, Q), like the original editor. A response graph with points you can drag with your finger.
+- **CAB:** Low Cut and High Cut shown in Hz, Level in dB (tables from the original editor); mic type and position with a mic stand that moves in front of the speaker.
+- **Custom IR import** (CAB block): the WAV is converted to 48 kHz mono, 2048 samples are used, the level is normalized like the original editor does, and it is uploaded to the current preset (messages 10 01 and 09 01) or to one of 32 IR library slots (6A 01 and 6C 01, name list 6C 00). Library IRs are selected as the cabs "IR library 01–32" (cab numbers 30–61, like the original editor).
+- **IR Send To:** copy the current preset's IR to other presets (message 08 01, like the original editor).
+- **.tridentpatch files** (files of the original NUX editor): load single presets and AllPatch files, including the older firmware 1.x format (converted like the original editor does). If a preset contains a custom IR, it is uploaded with it. The current preset can be saved as .tridentpatch, including its custom IR if it was uploaded through this page (a copy is kept on the device, just like the original editor keeps one on the computer).
+- **Harmony:** KEY (C to B, row 25) and MAJOR / MINOR (row 28).
+- **S/R block:** SERIAL / PARAL. / BRANCH mode (row 35, like the original editor).
+- **Expression pedal** per preset: Module, Para, Taper, Min, Max, with a curve and the live pedal position.
+- **Patch Level** and **Delay / Reverb** routing (Parallel / DLY → RVB / RVB → DLY).
+- **Pedal settings** (cream card): USB Recording Level, Playback Level and Routing Mode (message 14, like the original editor), plus a view of all 25 bytes of the global block for mapping more settings.
+- **Undo and A/B compare** (saved sound vs. your edits).
+- **Backup and restore** of all presets to a file on your iPhone.
+- Graphics: every amp, pedal and cab has its own look and painted scene, WAH and PITCH BENDER as rocker pedals, animations when an effect is on.
+- After every change the page reads the preset back and shows whether the pedal accepted it (✓ / ✗).
 
-Zmeny sa robia v aktuálnom presete. Natrvalo ich uložíte uložením presetu na pedáli.
+Changes go to the current preset. Tap **Save** to store them in the pedal permanently.
 
-- **Harmony:** tónina (KEY, C až B, riadok 25) a MAJOR / MINOR (riadok 28).
+## How it works
 
-## Ako to funguje
+Changes are sent as MIDI CC using the CC table that the page reads from the pedal. The current preset is read via SysEx (`F0 43 58 70 0C 00 F7`).
+Model lists, controls, ranges and parameter positions were worked out from the official NUX Trident editor 2.0.1. Some features have so far only been tested against a simulated pedal.
+The page contains no code or graphics from NUX.
 
-Zmeny sa posielajú ako MIDI CC podľa tabuľky CC, ktorú si stránka prečíta z pedálu. Aktuálny preset sa číta cez SysEx (`F0 43 58 70 0C 00 F7`).
-Zoznamy modelov, ovládače, rozsahy a pozície parametrov v presete boli zistené z oficiálneho editora NUX Trident 2.0.1 a overené na hardvéri.
-Stránka neobsahuje žiadny kód ani grafiku od NUX.
+## Editing
 
-## Úpravy
+The source is in `src/`. After a change run `python3 src/build.py`, which builds `index.html`.
 
-Zdroj je v `src/`. Po zmene spustite `python3 src/build.py`, ktorý vytvorí `index.html`.
-
-Projekt nie je spojený so spoločnosťou NUX / Cherub Technology. Používate ho na vlastné riziko.
+This project is not affiliated with NUX / Cherub Technology. Use it at your own risk.

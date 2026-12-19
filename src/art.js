@@ -640,7 +640,7 @@ function artCab(model){
     for (let i=0;i<9;i++) s+=`<line x1="74" y1="${26+i*13}" x2="246" y2="${26+i*13}" stroke="#1d2027"/>`;
     let d="M80 78"; for (let i=0;i<=44;i++){ const x=80+i*3.7, a=Math.exp(-i/8)*44*Math.cos(i*1.3); d+=` L${x.toFixed(1)} ${(78-a).toFixed(1)}`; }
     s+=`<path d="${d}" fill="none" stroke="#f0a030" stroke-width="2.2" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px #f0a030)"/>`;
-    s+=`<text x="160" y="152" text-anchor="middle" font-family="${FONT_SANS}" font-weight="800" font-size="13" letter-spacing="2" fill="#cfd3da">${model?.lib!==undefined ? "KNIŽNICA · "+escX(name) : "USER IR"}</text>`;
+    s+=`<text x="160" y="152" text-anchor="middle" font-family="${FONT_SANS}" font-weight="800" font-size="13" letter-spacing="2" fill="#cfd3da">${model?.lib!==undefined ? "LIBRARY · "+escX(name) : "USER IR"}</text>`;
     return svg(W,H,s,"art art-cab");
   }
   const n=speakersOf(name), sp=(CAB_SPEC.find(c=>c[0].test(name))||[0,"#202024","#4b4b52","mesh","#555555"]);
@@ -705,11 +705,11 @@ function artExp(v){
   c+=`<path d="${d}" fill="none" stroke="#f0a030" stroke-width="2.2" style="filter:drop-shadow(0 0 3px #f0a030)"/>`;
   const pt = expPos===null?0:expPos/127, py=mn+(mx-mn)*taperY(pt,k);
   c+=`<circle cx="${gx+pt*gw}" cy="${gy+gh-py/100*gh}" r="4.2" fill="#fff" stroke="#f0a030" stroke-width="2"/>`;
-  c+=`<text x="${gx+gw/2}" y="${gy+gh+12}" text-anchor="middle" font-size="7.5" font-family="${FONT_SANS}" fill="#8d93a0">päta → špička</text>`;
+  c+=`<text x="${gx+gw/2}" y="${gy+gh+12}" text-anchor="middle" font-size="7.5" font-family="${FONT_SANS}" fill="#8d93a0">heel → toe</text>`;
   c+=`<text x="${gx+4}" y="${gy+gh-mn/100*gh-3}" font-size="7" font-family="${FONT_SANS}" fill="#4cc38a">MIN ${mn}</text><text x="${gx+4}" y="${gy+gh-mx/100*gh+9}" font-size="7" font-family="${FONT_SANS}" fill="#ef6b6b">MAX ${mx}</text>`;
   c+=`<text x="${gx+gw-4}" y="${gy+12}" text-anchor="end" font-size="8.5" font-weight="800" font-family="${FONT_SANS}" fill="#f0a030">${escX(EXP_TAPERS[v[2]]||"")}</text>`;
   const rock = rockerInner("#2b2d33","#f0a030",mod[0]+(para?" · "+para:""),-(4+12*pt));
-  c+= expPos===null ? `<text x="100" y="160" text-anchor="middle" font-size="7.5" font-family="${FONT_SANS}" fill="#8d93a0">pohnite pedálom, poloha sa zobrazí živo</text>` : "";
+  c+= expPos===null ? `<text x="100" y="160" text-anchor="middle" font-size="7.5" font-family="${FONT_SANS}" fill="#8d93a0">move the pedal to see its position live</text>` : "";
   return svg(W,H,`<g transform="translate(-16 8) scale(.68)">${rock}</g>${c}`,"art art-exp");
 }
 function expLive(val){
