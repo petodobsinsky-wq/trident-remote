@@ -835,18 +835,24 @@ ${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${ax+12+i*10.5}" y="${ay+42}" width="5" hei
   const lamp=(x,y,on,t)=>`<circle cx="${x}" cy="${y}" r="3.4" fill="${on?"url(#ledOn)":"url(#ledOff)"}" ${on?'style="filter:drop-shadow(0 0 3px #ff3b30)"':""}/><text x="${x+6}" y="${y+2}" font-size="7.4" font-weight="700" font-family="${F}" fill="${on?"#f2f2f2":"#6b707a"}">${t}</text>`;
   c+=lamp(mx+84,my+14,g[14],"PC IN")+lamp(mx+84,my+28,g[15],"PC OUT");
   c+=`</g>`; cut("midi");
-  // ----- lower row: PARA FOLLOW (LCD style) and REVERB FREEZE (ice) -----
+  // ----- lower row: PARA FOLLOW (knob memory) and REVERB FREEZE (ice) -----
   const pf=!!g[5], hold=!!g[16], ty=258, th=84;
-  { const x0=4, w=154, lx=x0+8, ly=ty+8, lw=w-16, lh=th-16, ink="#173a6b";
-    c+=`<defs><linearGradient id="lcdc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8be6ff"/><stop offset="1" stop-color="#36b8ea"/></linearGradient></defs>`;
-    c+=`<rect x="${x0}" y="${ty}" width="${w}" height="${th}" rx="8" fill="#1b1d22" stroke="#000"/><rect x="${lx}" y="${ly}" width="${lw}" height="${lh}" rx="4" fill="url(#lcdc)" style="filter:drop-shadow(0 0 4px #36b8ea)"/>`;
-    c+=`<text x="${lx+6}" y="${ly+11}" font-size="8.5" font-weight="700" letter-spacing=".6" font-family="Menlo,Consolas,monospace" fill="${ink}">PARA FOLLOW</text>`;
-    c+=`<text x="${lx+6}" y="${ly+19}" font-size="6.2" font-family="Menlo,Consolas,monospace" fill="${ink}" opacity=".8">( remembers knob positions )</text>`;
-    const kn=(cx,cy,a,dot)=>`<g transform="translate(${cx} ${cy})"><circle r="10" fill="none" stroke="${ink}" stroke-width="1.3"/><line x1="0" y1="0" x2="${(Math.sin(a*Math.PI/180)*10).toFixed(1)}" y2="${(-Math.cos(a*Math.PI/180)*10).toFixed(1)}" stroke="${ink}" stroke-width="1.3"/><line x1="0" y1="-10" x2="0" y2="-13" stroke="${ink}" stroke-width="1.3"/>
-<line x1="-12" y1="0" x2="-5" y2="0" stroke="${ink}" stroke-width="1" stroke-dasharray="1 1.3"/><rect x="-14.5" y="-1.3" width="2.6" height="2.6" fill="none" stroke="${ink}" stroke-width=".8"/>${dot?`<rect x="${(Math.sin(a*Math.PI/180)*12.5-1.3).toFixed(1)}" y="${(-Math.cos(a*Math.PI/180)*12.5-1.3).toFixed(1)}" width="2.6" height="2.6" fill="${ink}"/>`:""}</g>`;
-    c+=kn(lx+24,ly+44,0,false)+`<text x="${lx+44}" y="${ly+47}" text-anchor="middle" font-size="10.0" font-family="Menlo,monospace" fill="${ink}">⇒</text>`+kn(lx+70,ly+44,pf?90:0,true);
-    const box=(y,t,on)=>`<rect x="${lx+98}" y="${y}" width="30" height="12" fill="${on?ink:"none"}" stroke="${ink}" stroke-width="1"/><text x="${lx+113}" y="${y+9}" text-anchor="middle" font-size="8.0" font-weight="700" font-family="Menlo,monospace" fill="${on?"#8be6ff":ink}">${t}</text>${on?`<path d="M${lx+131} ${y+6} l2 2.4 l4 -5" stroke="${ink}" stroke-width="1.2" fill="none"/>`:""}`;
-    c+=box(ly+28,"ON",pf)+box(ly+44,"OFF",!pf);
+  { // own design: a knob with a "memory pin" – the pedal remembers where you left each knob
+    const x0=4, w=154, acc=pf?"#f0a030":"#6b707a", cx=x0+44, cy=ty+44;
+    c+=`<rect x="${x0}" y="${ty}" width="${w}" height="${th}" rx="8" fill="${pf?"#2a2218":"#1b1d22"}" stroke="#000"/>`;
+    // scale arc
+    c+=`<path d="M${(cx-24.7).toFixed(1)} ${(cy+14.2).toFixed(1)} A28.5 28.5 0 1 1 ${(cx+24.7).toFixed(1)} ${(cy+14.2).toFixed(1)}" fill="none" stroke="#3a3e47" stroke-width="3" stroke-linecap="round"/>`;
+    const ang=pf?40:-40, ghost=-40, pt=(a,r)=>[(cx+Math.sin(a*Math.PI/180)*r).toFixed(1),(cy-Math.cos(a*Math.PI/180)*r).toFixed(1)];
+    if (pf){ const [ax,ay]=pt(ghost,28.5),[bx,by]=pt(ang,28.5); c+=`<path d="M${ax} ${ay} A28.5 28.5 0 0 1 ${bx} ${by}" fill="none" stroke="${acc}" stroke-width="3" stroke-linecap="round"/>`; }
+    // memory pin at the remembered position
+    { const [px,py]=pt(ang,36); c+=`<g transform="translate(${px} ${py}) rotate(${ang})"><path d="M0 4 L-4 -3 A4.5 4.5 0 1 1 4 -3 Z" fill="${acc}" stroke="#000" stroke-width=".6"/><circle cy="-4" r="1.6" fill="#1b1d22"/></g>`; }
+    // knob
+    c+=`<circle cx="${cx}" cy="${cy+2}" r="19" fill="#000" opacity=".35"/><g transform="translate(${cx} ${cy}) rotate(${ang})"><circle r="19" fill="url(#blackR)"/><circle r="13" fill="url(#chromeR)" opacity=".85"/><line x1="0" y1="-5" x2="0" y2="-17" stroke="${acc}" stroke-width="2.6" stroke-linecap="round"/></g>`;
+    // text + switch
+    const tx=x0+86;
+    c+=`<text x="${tx}" y="${ty+24}" font-size="10" font-weight="800" letter-spacing=".8" font-family="${F}" fill="${pf?"#f6e7c8":"#c9ced6"}">PARA</text><text x="${tx}" y="${ty+36}" font-size="10" font-weight="800" letter-spacing=".8" font-family="${F}" fill="${pf?"#f6e7c8":"#c9ced6"}">FOLLOW</text>`;
+    c+=`<text x="${tx}" y="${ty+48}" font-size="6.6" font-family="${F}" fill="#8d93a0">remembers where</text><text x="${tx}" y="${ty+56}" font-size="6.6" font-family="${F}" fill="#8d93a0">you left each knob</text>`;
+    c+=`<rect x="${tx}" y="${ty+62}" width="34" height="14" rx="7" fill="${pf?"#f0a030":"#3a3e47"}"/><circle cx="${pf?tx+27:tx+7}" cy="${ty+69}" r="5.2" fill="#fff"/><text x="${pf?tx+11:tx+23}" y="${ty+71.6}" text-anchor="middle" font-size="6.6" font-weight="800" font-family="${F}" fill="${pf?"#1a1205":"#c9ced6"}">${pf?"ON":"OFF"}</text>`;
   }
   cut("para");
   { const x0=162, w=154, cx=x0+52, cy=ty+44;
