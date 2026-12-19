@@ -874,7 +874,7 @@ function renderBlock(id){
   const body=el("div",{class:"pb"});
   const art=artFor(id, model, st); if (art) body.append(art);
   if (id==="AMP" && AMP_INFO[st.model]) body.append(el("div",{class:"ampinfo"}, AMP_INFO[st.model][1]));
-  if (id==="EQ") body.append(el("div",{class:"note"},"Úpravu EQ zatiaľ treba robiť v editore na PC."));
+  if (id==="EQ"){ for (const c of eqControls(st.model)) body.append(renderControl(c, eqWord(blob,c.w), v=>sendWord(c.w, v, (model?model.name:"EQ")+" "+c.label+" = "+fmt(c,v)))); }
   else if (model) for (const c of model.controls) body.append(renderControl(c, blob[c.off], (v)=>{
     sendRow(c.row, v, (model.name+" "+c.label+" = "+fmt(c,v)), {off:c.off, expect:v});
   }));
@@ -887,9 +887,37 @@ function hz(f){ return f>=1000 ? (f/1000).toFixed(f>=10000?1:2).replace(/\.?0+$/
 function fmt(c, v){
   if (c.fmt==="lowCut" || c.fmt==="highCut"){ const t=DATA.tables[c.fmt]; return t[Math.max(0,Math.min(100,v))]!==undefined ? hz(t[Math.max(0,Math.min(100,v))]) : String(v); }
   if (c.fmt==="db24"){ const db=Math.max(0,Math.min(1,v/100))*24-12; return (db>0?"+":"")+db.toFixed(1)+" dB"; }
+  if (c.fmt==="eq15"){ const db=(v-50)*0.3; return (db>0?"+":"")+db.toFixed(1)+" dB"; }
+  if (c.fmt==="peqG"){ const db=v/10-18; return (db>0?"+":"")+db.toFixed(1)+" dB"; }
+  if (c.fmt==="peqF") return PEQ_FREQ[v]!==undefined ? hz(PEQ_FREQ[v]) : String(v);
+  if (c.fmt==="peqQ") return (0.1+v*9.9/41).toFixed(2);
   if (c.kind==="select") return c.options[v] ?? String(v);
   if (c.kind==="toggle") return v>c.min ? "ON" : "OFF";
   return String(v);
+}
+// ---------- EQ (Trident.exe) ----------
+// 12 words of 14 bits at blob 0x58.. (word = hi*128 + lo, read 0x43ede0). Word w is sent as two CCs:
+// row 56+2w = hi, then row 57+2w = lo (PARA EQ handles 0x451db1..0x4528d3 send hi first, then lo).
+// 7-BAND EQ: 8 sliders 0..100 (layout), panel 100 200 400 800 1.6k 3.2k 6.4k LEVEL, +15..-15 dB.
+// PARA EQ: Low = freq w0, gain w1; Mid = w3,w4,Q w5; Mid 2 = w6,w7,Q w8; High = freq w9, gain w10.
+// freq = index 0..112 into the table set up at 0x44e342; gain 0..360 = -18..+18 dB (0x44e1d2, 0x44e28c);
+// Q 1..41 from the 0.1..10 range (0x44e20e, 0x44e2c8).
+const PEQ_FREQ=[20,30,32,34,36,38,40,42,45,48,50,53,56,60,63,67,71,75,80,85,90,95,100,106,112,118,125,132,140,150,160,170,180,190,200,212,224,236,250,265,280,300,315,335,355,375,400,425,450,475,500,530,560,600,630,670,710,750,800,850,900,950,1000,1060,1120,1180,1250,1320,1400,1500,1600,1700,1800,1900,2000,2120,2240,2360,2500,2650,2800,3000,3150,3350,3550,3750,4000,4250,4500,4750,5000,5300,5600,6000,6300,6700,7100,7500,8000,8500,9000,9500,10000,10600,11200,11800,12500,13200,14000,15000,16000,18000,20000];
+function eqControls(mid){
+  if (mid===2){
+    const F=(w,b)=>({w,label:b+" FREQ",min:0,max:112,fmt:"peqF"}), G=(w,b)=>({w,label:b+" GAIN",min:0,max:360,fmt:"peqG"}), Q=(w,b)=>({w,label:b+" Q",min:1,max:41,fmt:"peqQ"});
+    return [F(0,"LOW"),G(1,"LOW"),F(3,"MID"),G(4,"MID"),Q(5,"MID"),F(6,"MID 2"),G(7,"MID 2"),Q(8,"MID 2"),F(9,"HIGH"),G(10,"HIGH")];
+  }
+  return ["100 Hz","200 Hz","400 Hz","800 Hz","1.6 kHz","3.2 kHz","6.4 kHz","LEVEL"].map((label,w)=>({w,label,min:0,max:100,fmt:"eq15"}));
+}
+function eqWord(b,w){ return (b[0x58+2*w]&0x7F)*128 + (b[0x59+2*w]&0x7F); }
+function sendWord(w, val, label){
+  if (!output) return;
+  const hi=(val>>7)&0x7F, lo=val&0x7F;
+  output.send([0xB0, ccFor(56+2*w), hi]); output.send([0xB0, ccFor(57+2*w), lo]);
+  diag("→ "+label+": CC "+ccFor(56+2*w)+" = "+hi+", CC "+ccFor(57+2*w)+" = "+lo);
+  verify = sysexOk===false ? null : {check:b=>eqWord(b,w)===val, label, val, t:Date.now()};
+  scheduleRead(300);
 }
 function renderControl(c, value, commit){
   const wrap=el("div",{class:"ctl"});

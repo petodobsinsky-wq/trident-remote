@@ -16,6 +16,7 @@ Funguje aj v Chrome alebo Edge na PC či Macu.
 
 - Všetky bloky (NG, BST, FX, S/R, AMP, CAB, MOD, DLY, RVB): zapnutie, výber modelu, parametre posuvníkmi s presnou hodnotou a tlačidlami −/+.
 - S/R blok: režim SERIAL / PARAL. / BRANCH (riadok 35, ako v originálnom editore).
+- EQ: 7-BAND EQ (100 Hz–6.4 kHz a LEVEL, ±15 dB) aj PARA EQ (Low, Mid, Mid 2, High: frekvencia, zisk ±18 dB, Q), ako v originálnom editore.
 - Grafika: každý amp, krabička a kabinet má vlastný vzhľad, WAH a PITCH BENDER ako šliapák, expression pedál s krivkou a živou polohou.
 - **Nota delayu (SUB D)** pre všetky delaye: 1/32, 1/8 T, 1/16, 1/4 T, 1/8, 1/8 D, 1/4.
 - **Expression pedál** presetu: Module, Para, Taper, Min, Max.
