@@ -1054,9 +1054,9 @@ function renderSettings(){
   body.append(el("div",{class:"cl"},el("span",{},"USB")));
   const lv=(i,label)=>{ const c={label,min:0,max:100,kind:"usblevel"}; return renderControl(c, gset[i], v=>writeGlobal(i,v,label+" = "+fmt(c,v))); };
   body.append(lv(6,"RECORDING LEVEL"), lv(7,"PLAYBACK LEVEL"));
-  const rc={label:"ROUTING MODE",kind:"select",options:["NORMAL","REAMP","DRY OUT"]};
+  const rc={label:"ROUTING MODE",kind:"select",options:["NORMAL","DRY OUT","REAMP"]};
   body.append(renderControl(rc, gset[8]&0x0F, v=>writeGlobal(8,(gset[8]&0xF0)|v,"Routing = "+rc.options[v])));
-  body.append(el("div",{class:"note"},"Level 50 = 0 dB (default). For Routing Mode, NORMAL is confirmed; which of the other two is REAMP and which DRY OUT still needs checking."));
+  body.append(el("div",{class:"note"},"Level 50 = 0 dB (default)."));
   body.append(el("div",{class:"cl"},el("span",{},"MAPPING OTHER SETTINGS")));
   body.append(el("div",{class:"note"},"Change a setting in the pedal's GLOBAL SETTING or MIDI SETTING menu (e.g. MIDI CHANNEL, PC IN, PC OUT, EXPRESSION LINK, OUTPUT), then tap Reload. Changed bytes are highlighted in orange – tell me which setting moved which byte and I will add a proper control for it."));
   const grid=(title,arr,prev)=>{ body.append(el("div",{class:"note"},title)); const g=el("div",{class:"gbytes"}); arr.forEach((v,i)=>g.append(el("div",{class:prev&&prev[i]!==v?"chg":""},el("b",{},"#"+i),String(v)))); body.append(g); };

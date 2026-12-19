@@ -26,7 +26,7 @@ It also works in Chrome or Edge on a PC or Mac.
 - **Custom IR import** (CAB block): the WAV is converted to 48 kHz mono, 2048 samples are used, the level is normalized like the original editor does, and it is uploaded to the current preset (messages 10 01 and 09 01) or to one of 32 IR library slots (6A 01 and 6C 01, name list 6C 00). Library IRs are selected as the cabs "IR library 01–32" (cab numbers 30–61, like the original editor).
 - **IR Send To:** copy the current preset's IR to other presets (message 08 01, like the original editor).
 - **.tridentpatch files** (files of the original NUX editor): load single presets and AllPatch files, including the older firmware 1.x format (converted like the original editor does). If a preset contains a custom IR, it is uploaded with it. The current preset can be saved as .tridentpatch, including its custom IR if it was uploaded through this page (a copy is kept on the device, just like the original editor keeps one on the computer).
-- **Harmony:** KEY (C to B, row 25) and MAJOR / MINOR (row 28).
+- **Harmony:** KEY (C to B, row 25), MAJOR / MINOR (row 28) and the harmony interval (-8TH … 8TH, as shown on the pedal).
 - **S/R block:** SERIAL / PARAL. / BRANCH mode (row 35, like the original editor).
 - **Expression pedal** per preset: Module, Para, Taper, Min, Max, with a curve and the live pedal position.
 - **Patch Level** and **Delay / Reverb** routing (Parallel / DLY → RVB / RVB → DLY).
