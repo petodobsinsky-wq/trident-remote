@@ -42,7 +42,7 @@ select{font:inherit;font-size:16px;color:var(--txt);background:rgba(0,0,0,.35);b
 .sw input:checked+span{background:var(--ok)}
 .sw input:checked+span:before{transform:translateX(22px)}
 .pb{background:rgba(0,0,0,.28);padding:6px 14px 12px;border-top:1px solid rgba(255,255,255,.06)}
-.eqwrap{margin:4px 0 8px}.eqg{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.irsend{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:30px;align-content:start;gap:2px 10px;max-height:260px;overflow:auto;margin:6px 0;padding:6px;border:1px solid var(--line);border-radius:8px}.irsend input{width:20px;height:20px;flex:0 0 20px;margin:0;padding:0;min-height:0}.irsend label{display:flex;gap:6px;align-items:center;font-size:13px;min-height:30px;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.eqwrap{margin:4px 0 8px}.eqg{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 .ctl{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
 .ctl:last-child{border-bottom:0}
 .cl{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;letter-spacing:.8px;color:#c9ccd3;font-weight:600;margin-bottom:4px}
@@ -1582,7 +1582,25 @@ function renderSaveSheet(){
 // slot in place of the preset (0x443940, ack "6A 03"); "6C 01 <slot>" writes the name like "09 01" (0x444170);
 // "6C 00 <slot> 00x7" reads it, reply "6C 02 <slot>" + flag and 32-byte name packed the same way (0x443f70).
 const IR_DATA=0x10, IR_NAME=0x09, IRLIB_DATA=0x6A, IRLIB_NAME=0x6C, IR_N=2048, IRLIB_N=32;
-let irFile=null, irBusy=false, irProg="", irDest="preset", irLib=null;
+let irFile=null, irBusy=false, irProg="", irDest="preset", irLib=null, irSendOpen=false, irSendSel=new Set();
+// „Send to“ z editora NUX (Trident.exe 0x4415E0 / 0x497F30): 08 01 <aktuálny preset> <cieľ> 00×6 → pedál skopíruje IR presetu, odpoveď 08 02 <zdroj> <cieľ>.
+const IR_COPY=0x08;
+async function irSendTo(targets, btn){
+  if (irBusy || !output || !slotKnown) return; irBusy=true; const src=curSlot; let ok=0, bad=[];
+  try {
+    await waitIdle();
+    for (const [k,t] of targets.entries()){
+      if (!output) throw new Error("pedál odpojený");
+      btn.textContent="Posielam IR "+(k+1)+" / "+targets.length+"…";
+      try { const r=await request(IR_COPY, 0x01, [src,t,0,0,0,0,0,0], 3000); if (r[6]===src && r[7]===t){ ok++; if (irStoreCache[src]) await irStorePut(t, irStoreCache[src].name, irStoreCache[src].fb); } else bad.push(t+1); }
+      catch(e){ bad.push(t+1); }
+    }
+    diag("IR z presetu "+(src+1)+" poslaná do: "+targets.map(t=>t+1).join(", ")+(bad.length?" · bez potvrdenia: "+bad.join(", "):""));
+    toast(bad.length ? "✗ Bez potvrdenia: "+bad.join(", ") : "✓ IR poslaná do "+ok+(ok===1?" presetu":" presetov"), bad.length?"bad":"ok");
+    if (!bad.length){ irSendSel.clear(); irSendOpen=false; }
+  } catch(e){ toast("✗ "+e.message,"bad"); }
+  irBusy=false; refreshIr("");
+}
 function unpack3(a){ const o=[]; for (let i=0;i+2<a.length;i+=3){ const v=(a[i]<<14)|(a[i+1]<<7)|a[i+2]; o.push((v>>8)&0xFF, v&0xFF); } return o; }
 async function irLoadLib(){
   if (irBusy) return; irBusy=true; const names=[];
@@ -1690,6 +1708,25 @@ function renderIr(model){
     box.append(go);
   }
   if (irProg) box.append(el("div",{class:"note"},irProg));
+  const so=el("button",{type:"button"}, irSendOpen?"Skryť výber presetov":"Poslať IR tohto presetu na iné presety…");
+  so.onclick=()=>{ irSendOpen=!irSendOpen; refreshIr(""); };
+  box.append(el("div",{class:"cl"},el("span",{},"POSLAŤ NA (SEND TO)")), so);
+  if (irSendOpen){
+    const n=String(curSlot+1).padStart(2,"0");
+    const grid=el("div",{class:"irsend"});
+    for (let i=0;i<slotCount;i++){ if (i===curSlot) continue;
+      const cb=el("input",{type:"checkbox"}); cb.checked=irSendSel.has(i);
+      cb.onchange=()=>{ cb.checked?irSendSel.add(i):irSendSel.delete(i); refreshIr(""); };
+      grid.append(el("label",{}, cb, el("span",{}, String(i+1).padStart(2,"0")+" "+(names[i]||"—"))));
+    }
+    const all=el("button",{type:"button"}, irSendSel.size===slotCount-1?"Zrušiť výber":"Vybrať všetky");
+    all.onclick=()=>{ if (irSendSel.size===slotCount-1) irSendSel.clear(); else for (let i=0;i<slotCount;i++) if (i!==curSlot) irSendSel.add(i); refreshIr(""); };
+    box.append(el("div",{class:"note"},"Pedál skopíruje vlastnú IR z presetu "+n+" do vybraných presetov (ich ostatné nastavenia sa nemenia; ak majú zvoliť túto IR, nastavte v nich kabinet USER)."), all, grid);
+    const tg=[...irSendSel].sort((a,b)=>a-b);
+    const go=confirmButton("Poslať IR do "+tg.length+(tg.length===1?" presetu":" presetov"),"Ťuknite znova: prepísať IR v "+tg.length, b=>irSendTo(tg, go));
+    if (!tg.length || irBusy || !slotKnown) go.disabled=true;
+    box.append(go);
+  }
   box.append(el("div",{class:"note"}, "IR presetu hrá pri kabinete USER, IR z knižnice pri kabinete „Knižnica IR 01–32“ (hneď za USER v zozname kabinetov). "+"Súbor sa prepočíta na 48 kHz mono a použije sa prvých 2048 vzoriek (43 ms), ako v editore NUX. Knižnica IR má 32 miest."));
   return box;
 }
