@@ -9,7 +9,7 @@
 <style>
 :root{--bg:#121316;--card:#1c1e23;--line:#2c2f36;--txt:#eceef2;--mute:#8d93a0;--ok:#4cc38a;--bad:#ef6b6b;--acc:#f0a030}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;max-width:100%;overflow-x:hidden;overscroll-behavior-x:none;touch-action:manipulation;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html,body{margin:0;max-width:100%;overflow-x:clip;overscroll-behavior-x:none;touch-action:manipulation;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 header{position:sticky;top:0;z-index:10;background:rgba(18,19,22,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 8px) 14px 10px}
 .top{display:flex;align-items:center;gap:10px}
 .brand{font-weight:700;letter-spacing:.5px}
@@ -71,6 +71,33 @@ details summary{cursor:pointer;color:var(--mute)}
 input.name{width:100%;box-sizing:border-box;font-size:18px;padding:10px 12px;border-radius:10px;border:1px solid #3a3f48;background:#0d0f13;color:#fff;letter-spacing:.05em;user-select:text;-webkit-user-select:text}
 .ctl > button.pri{width:100%;margin-top:8px;height:46px;font-size:16px}
 button.warn{background:#b3261e !important;border-color:#e0574f !important;color:#fff !important}
+.pedal{scroll-margin-top:var(--hh,180px)}
+.ph{cursor:pointer}
+.ph .chev{flex:none;width:18px;text-align:center;color:#fff9;transition:transform .15s}
+.pedal.open .ph .chev{transform:rotate(90deg)}
+.pedal:not(.open) .pb,.pedal:not(.open) .nav{display:none}
+.ph .mname{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph .ord{display:flex;gap:6px;flex:none}
+.ph .ord button{width:42px;min-height:38px;padding:0;font-size:15px}
+.nav{display:flex;gap:8px;padding:10px 14px 14px;background:rgba(0,0,0,.28)}
+.nav button{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chainbar{display:flex;align-items:center;gap:8px;margin-top:8px}
+#chain{flex:1;min-width:0;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+#chain::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:5px;min-height:34px;padding:0 9px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(180deg,var(--pc),var(--pc2));font-size:12px;font-weight:800;letter-spacing:.5px}
+.chip i{width:7px;height:7px;border-radius:50%;background:#4a1d1d;flex:none}
+.chip.on i{background:#ff3b30;box-shadow:0 0 6px #ff3b30}
+.chip:not(.on){opacity:.55}
+.chip.act{outline:2px solid var(--acc);outline-offset:1px;opacity:1}
+#btnOrder{flex:none;min-height:34px;padding:0 10px;font-size:13px}
+#btnOrder.act{background:var(--acc);border-color:var(--acc);color:#1a1205;font-weight:700}
+#btnSave{min-width:52px;font-size:15px}
+#sheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+#sheet .in{width:100%;max-width:760px;max-height:88vh;overflow:auto;background:var(--card);border-radius:18px 18px 0 0;border:1px solid var(--line);padding:14px 16px calc(env(safe-area-inset-bottom) + 18px)}
+#sheet .sh{display:flex;align-items:center;margin-bottom:6px}
+#sheet .sh b{flex:1;font-size:16px}
+body.loaded .brand small{display:none}
 </style>
 </head>
 <body>
@@ -86,6 +113,11 @@ button.warn{background:#b3261e !important;border-color:#e0574f !important;color:
     <button id="pPrev" type="button" aria-label="Predchádzajúci preset">◀</button>
     <select id="presetSel" aria-label="Preset"></select>
     <button id="pNext" type="button" aria-label="Ďalší preset">▶</button>
+    <button id="btnSave" type="button" class="pri" aria-label="Uložiť preset">Uložiť</button>
+  </div>
+  <div id="chainbar" class="chainbar" hidden>
+    <div id="chain"></div>
+    <button id="btnOrder" type="button">✎ Poradie</button>
   </div>
   <div id="status">Nepripojené</div>
 </header>
@@ -103,6 +135,7 @@ button.warn{background:#b3261e !important;border-color:#e0574f !important;color:
     </details>
   </div>
 </main>
+<div id="sheet" hidden><div class="in"><div class="sh"><b>Uloženie presetu</b><button id="sheetClose" type="button">Zavrieť</button></div><div id="sheetBody"></div></div></div>
 <div id="toast"></div>
 <script>
 const DATA = /*DATA*/null;
@@ -116,6 +149,7 @@ const BLOCK_COLOR = {NG:["#39404a","#22262c"],BST:["#5a3a12","#2e1f0b"],FX:["#1d
 const EXP_MODULES = [["BST",["GAIN","LEVEL"]],["FX",["SENSITIVITY"]],["AMP",["GAIN","LEVEL"]],["MOD",["RATE","DEPTH","LEVEL"]],["DLY",["LEVEL","TIME","REPEAT"]],["RVB",["LEVEL","DECAY"]],["VOLUME",["LEVEL"]]];
 const EXP_TAPERS = ["10A","15A","4G","3B","15C","10C"];
 
+let openId=null, orderEdit=false;
 let chain=null, orderVerify=null, nameDraft=null, saving=false;
 let access=null, input=null, output=null, pending=[], blob=null, ccTable=null, sysexOk=null;
 let names=[], namesLoading=false, slotCount=96, slotVerify=null, curSlot=0, verify=null, pollTimer=null, readTimer=null, touching=0, diagLines=[];
@@ -249,21 +283,6 @@ function sendOrder(c){
   orderVerify=c.slice(); chain=c.slice(); render(curSlot);
   scheduleRead(350);
 }
-function renderOrder(){
-  const p=pedalShell("ORDER","PORADIE",["#2c3038","#1d2026"],true,[el("div",{style:"flex:1;font-weight:600"},"Poradie efektov")]);
-  p.querySelector(".led").style.visibility="hidden";
-  const body=el("div",{class:"pb"});
-  if (!chain){ body.append(el("div",{class:"note"},"Poradie sa nepodarilo načítať.")); p.append(body); return p; }
-  const list=el("div",{class:"order"});
-  chain.forEach((bi,i)=>{
-    const id=BLOCK_ORDER[bi];
-    const mv=(d)=>{ const c=chain.slice(); [c[i],c[i+d]]=[c[i+d],c[i]]; sendOrder(c); };
-    const up=el("button",{type:"button","aria-label":"Vyššie",onclick:()=>mv(-1)},"▲"); if (i===0) up.disabled=true;
-    const dn=el("button",{type:"button","aria-label":"Nižšie",onclick:()=>mv(1)},"▼"); if (i===chain.length-1) dn.disabled=true;
-    list.append(el("div",{class:"orow",style:`--pc:${BLOCK_COLOR[id][0]}`}, el("span",{class:"onum"},String(i+1)), el("span",{class:"oname"},(id==="SR"?"S/R":id)+"  ·  "+BLOCK_NAME[id]), up, dn));
-  });
-  body.append(list); p.append(body); return p;
-}
 
 // ---------- Preset model (offsets from Trident.exe) ----------
 function blockState(id){
@@ -317,14 +336,43 @@ function render(slot){
   $("intro").style.display="none";
   $("preset").innerHTML = "";
   renderPresetBar();
+  document.body.classList.add("loaded");
   const box=$("pedals"); box.innerHTML="";
+  const ids = chainIds();
+  ids.forEach((id,i)=>{
+    const p=renderBlock(id);
+    const prev=ids[i-1], next=ids[i+1];
+    const nav=el("div",{class:"nav"});
+    const bp=el("button",{type:"button",onclick:()=>openBlock(prev||ids[ids.length-1])},"◀ "+(prev?label(prev):label(ids[ids.length-1])));
+    const bn=el("button",{type:"button",onclick:()=>openBlock(next||ids[0])},(next?label(next):label(ids[0]))+" ▶");
+    nav.append(bp,bn); p.append(nav); box.append(p);
+  });
   box.append(renderExp());
-  const ids = validChain(chain) ? chain.map(i=>BLOCK_ORDER[i]) : BLOCK_ORDER;
-  for (const id of ids) box.append(renderBlock(id));
-  box.append(renderOrder());
   box.append(renderGlobal());
-  box.append(renderSave());
+  renderChain();
+  if (!$("sheet").hidden) renderSaveSheet();
+  applyOpen(false);
 }
+function chainIds(){ return validChain(chain) ? chain.map(i=>BLOCK_ORDER[i]) : BLOCK_ORDER.slice(); }
+function label(id){ return id==="SR"?"S/R":id; }
+function renderChain(){
+  $("chainbar").hidden=false;
+  const c=$("chain"); c.innerHTML="";
+  for (const id of chainIds()){
+    const st=blockState(id), col=BLOCK_COLOR[id];
+    c.append(el("button",{type:"button",class:"chip"+(st.enabled?" on":"")+(openId===id?" act":""),"data-id":id,style:`--pc:${col[0]};--pc2:${col[1]}`,onclick:()=>openBlock(openId===id?null:id)}, el("i"), label(id)));
+  }
+  $("btnOrder").classList.toggle("act",orderEdit);
+  $("btnOrder").textContent = orderEdit ? "✓ Hotovo" : "✎ Poradie";
+}
+function setHeaderVar(){ document.documentElement.style.setProperty("--hh", (document.querySelector("header").offsetHeight+8)+"px"); }
+function applyOpen(scroll){
+  document.querySelectorAll("#pedals .pedal").forEach(p=>p.classList.toggle("open", p.dataset.id===openId));
+  document.querySelectorAll("#chain .chip").forEach(c=>c.classList.toggle("act", c.dataset.id===openId));
+  setHeaderVar();
+  if (scroll && openId){ const p=document.querySelector(`#pedals .pedal[data-id="${openId}"]`); if (p) p.scrollIntoView({block:"start",behavior:"smooth"}); const ch=document.querySelector(`#chain .chip[data-id="${openId}"]`); if (ch) ch.scrollIntoView({inline:"nearest",block:"nearest"}); }
+}
+function openBlock(id){ openId=id; applyOpen(true); }
 function renderNoSysex(){
   $("intro").style.display="none";
   const box=$("pedals"); box.innerHTML="";
@@ -332,8 +380,23 @@ function renderNoSysex(){
   if (!blob) blob=new Array(182).fill(0); box.append(renderExp());
 }
 function pedalShell(id, title, colors, enabled, headExtra){
-  const p=el("section",{class:"pedal"+(enabled===false?" off":""),style:`--pc:${colors[0]};--pc2:${colors[1]}`});
-  const head=el("div",{class:"ph"}, el("div",{class:"led"}), el("div",{class:"tag"},title), ...headExtra);
+  const p=el("section",{class:"pedal"+(enabled===false?" off":"")+(openId===id?" open":""),"data-id":id,style:`--pc:${colors[0]};--pc2:${colors[1]}`});
+  headExtra.forEach(x=>{ if (x.matches("select,label,button,input")) x.addEventListener("click",e=>e.stopPropagation()); });
+  let extra=[...headExtra];
+  if (orderEdit){
+    const sel=headExtra.find(x=>x.matches("select")), nm=headExtra.find(x=>x.classList.contains("mname"));
+    extra=[el("div",{class:"mname"}, sel ? (sel.selectedOptions[0]?.text||"") : (nm?nm.textContent:""))];
+  }
+  const ci = validChain(chain) ? chainIds().indexOf(id) : -1;
+  if (orderEdit && ci>=0){
+    const mv=d=>{ const c=chain.slice(); [c[ci],c[ci+d]]=[c[ci+d],c[ci]]; sendOrder(c); };
+    const up=el("button",{type:"button","aria-label":"Posunúť skôr"},"▲"), dn=el("button",{type:"button","aria-label":"Posunúť neskôr"},"▼");
+    up.disabled=ci===0; dn.disabled=ci===chain.length-1;
+    up.addEventListener("click",e=>{ e.stopPropagation(); mv(-1); }); dn.addEventListener("click",e=>{ e.stopPropagation(); mv(1); });
+    extra.push(el("div",{class:"ord"},up,dn));
+  }
+  const head=el("div",{class:"ph"}, el("div",{class:"chev"},"›"), el("div",{class:"led"}), el("div",{class:"tag"},title), ...extra);
+  head.addEventListener("click",()=>openBlock(openId===id?null:id));
   p.append(head); return p;
 }
 function renderBlock(id){
@@ -353,7 +416,7 @@ function renderBlock(id){
     const mid=+sel.value;
     sendRow(B.typeRow, mid, BLOCK_NAME[id]+": "+(modelOf(id,mid)?.name||mid), {check:b=>blockStateFrom(id,b).model===mid});
   });
-  if (B.models.length>1) head=[sel, sw]; else head=[el("div",{style:"flex:1;font-weight:600"},model?model.name:BLOCK_NAME[id]), sw];
+  if (B.models.length>1) head=[sel, sw]; else head=[el("div",{class:"mname"},model?model.name:BLOCK_NAME[id]), sw];
   const p=pedalShell(id, id==="SR"?"S/R":id, BLOCK_COLOR[id], st.enabled, head);
   const body=el("div",{class:"pb"});
   if (id==="EQ") body.append(el("div",{class:"note"},"Úpravu EQ zatiaľ treba robiť v editore na PC."));
@@ -406,7 +469,7 @@ function renderControl(c, value, commit){
 function renderExp(){
   const o=DATA.exp.off; const v=[0,1,2,3,4].map(i=>blob[o+i]);
   const mod=EXP_MODULES[v[0]]||["?",[]];
-  const p=pedalShell("EXP","EXP",["#3a2f4a","#221c2c"],true,[el("div",{style:"flex:1;font-weight:600"},"Expression pedál")]);
+  const p=pedalShell("EXP","EXP",["#3a2f4a","#221c2c"],true,[el("div",{class:"mname"},"Expression pedál")]);
   p.querySelector(".led").style.visibility="hidden";
   const body=el("div",{class:"pb"});
   const ctrls=[
@@ -450,7 +513,7 @@ async function savePreset(dest){
     const r = await request(CMD.PRESET, OP_READ, [dest,0,0,0,0,0,0,0], 1500);
     const rb = r.slice(7,-1);
     const diff=[]; for (let i=0;i<182;i++) if (rb[i]!==b[i]) diff.push(i);
-    if (!diff.length){ names[dest]=nm; nameDraft=null; toast("✓ Uložené do "+String(dest+1).padStart(2,"0")+" "+nm,"ok"); }
+    if (!diff.length){ names[dest]=nm; nameDraft=null; $("sheet").hidden=true; toast("✓ Uložené do "+String(dest+1).padStart(2,"0")+" "+nm,"ok"); }
     else { toast("✗ Uloženie sa nepotvrdilo","bad"); diag("Uloženie: rozdiel v bajtoch "+diff.slice(0,20).join(",")); }
   } catch(e){ toast("✗ Uloženie zlyhalo: "+e.message,"bad"); diag("Uloženie: "+e.message); }
   saving=false;
@@ -464,15 +527,13 @@ function confirmButton(text, confirmText, action){
   });
   return b;
 }
-function renderSave(){
-  const p=pedalShell("SAVE","ULOŽIŤ",["#2c3038","#1d2026"],true,[el("div",{style:"flex:1;font-weight:600"},"Uloženie presetu")]);
-  p.querySelector(".led").style.visibility="hidden";
-  const body=el("div",{class:"pb"});
+function renderSaveSheet(){
+  const body=$("sheetBody"); body.innerHTML="";
   const inp=el("input",{type:"text",maxlength:"16",autocomplete:"off",autocapitalize:"characters",spellcheck:"false",class:"name"});
   inp.value = nameDraft!==null ? nameDraft : presetName();
   inp.addEventListener("input",()=>{ const c=cleanName(inp.value); if (c!==inp.value) inp.value=c; nameDraft=c; });
   body.append(el("div",{class:"ctl"}, el("div",{class:"lbl"},el("span",{},"NÁZOV (max. 16 znakov)")), inp));
-  if (!slotKnown){ body.append(el("div",{class:"note"},"Číslo aktuálneho presetu sa nepodarilo zistiť, ukladanie je vypnuté.")); p.append(body); return p; }
+  if (!slotKnown){ body.append(el("div",{class:"note"},"Číslo aktuálneho presetu sa nepodarilo zistiť, ukladanie je vypnuté.")); return; }
   const n=String(curSlot+1).padStart(2,"0");
   body.append(el("div",{class:"ctl"}, el("div",{class:"lbl"},el("span",{},"ULOŽIŤ DO AKTUÁLNEHO MIESTA")),
     confirmButton("Uložiť do "+n, "Ťuknite znova: prepísať "+n, ()=>savePreset(curSlot))));
@@ -483,10 +544,9 @@ function renderSave(){
   const upd=()=>{ btn.disabled = +sel.value===curSlot; }; sel.addEventListener("change",upd); upd();
   body.append(el("div",{class:"ctl"}, el("div",{class:"lbl"},el("span",{},"ULOŽIŤ NA INÉ MIESTO")), sel, btn));
   body.append(el("div",{class:"note"},"Uloženie prepíše vybrané miesto v pedáli natrvalo. Pred ťuknutím skontrolujte číslo."));
-  p.append(body); return p;
 }
 function renderGlobal(){
-  const p=pedalShell("PATCH","PATCH",["#2c3038","#1d2026"],true,[el("div",{style:"flex:1;font-weight:600"},"Preset")]);
+  const p=pedalShell("PATCH","PATCH",["#2c3038","#1d2026"],true,[el("div",{class:"mname"},"Nastavenia presetu")]);
   p.querySelector(".led").style.visibility="hidden";
   const body=el("div",{class:"pb"}); const c={row:DATA.patchLevel.row,label:"PATCH LEVEL",min:0,max:100};
   body.append(renderControl(c, blob[DATA.patchLevel.off], v=>sendRow(c.row,v,"Patch level = "+v,{off:DATA.patchLevel.off,expect:v})));
@@ -507,6 +567,11 @@ $("pPrev").onclick=()=>selectPreset(curSlot-1);
 $("pNext").onclick=()=>selectPreset(curSlot+1);
 $("btnRead").onclick=()=>{ blob=null; readPreset(false); };
 $("btnTest").onclick=test;
+$("btnSave").onclick=()=>{ if (!blob) return; nameDraft=null; renderSaveSheet(); $("sheet").hidden=false; };
+$("sheetClose").onclick=()=>{ $("sheet").hidden=true; };
+$("sheet").addEventListener("click",e=>{ if (e.target.id==="sheet") $("sheet").hidden=true; });
+$("btnOrder").onclick=()=>{ orderEdit=!orderEdit; if (orderEdit) openId=null; if (blob) render(curSlot); if (orderEdit) $("pedals").scrollIntoView({block:"start"}); };
+addEventListener("resize",setHeaderVar);
 $("btnCopy").onclick=()=>{ navigator.clipboard?.writeText(diagLines.join("\n")).then(()=>toast("Skopírované","ok")).catch(()=>toast("Kopírovanie nefunguje")); };
 if (!navigator.requestMIDIAccess){ setStatus("Tento prehliadač nevie MIDI. Otvorte stránku v aplikácii MIDIWeb Browser.","err"); }
 </script>
