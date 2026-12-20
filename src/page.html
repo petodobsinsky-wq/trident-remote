@@ -259,6 +259,7 @@ body.loaded .brand small{display:none}
         <li>Every change is sent to the pedal immediately and checked. Tap <b>Save</b> to store it in a preset slot permanently.</li>
         <li><b>List</b> view shows all blocks one under another; <b>Chain</b> view shows the signal chain left → right – tap a block to edit it.</li>
         <li><b>✎ Order</b> lets you move blocks in the chain.</li>
+        <li><b>Double-tap</b> a slider (or its value) to reset it: levels and gains to 0 dB, cut filters fully open, other knobs to the middle.</li>
         <li>Presets are numbered like on the pedal: <b>01A … 32C</b>.</li>
       </ul>
       <h3>WHAT THE OFFICIAL EDITOR DOESN'T HAVE</h3>
@@ -979,6 +980,19 @@ function eqGraph(mid, vals, onLive, onCommit){
   redraw();
   return {node:svg, redraw};
 }
+// Double-tap home position of a slider: 0 dB for level/gain formats, no cut for the cut filters,
+// the full range for EXP MIN/MAX, otherwise the middle. Delay time and PEQ freq/Q have no home.
+function homeOf(c){
+  if (c.def!=null) return c.def;
+  if (c.fmt==="db24"||c.fmt==="eq15"||c.kind==="usblevel") return 50;
+  if (c.fmt==="peqG") return 180;
+  if (c.fmt==="lowCut") return 0;
+  if (c.fmt==="highCut") return 100;
+  if (c.fmt==="dly"||c.fmt==="peqF"||c.fmt==="peqQ") return null;
+  if (c.label==="MIN") return c.min??0;
+  if (c.label==="MAX") return c.max??100;
+  return Math.round(((c.min??0)+(c.max??100))/2);
+}
 function renderControl(c, value, commit){
   const wrap=el("div",{class:"ctl"});
   const valEl=el("span",{class:"val"}, fmt(c,value));
@@ -1005,6 +1019,16 @@ function renderControl(c, value, commit){
   r.addEventListener("pointerdown",touchOn); r.addEventListener("touchstart",touchOn,{passive:true}); r.addEventListener("input",()=>{ touchT=Date.now(); });
   const release=()=>setTimeout(()=>{ touching=Math.max(0,touching-1); },300);
   r.addEventListener("pointerup",release); r.addEventListener("touchend",release); r.addEventListener("pointercancel",release); r.addEventListener("touchcancel",release);
+  const home=homeOf(c);
+  if (home!=null){
+    // double-tap (or double-click) on the slider or on its value resets it to the home position
+    let lastTap=0, lastX=0, dbl=false;
+    const reset=()=>{ if (+r.value!==home) set(home,true); toast("↺ "+c.label+" = "+fmt(c,home),"ok"); };
+    r.addEventListener("pointerdown",e=>{ const now=Date.now(); dbl = now-lastTap<350 && Math.abs(e.clientX-lastX)<30; lastTap=dbl?0:now; lastX=e.clientX; });
+    r.addEventListener("pointerup",()=>{ if (dbl){ dbl=false; setTimeout(reset,40); } });
+    let lastV=0; valEl.addEventListener("pointerup",()=>{ const now=Date.now(); if (now-lastV<350){ lastV=0; reset(); } else lastV=now; });
+    valEl.style.cursor="pointer"; valEl.title="Double-tap: reset to "+fmt(c,home);
+  }
   const minus=el("button",{type:"button"},"−"), plus=el("button",{type:"button"},"+");
   minus.addEventListener("click",()=>set(+r.value-1,true)); plus.addEventListener("click",()=>set(+r.value+1,true));
   wrap.append(el("div",{class:"row"}, minus, r, plus));
