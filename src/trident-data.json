@@ -4352,8 +4352,8 @@
        "label": "LEVEL",
        "min": 0,
        "max": 100,
-       "row": 51,
-       "off": 83,
+       "row": 49,
+       "off": 81,
        "fmt": "db24"
       },
       {
@@ -4361,8 +4361,8 @@
        "label": "LOW CUT",
        "min": 0,
        "max": 100,
-       "row": 52,
-       "off": 84,
+       "row": 50,
+       "off": 82,
        "fmt": "lowCut"
       },
       {
@@ -4370,8 +4370,8 @@
        "label": "HIGH CUT",
        "min": 0,
        "max": 100,
-       "row": 53,
-       "off": 85,
+       "row": 51,
+       "off": 83,
        "fmt": "highCut"
       }
      ]
