@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trident MIDI Monitor</title>
+<style>
+:root{--bg:#121316;--card:#1c1e23;--line:#2c2f36;--txt:#eceef2;--mute:#8d93a0;--acc:#f0a030;--ok:#4cc38a;--bad:#ef6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:calc(env(safe-area-inset-top) + 10px) 12px 40px}
+h1{font-size:18px;margin:0 0 4px}small{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;color:var(--txt);background:#2a2d34;border:1px solid #3a3e47;border-radius:10px;padding:9px 14px;min-height:40px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#1a1205;font-weight:700}
+button.mark{background:#24324a;border-color:#3a5a8a}
+label{display:flex;align-items:center;gap:6px;font-size:14px}
+input[type=text]{font:inherit;flex:1;min-width:140px;background:#14161a;color:var(--txt);border:1px solid #3a3e47;border-radius:10px;padding:8px 10px}
+#status{margin-top:6px;font-size:14px;color:var(--mute)}#status.ok{color:var(--ok)}#status.err{color:var(--bad)}
+#log{font:12px/1.45 Menlo,Consolas,monospace;max-height:60vh;overflow:auto;background:#0d0e11;border-radius:10px;padding:8px;white-space:pre-wrap;word-break:break-all}
+.l{padding:2px 0;border-bottom:1px solid #1b1d22}.t{color:#6b707a}.cc{color:#7fd3ff}.pc{color:#b7a3ff}.sx{color:#c9ced6}.ch{color:var(--acc);font-weight:700}.mk{color:#1a1205;background:var(--acc);padding:1px 6px;border-radius:4px;font-weight:700}.out{color:#6b707a}
+.note{color:var(--mute);font-size:13px}
+.stat{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}.stat b{color:var(--txt)}
+</style>
+</head>
+<body>
+<h1>TRIDENT MIDI MONITOR</h1>
+<small>Test tool: shows everything the pedal sends. Nothing is written to the pedal.</small>
+
+<div class="card">
+  <div class="row"><button id="btnConn" class="pri">Connect</button><button id="btnClear">Clear</button><button id="btnCopy">Copy log</button><button id="btnSave">Save JSON</button></div>
+  <div id="status">Not connected</div>
+</div>
+
+<div class="card">
+  <b>WATCH SETTINGS BYTES</b>
+  <div class="note">Every second the page reads the current preset (0C) and the global settings (14) and logs which bytes changed. Use it to see what tap tempo, the looper or the tuner change. (Reading is safe – nothing is written.)</div>
+  <div class="row" style="margin-top:6px"><label><input type="checkbox" id="watchP" checked> preset (0C)</label><label><input type="checkbox" id="watchG" checked> global (14)</label><label><input type="checkbox" id="hideReplies" checked> hide the watch replies themselves</label></div>
+</div>
+
+<div class="card">
+  <b>MARKERS</b>
+  <div class="note">Tap a marker right before you do something on the pedal, so you know which messages belong to which action.</div>
+  <div class="row" style="margin-top:6px">
+    <button class="mark">Tap tempo</button><button class="mark">Looper REC</button><button class="mark">Looper PLAY/STOP</button><button class="mark">Looper UNDO</button><button class="mark">Looper CLEAR</button><button class="mark">Looper on/off (hold FX)</button><button class="mark">Tuner on/off</button><button class="mark">Preset change</button><button class="mark">Block on/off</button>
+  </div>
+  <div class="row" style="margin-top:8px"><input type="text" id="custom" placeholder="Your own marker text…"><button id="btnMark">Add marker</button></div>
+</div>
+
+<div class="card">
+  <div class="stat"><span>Messages: <b id="nAll">0</b></span><span>CC: <b id="nCC">0</b></span><span>PC: <b id="nPC">0</b></span><span>SysEx: <b id="nSX">0</b></span><span>Byte changes: <b id="nCh">0</b></span></div>
+  <div id="log" style="margin-top:8px"></div>
+</div>
+
+<script>
+const HDR=[0xF0,0x43,0x58,0x70];
+let access=null, input=null, output=null, t0=performance.now(), entries=[], lastP=null, lastG=null, waiting={}, watchTimer=null;
+const cnt={all:0,cc:0,pc:0,sx:0,ch:0};
+const $=id=>document.getElementById(id);
+const hx=a=>Array.from(a).map(b=>b.toString(16).padStart(2,"0").toUpperCase()).join(" ");
+const ts=()=>((performance.now()-t0)/1000).toFixed(2).padStart(7," ");
+function unpack3(a){ const o=[]; for (let i=0;i+2<a.length;i+=3){ const v=(a[i]<<14)|(a[i+1]<<7)|a[i+2]; o.push((v>>8)&0xFF, v&0xFF); } return o; }
+function status(t,c){ const s=$("status"); s.textContent=t; s.className=c||""; }
+function upd(){ $("nAll").textContent=cnt.all; $("nCC").textContent=cnt.cc; $("nPC").textContent=cnt.pc; $("nSX").textContent=cnt.sx; $("nCh").textContent=cnt.ch; }
+function add(kind, html, data){
+  entries.push({t:+((performance.now()-t0)/1000).toFixed(3), kind, ...data});
+  const d=document.createElement("div"); d.className="l"; d.innerHTML=`<span class="t">${ts()}</span> `+html;
+  const log=$("log"), atBottom=log.scrollTop+log.clientHeight>=log.scrollHeight-30;
+  log.append(d); if (atBottom) log.scrollTop=log.scrollHeight; upd();
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function onMidi(ev){
+  const m=Array.from(ev.data); if (m.length===1 && m[0]>=0xF8) return; // clock / active sensing
+  const st=m[0]&0xF0, ch=(m[0]&0x0F)+1;
+  // replies to our own watch reads
+  if (m[0]===0xF0 && m[1]===0x43 && m[2]===0x58 && m[3]===0x70 && m[5]===0x02 && waiting[m[4]]){
+    const cmd=m[4]; waiting[cmd]=false;
+    if (cmd===0x0C){ const b=m.slice(7,-1); diffBytes("preset", lastP, b, i=>"0x"+i.toString(16).toUpperCase()); lastP=b; }
+    if (cmd===0x14){ const b=unpack3(m.slice(6,-1)).slice(0,25); diffBytes("global", lastG, b, i=>"#"+i); lastG=b; }
+    if ($("hideReplies").checked) return;
+  }
+  cnt.all++;
+  if (st===0xB0){ cnt.cc++; add("cc",`<span class="cc">CC ${m[1]} = ${m[2]}</span>  <span class="t">ch ${ch} · ${hx(m)}</span>`,{bytes:m}); }
+  else if (st===0xC0){ cnt.pc++; add("pc",`<span class="pc">Program Change ${m[1]}</span>  <span class="t">ch ${ch} · ${hx(m)}</span>`,{bytes:m}); }
+  else if (m[0]===0xF0){ cnt.sx++; const tri=m[1]===0x43&&m[2]===0x58&&m[3]===0x70;
+    const head=tri?`SysEx cmd ${hx([m[4]])} op ${hx([m[5]])} (${m.length} B)`:`SysEx (${m.length} B)`;
+    add("sysex",`<span class="sx">${head}</span>  <span class="t">${hx(m.slice(0,40))}${m.length>40?" …":""}</span>`,{bytes:m}); }
+  else add("other",`<span class="sx">${hx(m)}</span>`,{bytes:m});
+}
+function diffBytes(what, old, now, name){
+  if (!old || old.length!==now.length) return;
+  const ch=[]; for (let i=0;i<now.length;i++) if (old[i]!==now[i]) ch.push([i,old[i],now[i]]);
+  if (!ch.length) return;
+  cnt.ch+=ch.length;
+  add("change",`<span class="ch">${what.toUpperCase()} changed:</span> `+ch.map(([i,a,b])=>`${name(i)}: ${a} → ${b}`).join(", "),{what,changes:ch});
+}
+function send(cmd){ if (!output) return; waiting[cmd]=true; try { output.send([...HDR,cmd,0x00,0xF7]); } catch(e){} }
+function watch(){ if ($("watchP").checked) send(0x0C); setTimeout(()=>{ if ($("watchG").checked) send(0x14); },300); }
+
+$("btnConn").onclick=async()=>{
+  if (!navigator.requestMIDIAccess){ status("This browser has no MIDI. Use the MIDIWeb Browser app (iPhone) or Chrome / Edge (computer).","err"); return; }
+  try { access=await navigator.requestMIDIAccess({sysex:true}); } catch(e){ status("MIDI access denied: "+e.message,"err"); return; }
+  const pick=map=>{ const a=[...map.values()]; return a.find(p=>/nme|trident|nux/i.test(p.name))||a[0]; };
+  input=pick(access.inputs); output=pick(access.outputs);
+  if (!input){ status("No MIDI input found – is the pedal connected?","err"); return; }
+  [...access.inputs.values()].forEach(p=>p.onmidimessage=null);
+  input.onmidimessage=onMidi;
+  status("Connected: "+input.name+(output?"":" (no output – byte watch off)"),"ok");
+  add("info",`<span class="out">Listening on ${esc(input.name)}${output?" · reading from "+esc(output.name):""}</span>`,{});
+  clearInterval(watchTimer); if (output) watchTimer=setInterval(watch,1000);
+};
+document.querySelectorAll("button.mark").forEach(b=>b.onclick=()=>add("marker",`<span class="mk">▶ ${esc(b.textContent)}</span>`,{text:b.textContent}));
+$("btnMark").onclick=()=>{ const t=$("custom").value.trim(); if (!t) return; add("marker",`<span class="mk">▶ ${esc(t)}</span>`,{text:t}); $("custom").value=""; };
+$("btnClear").onclick=()=>{ $("log").innerHTML=""; entries=[]; Object.keys(cnt).forEach(k=>cnt[k]=0); upd(); };
+function text(){ return entries.map(e=>`${e.t.toFixed(2)}  ${e.kind}  `+(e.text||"")+(e.bytes?hx(e.bytes):"")+(e.changes?e.what+" "+e.changes.map(c=>c.join(":")).join(" "):"")).join("\n"); }
+$("btnCopy").onclick=async()=>{ try { await navigator.clipboard.writeText(text()); status("Log copied – paste it into a message","ok"); } catch(e){ prompt("Copy:",text()); } };
+$("btnSave").onclick=async()=>{
+  const name="trident-monitor-"+new Date().toISOString().slice(0,16).replace(/[:T]/g,"-")+".json", body=JSON.stringify({created:new Date().toISOString(),entries},null,1);
+  try { const f=new File([body],name,{type:"application/json"}); if (navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:name}); return; } } catch(e){ if (e.name==="AbortError") return; }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([body],{type:"application/json"})); a.download=name; document.body.append(a); a.click(); a.remove();
+};
+</script>
+</body>
+</html>
