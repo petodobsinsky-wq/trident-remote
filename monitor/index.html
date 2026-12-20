@@ -20,12 +20,16 @@ input[type=text]{font:inherit;flex:1;min-width:140px;background:#14161a;color:va
 #log{font:12px/1.45 Menlo,Consolas,monospace;max-height:60vh;overflow:auto;background:#0d0e11;border-radius:10px;padding:8px;white-space:pre-wrap;word-break:break-all}
 .l{padding:2px 0;border-bottom:1px solid #1b1d22}.t{color:#6b707a}.cc{color:#7fd3ff}.pc{color:#b7a3ff}.sx{color:#c9ced6}.ch{color:var(--acc);font-weight:700}.mk{color:#1a1205;background:var(--acc);padding:1px 6px;border-radius:4px;font-weight:700}.out{color:#6b707a}
 .note{color:var(--mute);font-size:13px}
+.gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:8px}
+.gb{background:#14161a;border:1px solid #3a3e47;border-radius:8px;padding:5px 7px;font-size:12px;cursor:pointer}.gb b{font:15px Menlo,Consolas,monospace;color:var(--txt);float:right}.gb i{display:block;font-style:normal;color:var(--mute);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gb.unk{border-color:var(--acc)}.gb.sel{background:#3a2a10}.gb.chg b{color:var(--acc)}
+input[type=number]{font:inherit;width:90px;background:#14161a;color:var(--txt);border:1px solid #3a3e47;border-radius:10px;padding:8px 10px}
 .stat{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}.stat b{color:var(--txt)}
 </style>
 </head>
 <body>
 <h1>TRIDENT MIDI MONITOR</h1>
-<small>Test tool: shows everything the pedal sends. Nothing is written to the pedal.</small>
+<small>Test tool: shows everything the pedal sends. Only the GLOBAL BYTE TEST card writes to the pedal.</small>
 
 <div class="card">
   <div class="row"><button id="btnConn" class="pri">Connect</button><button id="btnClear">Clear</button><button id="btnCopy">Copy log</button><button id="btnSave">Save JSON</button></div>
@@ -36,6 +40,13 @@ input[type=text]{font:inherit;flex:1;min-width:140px;background:#14161a;color:va
   <b>WATCH SETTINGS BYTES</b>
   <div class="note">Every second the page reads the current preset (0C) and the global settings (14) and logs which bytes changed. Use it to see what tap tempo, the looper or the tuner change. (Reading is safe – nothing is written.)</div>
   <div class="row" style="margin-top:6px"><label><input type="checkbox" id="watchP" checked> preset (0C)</label><label><input type="checkbox" id="watchG" checked> global (14)</label><label><input type="checkbox" id="hideReplies" checked> hide the watch replies themselves</label></div>
+</div>
+
+<div class="card">
+  <b>GLOBAL BYTE TEST</b>
+  <div class="note">Writes one global settings byte to find out what the unknown ones (orange) do. Changes from USB are <b>not stored</b> – they are gone after you switch the pedal off, and <b>Restore</b> puts the original values back right away. Change one byte at a time by small steps, then look at the pedal's display and listen.</div>
+  <div class="gg" id="gg"><div class="note">Connect first…</div></div>
+  <div class="row" style="margin-top:8px">Byte <b id="gIdx">#9</b> = <input type="number" id="gVal" min="0" max="255" value="0"><button id="gMinus">−1</button><button id="gPlus">+1</button><button id="gWrite" class="pri">Write</button><button id="gRestore">Restore original</button></div>
 </div>
 
 <div class="card">
@@ -77,7 +88,7 @@ function onMidi(ev){
   if (m[0]===0xF0 && m[1]===0x43 && m[2]===0x58 && m[3]===0x70 && m[5]===0x02 && waiting[m[4]]){
     const cmd=m[4]; waiting[cmd]=false;
     if (cmd===0x0C){ const b=m.slice(7,-1); diffBytes("preset", lastP, b, i=>"0x"+i.toString(16).toUpperCase()); lastP=b; }
-    if (cmd===0x14){ const b=unpack3(m.slice(6,-1)).slice(0,25); diffBytes("global", lastG, b, i=>"#"+i); lastG=b; }
+    if (cmd===0x14){ const b=unpack3(m.slice(6,-1)).slice(0,25); diffBytes("global", lastG, b, i=>"#"+i); const first=!lastG; lastG=b; if (!gOrig) gOrig=b.slice(); drawG(); if (first){ $("gVal").value=b[gSel]; } }
     if ($("hideReplies").checked) return;
   }
   cnt.all++;
@@ -97,6 +108,26 @@ function diffBytes(what, old, now, name){
 }
 function send(cmd){ if (!output) return; waiting[cmd]=true; try { output.send([...HDR,cmd,0x00,0xF7]); } catch(e){} }
 function watch(){ if ($("watchP").checked) send(0x0C); setTimeout(()=>{ if ($("watchG").checked) send(0x14); },300); }
+
+// ---- global byte test ----
+const GNAME=["Output mode","Out EQ LOW","Out EQ MID","Out EQ M-FREQ","Out EQ HIGH","PARA FOLLOW","USB REC level","USB PLAY level","USB routing","?","EXP cal min","EXP cal max","?","MIDI channel","PC IN","PC OUT","RVB/FX HOLD"];
+let gOrig=null, gSel=9;
+function pack3(bytes){ const o=[]; for (let i=0;i<bytes.length;i+=2){ const v=(bytes[i]<<8)|(bytes[i+1]||0); o.push(v>>14,(v>>7)&0x7F,v&0x7F); } return o; }
+function drawG(){
+  const g=$("gg"); if (!lastG) return; g.innerHTML="";
+  lastG.forEach((v,i)=>{ const known=GNAME[i]&&GNAME[i]!=="?"; const d=document.createElement("div");
+    d.className="gb"+(known?"":" unk")+(i===gSel?" sel":"")+(gOrig&&gOrig[i]!==v?" chg":"");
+    d.innerHTML=`#${i} <b>${v}</b><i>${known?GNAME[i]:"unknown"}${gOrig&&gOrig[i]!==v?" (was "+gOrig[i]+")":""}</i>`;
+    d.onclick=()=>{ gSel=i; $("gIdx").textContent="#"+i; $("gVal").value=v; drawG(); }; g.append(d); });
+}
+function writeG(bytes,label){
+  if (!output||!lastG) return; output.send([...HDR,0x14,0x01,...pack3(bytes),0xF7]);
+  add("marker",`<span class="mk">✎ ${esc(label)}</span>`,{text:label}); setTimeout(()=>send(0x14),250);
+}
+$("gMinus").onclick=()=>{ $("gVal").value=Math.max(0,+$("gVal").value-1); $("gWrite").click(); };
+$("gPlus").onclick=()=>{ $("gVal").value=Math.min(255,+$("gVal").value+1); $("gWrite").click(); };
+$("gWrite").onclick=()=>{ if (!lastG) return; const v=Math.max(0,Math.min(255,Math.round(+$("gVal").value||0))); const b=lastG.slice(); b[gSel]=v; writeG(b,"WRITE global #"+gSel+" = "+v+" (was "+lastG[gSel]+")"); };
+$("gRestore").onclick=()=>{ if (gOrig) writeG(gOrig.slice(),"RESTORE all global bytes to the original values"); };
 
 $("btnConn").onclick=async()=>{
   if (!navigator.requestMIDIAccess){ status("This browser has no MIDI. Use the MIDIWeb Browser app (iPhone) or Chrome / Edge (computer).","err"); return; }
