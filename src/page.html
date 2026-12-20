@@ -97,7 +97,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .pedal[data-id="BACKUP"] .pb > .cl{margin-top:14px}
 .pedal[data-id="SETTINGS"]{color:#2a2418;border-color:rgba(90,70,30,.35)}
 .pedal[data-id="SETTINGS"] .ph,.pedal[data-id="SETTINGS"] .mname,.pedal[data-id="SETTINGS"] .lbl,.pedal[data-id="SETTINGS"] .lbl span,.pedal[data-id="SETTINGS"] .cl,.pedal[data-id="SETTINGS"] .cl span,.pedal[data-id="SETTINGS"] .note,.pedal[data-id="SETTINGS"] .val{color:#2a2418}
-.pedal[data-id="SETTINGS"] .note{opacity:.75}
+.pedal[data-id="SETTINGS"] .note{opacity:.75}.pedal[data-id="SETTINGS"] .note.setwarn{opacity:1;background:rgba(180,120,20,.15);border:1px solid rgba(150,100,20,.4);border-radius:8px;padding:8px 10px;margin:4px 0 10px}
 .pedal[data-id="SETTINGS"] .pb{background:#fbf6e8;border-top:1px solid #d9cba4}
 .pedal[data-id="SETTINGS"] select{background:#fffdf6;color:#2a2418;border-color:#cdbf98}
 .pedal[data-id="SETTINGS"] .pb > button{width:100%;margin:6px 0;min-height:44px}
@@ -267,7 +267,7 @@ body.loaded .brand small{display:none}
         <li><b class="new">Delay NOTE (subdivision)</b> – 1/32 … 1/4, triplets and dotted, editable from the page.</li>
         <li><b class="new">Delay TEMPO</b> – time shown in ms and BPM, your own <b>TAP</b> button and ± BPM. Taps on the pedal show up here too.</li>
         <li><b class="new">Expression pedal assignment</b> – choose what the EXP pedal controls in each preset, with min/max and taper.</li>
-        <li><b class="new">Global settings fully mapped</b> – output mode and output EQ, MIDI channel (OMNI, 1–16), PC IN/OUT, PARA FOLLOW, reverb/FX freeze, USB levels and USB routing.</li>
+        <li><b class="new">Global settings fully mapped</b> – output mode and output EQ, MIDI channel (OMNI, 1–16), PC IN/OUT, PARA FOLLOW, reverb/FX freeze, USB levels, USB routing and PARA SETTING. Note: the pedal forgets changes made over USB at power-off unless you confirm that item in its SETTINGS menu.</li>
         <li><b class="new">Expression pedal calibration</b> from the page, step by step, with a live position.</li>
         <li><b class="new">A/B compare</b> – switch between the saved preset (A) and your edits (B).</li>
         <li><b class="new">Undo</b> for every change.</li>
@@ -1337,6 +1337,7 @@ function renderSettings(){
     const b=el("button",{type:"button",class:"pri"},"Load settings from pedal"); b.onclick=readGlobal; if (gsetBusy) b.disabled=true; body.append(b);
     p.append(body); return p;
   }
+  body.append(el("div",{class:"note setwarn"},el("b",{},"Changes here work right away but are lost when the pedal is switched off. "),"To keep one: on the pedal open SETTINGS, go to that item and confirm it. The pedal stores only the item you confirm – one setting at a time."));
   const A=artSettings(gset), pic=(svgTxt)=>{ const d=el("div",{class:"artbox setart"}); d.innerHTML=svgTxt; return d; };
   const sec=t=>el("div",{class:"setsec"},el("span",{},t));
   const tg=(i,label)=>{ const c={label,kind:"toggle",min:0,max:1}; return renderControl(c, gset[i]?1:0, v=>writeGlobal(i,v,label+" = "+(v?"ON":"OFF"))); };
