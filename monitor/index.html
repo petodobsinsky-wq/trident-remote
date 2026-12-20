@@ -110,7 +110,7 @@ function send(cmd){ if (!output) return; waiting[cmd]=true; try { output.send([.
 function watch(){ if ($("watchP").checked) send(0x0C); setTimeout(()=>{ if ($("watchG").checked) send(0x14); },300); }
 
 // ---- global byte test ----
-const GNAME=["Output mode","Out EQ LOW","Out EQ MID","Out EQ M-FREQ","Out EQ HIGH","PARA FOLLOW","USB REC level","USB PLAY level","USB routing","?","EXP cal min","EXP cal max","?","MIDI channel","PC IN","PC OUT","RVB/FX HOLD"];
+const GNAME=["Output mode","Out EQ LOW","Out EQ MID","Out EQ M-FREQ","Out EQ HIGH","PARA FOLLOW","USB REC level","USB PLAY level","USB routing","USB PARA SET","EXP cal min","EXP cal max","?","MIDI channel","PC IN","PC OUT","RVB/FX HOLD"];
 let gOrig=null, gSel=9;
 function pack3(bytes){ const o=[]; for (let i=0;i<bytes.length;i+=2){ const v=(bytes[i]<<8)|(bytes[i+1]||0); o.push(v>>14,(v>>7)&0x7F,v&0x7F); } return o; }
 function drawG(){

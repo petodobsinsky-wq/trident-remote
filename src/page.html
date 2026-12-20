@@ -1373,13 +1373,15 @@ function renderSettings(){
   body.append(lv(6,"RECORDING LEVEL"), lv(7,"PLAYBACK LEVEL"));
   const rc={label:"ROUTING MODE",kind:"select",options:["NORMAL","DRY OUT","REAMP"]};
   body.append(renderControl(rc, gset[8]&0x0F, v=>writeGlobal(8,(gset[8]&0xF0)|v,"Routing = "+rc.options[v])));
+  const ps={label:"PARA SETTING",kind:"select",options:["USER","FACTORY"]}; // global #9 (pedal USB menu): 0 USER, 1 FACTORY
+  body.append(renderControl(ps, gset[9]?1:0, v=>writeGlobal(9,v,"Para setting = "+ps.options[v])));
   body.append(el("div",{class:"note"},"Level 50 = 0 dB (default)."));
   const mapBox=el("div",{class:"mapbox"}); const mt=el("button",{type:"button",class:"maptog"}, (showMap?"▾ Hide":"▸ Show")+" raw settings bytes (for mapping)");
   mt.onclick=()=>{ showMap=!showMap; refreshSettings(); };
   body.append(mt);
   if (showMap){
     const add=x=>mapBox.append(x);
-    add(el("div",{class:"note"},"Bytes #9 and #12 are internal values the pedal menu does not show. After changing something on the pedal, tap Reload – changed bytes turn orange."));
+    add(el("div",{class:"note"},"Byte #12 is still unknown. After changing something on the pedal, tap Reload – changed bytes turn orange."));
     const grid=(title,arr,prev)=>{ add(el("div",{class:"note"},title)); const g=el("div",{class:"gbytes"}); arr.forEach((v,i)=>g.append(el("div",{class:prev&&prev[i]!==v?"chg":""},el("b",{},"#"+i),String(v)))); add(g); };
     grid("Group 14 (global, 25 bytes)", gset, gsetPrev);
     for (const k of ["18","19"]) grid("Group "+k+" ("+GX_LEN[k]+" bytes)"+(gx[k]?"":" – no reply"), gx[k]||[], gxPrev[k]);
