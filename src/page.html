@@ -1346,16 +1346,23 @@ function renderSettings(){
   const p=pedalShell("SETTINGS","SET",["#f3ead3","#ddcfa8"],true,[el("div",{class:"mname"},"Pedal settings")]);
   p.querySelector(".led").style.visibility="hidden";
   const body=el("div",{class:"pb"});
+  const customSection=()=>{
+    body.append(el("div",{class:"setsec"},el("span",{},"CUSTOM FIRMWARE")));
+    body.append(renderControl({label:"ENABLE IZ 43, 19",kind:"toggle",min:0,max:1}, cfw?1:0, v=>{ cfw=!!v; try { localStorage.setItem("tr-cfw",cfw?"1":"0"); } catch(e){} if (blob) render(curSlot); refreshSettings(); }));
+    body.append(el("div",{class:"note"}, cfw ? "Added: BIG FUZZ in BST, POLY OCT in MOD and a button that stores these settings in the pedal."
+      : "Leave this off with the original NUX firmware. Turn it on only if your pedal runs the custom firmware \"IZ 43, 19\"."));
+  };
   if (!gset){
     body.append(el("div",{class:"note"},"Global pedal settings (USB and more). They apply to all presets."));
     const b=el("button",{type:"button",class:"pri"},"Load settings from pedal"); b.onclick=readGlobal; if (gsetBusy) b.disabled=true; body.append(b);
-    p.append(body); return p;
+    customSection(); p.append(body); return p;
   }
-  body.append(el("div",{class:"note setwarn"},el("b",{},"Changes here work right away but are lost when the pedal is switched off. "),"To keep one: on the pedal open SETTINGS, go to that item (it already shows the new value) and confirm it. The pedal stores only the item you confirm and then leaves SETTINGS – open it again for the next item."));
-  const sv=el("button",{type:"button",class:"pri",id:"btnStoreSet"},"Store settings in pedal"); sv.onclick=saveGlobal; if (gsetBusy) sv.disabled=true;
-  body.append(sv, el("div",{class:"note"},"Needs the custom firmware. With the original firmware nothing is stored and you will see a message."));
-  const cf={label:"CUSTOM FIRMWARE MODELS",kind:"toggle",min:0,max:1};
-  body.append(renderControl(cf, cfw?1:0, v=>{ cfw=!!v; try { localStorage.setItem("tr-cfw",cfw?"1":"0"); } catch(e){} if (blob) render(curSlot); }));
+  customSection();
+  if (cfw){
+    body.append(el("div",{class:"note setwarn"},el("b",{},"Changes here work right away. "),"To keep them after the pedal is switched off, tap the button below. It stores all settings at once."));
+    const sv=el("button",{type:"button",class:"pri",id:"btnStoreSet"},"Store settings in pedal"); sv.onclick=saveGlobal; if (gsetBusy) sv.disabled=true; body.append(sv);
+  } else
+    body.append(el("div",{class:"note setwarn"},el("b",{},"Changes here work right away but are lost when the pedal is switched off. "),"To keep one: on the pedal open SETTINGS, go to that item (it already shows the new value) and confirm it. The pedal stores only the item you confirm and then leaves SETTINGS – open it again for the next item."));
   const A=artSettings(gset), pic=(svgTxt)=>{ const d=el("div",{class:"artbox setart"}); d.innerHTML=svgTxt; return d; };
   const sec=t=>el("div",{class:"setsec"},el("span",{},t));
   const tg=(i,label)=>{ const c={label,kind:"toggle",min:0,max:1}; return renderControl(c, gset[i]?1:0, v=>writeGlobal(i,v,label+" = "+(v?"ON":"OFF"))); };

@@ -31,6 +31,7 @@ It also works in Chrome or Edge on a PC or Mac.
 - **Expression pedal** per preset: Module, Para, Taper, Min, Max, with a curve and the live pedal position.
 - **Patch Level** and **Delay / Reverb** routing (Parallel / DLY → RVB / RVB → DLY).
 - **Pedal settings** (cream card): USB Recording Level, Playback Level and Routing Mode (message 14, like the original editor), plus a view of all 25 bytes of the global block for mapping more settings.
+- **Custom firmware switch** (Pedal settings, off by default): for pedals running the unofficial custom firmware "IZ 43, 19". It adds the models BIG FUZZ (BST) and POLY OCT (MOD) and a button that stores the global settings in the pedal. With the original NUX firmware leave it off. The firmware itself is not part of this repository.
 - **Undo and A/B compare** (saved sound vs. your edits).
 - **Backup and restore** of all presets to a file on your iPhone.
 - Graphics: every amp, pedal and cab has its own look and painted scene, WAH and PITCH BENDER as rocker pedals, animations when an effect is on.
