@@ -270,6 +270,46 @@
        "off": 44
       }
      ]
+    },
+    {
+     "id": 8,
+     "name": "BIG FUZZ",
+     "sel": 0,
+     "custom": true,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 20,
+       "off": 42
+      },
+      {
+       "k": 2,
+       "label": "TONE",
+       "min": 0,
+       "max": 100,
+       "row": 21,
+       "off": 43
+      },
+      {
+       "k": 3,
+       "label": "DRIVE",
+       "min": 0,
+       "max": 100,
+       "row": 22,
+       "off": 44
+      },
+      {
+       "k": 4,
+       "label": "MID",
+       "min": 0,
+       "max": 100,
+       "row": 23,
+       "off": 45
+      }
+     ]
     }
    ]
   },
@@ -4806,6 +4846,62 @@
        "max": 100,
        "row": 84,
        "off": 127
+      }
+     ]
+    },
+    {
+     "id": 14,
+     "name": "POLY OCT",
+     "sel": 0,
+     "custom": true,
+     "controls": [
+      {
+       "k": 1,
+       "label": "DRY",
+       "min": 0,
+       "max": 100,
+       "row": 81,
+       "off": 114
+      },
+      {
+       "k": 2,
+       "label": "OCT -1",
+       "min": 0,
+       "max": 100,
+       "row": 82,
+       "off": 115
+      },
+      {
+       "k": 3,
+       "label": "OCT +1",
+       "min": 0,
+       "max": 100,
+       "row": 83,
+       "off": 116
+      },
+      {
+       "k": 4,
+       "label": "OCT +2",
+       "min": 0,
+       "max": 100,
+       "row": 84,
+       "off": 117
+      },
+      {
+       "k": 5,
+       "label": "ATTACK",
+       "min": 0,
+       "max": 100,
+       "row": 85,
+       "off": 118
+      },
+      {
+       "k": 6,
+       "label": "FILTER",
+       "min": 0,
+       "max": 100,
+       "row": 86,
+       "off": 119
       }
      ]
     }
