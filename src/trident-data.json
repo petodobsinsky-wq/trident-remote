@@ -4881,7 +4881,7 @@
       },
       {
        "k": 4,
-       "label": "OCT +2",
+       "label": "ATTACK",
        "min": 0,
        "max": 100,
        "row": 84,
@@ -4889,19 +4889,11 @@
       },
       {
        "k": 5,
-       "label": "ATTACK",
+       "label": "FILTER",
        "min": 0,
        "max": 100,
        "row": 85,
        "off": 118
-      },
-      {
-       "k": 6,
-       "label": "FILTER",
-       "min": 0,
-       "max": 100,
-       "row": 86,
-       "off": 119
       }
      ]
     }
