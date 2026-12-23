@@ -171,6 +171,8 @@ const PEDALS={
   "MORNING DRIVE":{a:"mini",c:"#efe4c6",k:"cream",ink:"#4a2c0c",font:"serif",scene:"sunrise",fx:"plain"},
   "RED DIRT":{a:"mini",c:"#a82a1e",k:"default",ink:"#fff1dc",scene:"desert"},
   "BIG FUZZ":{a:"big",c:"#2a2d31",k:"default",ink:"#e8453a",fx:"shadow",scene:"storm"},
+  "KLON CENTAUR":{a:"big",c:"#c79a3a",k:"cream",ink:"#4a1712",fx:"plain",font:"serif",scene:"desert"},
+  "RAT":{a:"big",c:"#1b1b1d",k:"default",ink:"#f4f4f0",fx:"plain",scene:"castle"},
   "RED COMP":{a:"mini",c:"#c4281f",k:"default",ink:"#ffffff",script:1,fx:"shadow",scene:"gauge"},
   "K COMP":{a:"mini",c:"#d9dde2",k:"default",ink:"#1b1b1b",metal:1,scene:"zen",fx:"plain"},
   "STUDIO COMP":{a:"big",c:"#2b3746",k:"chrome",ink:"#dfe6ee",fx:"silver",scene:"console",art:"meter",keepArt:1},
@@ -178,6 +180,7 @@ const PEDALS={
   "WAH":{a:"rocker",c:"#1d1d1f",ink:"#cfcfcf",scene:"funk"},
   "AUTO SWELL":{a:"big",c:"#2c5a63",k:"default",ink:"#e6fbff",scene:"rewind"},
   "AUTO WAH":{a:"big",c:"#7a2f12",k:"default",ink:"#ffe9d2",scene:"funk"},
+  "OCTA FUZZ":{a:"big",c:"#5b2a86",k:"default",ink:"#ffd76a",fx:"shadow",scene:"psyche"},
   "PITCH BENDER":{a:"rocker",c:"#b3261e",ink:"#ffffff",scene:"rocket"},
   "HARMONY":{a:"compact",c:"#1f8a96",k:"boss",ink:"#ffffff",scene:"wires"},
   "CE-1":{a:"big",c:"#c9ced6",k:"default",ink:"#20314f",metal:1,font:"serif",scene:"retro70"},
@@ -207,6 +210,7 @@ const PEDALS={
   "SHIMMER":{a:"compact",c:"#e8eef8",k:"boss",ink:"#3b5ba8",scene:"aurora",nk:"#e8eeff"},
   "SHIMMER+":{a:"compact",c:"#cfe6f2",k:"boss",ink:"#1f5f7a",scene:"aurora",nk:"#e8f8ff"},
   "DUAL SHIMMER":{a:"big",c:"#2b2f55",k:"default",ink:"#cdd6ff",scene:"aurora"},
+  "CLOUD":{a:"big",c:"#dfe9f3",k:"default",ink:"#3a5674",scene:"clouds"},
   "ROOM":{a:"mini",c:"#6a4a8a",k:"default",ink:"#f3ecff",scene:"lounge"},
   "HALL":{a:"compact",c:"#26306e",k:"boss",ink:"#e6e9ff",scene:"cathedral"},
   "NOISE GATE":{a:"util",c:"#3a3f46",k:"default",ink:"#e6e9ee",scene:"castle"},
@@ -337,6 +341,11 @@ function pedalScene(kind,x,y,w,h,rx){
       b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${g})"/>`;
       b+=`<g class="spin slow" style="transform-origin:${cx}px ${y+h/2}px">`+[...Array(10)].map((_,i)=>`<path d="M${cx} ${y+h/2} q${w*.2} ${-h*.1} ${w*.28} ${h*.35}" fill="none" stroke="${["#ffcf6a","#ff7a3a","#c84ad0","#4ad0c8"][i%4]}" stroke-width="2" opacity=".7" transform="rotate(${i*36} ${cx} ${y+h/2})"/>`).join("")+`</g>`;
       b+=`<circle class="pulse" cx="${cx}" cy="${y+h/2}" r="${h*.18}" fill="#ffe7a0" style="filter:drop-shadow(0 0 6px #ffb02e)"/>`;
+      break;
+    case "clouds":
+      d+=sky(g,[[0,"#5f93c9"],[.6,"#a9cbe6"],[1,"#fbe3c4"]]);
+      b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${g})"/>`;
+      b+=[[.22,.62,.20,.55],[.80,.40,.17,.7],[.52,.52,.30,1]].map(([a,c,s,o])=>{ const X=x+w*a,Y=y+h*c,r=w*s*.42; return `<g fill="#fff" opacity="${o}"><circle cx="${(X-r).toFixed(1)}" cy="${Y.toFixed(1)}" r="${(r*.62).toFixed(1)}"/><circle cx="${(X-r*.2).toFixed(1)}" cy="${(Y-r*.45).toFixed(1)}" r="${(r*.82).toFixed(1)}"/><circle cx="${(X+r*.75).toFixed(1)}" cy="${(Y-r*.12).toFixed(1)}" r="${(r*.68).toFixed(1)}"/><rect x="${(X-r*1.6).toFixed(1)}" y="${(Y-r*.05).toFixed(1)}" width="${(r*3.05).toFixed(1)}" height="${(r*.67).toFixed(1)}" rx="${(r*.33).toFixed(1)}"/></g>`; }).join("");
       break;
     case "aurora":
       d+=sky(g,[[0,"#070b24"],[1,"#1f2d6e"]])+sky(g+"a",[[0,"#5dffb6",],[1,"#5dffb6"]]).replace(`<stop offset="1" stop-color="#5dffb6"/>`,`<stop offset="1" stop-color="#5dffb6" stop-opacity="0"/>`);

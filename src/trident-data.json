@@ -310,6 +310,70 @@
        "off": 45
       }
      ]
+    },
+    {
+     "id": 9,
+     "name": "KLON CENTAUR",
+     "sel": 0,
+     "custom": true,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 20,
+       "off": 42
+      },
+      {
+       "k": 2,
+       "label": "TREBLE",
+       "min": 0,
+       "max": 100,
+       "row": 21,
+       "off": 43
+      },
+      {
+       "k": 3,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 22,
+       "off": 44
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "name": "RAT",
+     "sel": 0,
+     "custom": true,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 20,
+       "off": 42
+      },
+      {
+       "k": 2,
+       "label": "TONE",
+       "min": 0,
+       "max": 100,
+       "row": 21,
+       "off": 43
+      },
+      {
+       "k": 3,
+       "label": "DRIVE",
+       "min": 0,
+       "max": 100,
+       "row": 22,
+       "off": 44
+      }
+     ]
     }
    ]
   },
@@ -544,6 +608,38 @@
       {
        "k": 3,
        "label": "RANGE",
+       "min": 0,
+       "max": 100,
+       "row": 27,
+       "off": 57
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "name": "OCTA FUZZ",
+     "sel": 1,
+     "custom": true,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 25,
+       "off": 55
+      },
+      {
+       "k": 2,
+       "label": "FUZZ",
+       "min": 0,
+       "max": 100,
+       "row": 26,
+       "off": 56
+      },
+      {
+       "k": 3,
+       "label": "OCTAVE",
        "min": 0,
        "max": 100,
        "row": 27,
@@ -5618,6 +5714,46 @@
       {
        "k": 3,
        "label": "SHIM",
+       "min": 0,
+       "max": 100,
+       "row": 96,
+       "off": 156
+      },
+      {
+       "k": 4,
+       "label": "TONE",
+       "min": 0,
+       "max": 100,
+       "row": 97,
+       "off": 157
+      }
+     ]
+    },
+    {
+     "id": 8,
+     "name": "CLOUD",
+     "sel": 2,
+     "custom": true,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIX",
+       "min": 0,
+       "max": 100,
+       "row": 94,
+       "off": 154
+      },
+      {
+       "k": 2,
+       "label": "DECAY",
+       "min": 0,
+       "max": 100,
+       "row": 95,
+       "off": 155
+      },
+      {
+       "k": 3,
+       "label": "SWELL",
        "min": 0,
        "max": 100,
        "row": 96,
