@@ -181,6 +181,7 @@ const PEDALS={
   "AUTO SWELL":{a:"big",c:"#2c5a63",k:"default",ink:"#e6fbff",scene:"rewind"},
   "AUTO WAH":{a:"big",c:"#7a2f12",k:"default",ink:"#ffe9d2",scene:"funk"},
   "OCTA FUZZ":{a:"big",c:"#5b2a86",k:"default",ink:"#ffd76a",fx:"shadow",scene:"psyche"},
+  "MONO SYNTH":{a:"big",c:"#1d2430",k:"chrome",ink:"#ffb454",fx:"plain",scene:"synth"},
   "PITCH BENDER":{a:"rocker",c:"#b3261e",ink:"#ffffff",scene:"rocket"},
   "HARMONY":{a:"compact",c:"#1f8a96",k:"boss",ink:"#ffffff",scene:"wires"},
   "CE-1":{a:"big",c:"#c9ced6",k:"default",ink:"#20314f",metal:1,font:"serif",scene:"retro70"},

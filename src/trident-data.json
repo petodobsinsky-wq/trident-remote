@@ -506,6 +506,76 @@
      ]
     },
     {
+     "id": 11,
+     "name": "MONO SYNTH",
+     "sel": 0,
+     "custom": true,
+     "controls": [
+      {
+       "k": 1,
+       "label": "WAVE",
+       "kind": "select",
+       "options": [
+        "SAW",
+        "SQUARE",
+        "PWM (moving pulse)",
+        "TRI (triangle)",
+        "SINE",
+        "SYNC (biting lead)",
+        "DUAL (three detuned saws)",
+        "SUB (saw + square an octave down)"
+       ],
+       "row": 25,
+       "off": 48
+      },
+      {
+       "k": 2,
+       "label": "OCTAVE",
+       "kind": "select",
+       "options": [
+        "-2",
+        "-1",
+        "0",
+        "+1"
+       ],
+       "row": 26,
+       "off": 49
+      },
+      {
+       "k": 3,
+       "label": "MIX",
+       "min": 0,
+       "max": 100,
+       "row": 27,
+       "off": 50
+      },
+      {
+       "k": 4,
+       "label": "FILTER",
+       "min": 0,
+       "max": 100,
+       "row": 28,
+       "off": 51
+      },
+      {
+       "k": 5,
+       "label": "SWEEP",
+       "min": 0,
+       "max": 100,
+       "row": 29,
+       "off": 52
+      },
+      {
+       "k": 6,
+       "label": "GLIDE",
+       "min": 0,
+       "max": 100,
+       "row": 30,
+       "off": 53
+      }
+     ]
+    },
+    {
      "id": 4,
      "name": "DR.Q",
      "sel": 1,
