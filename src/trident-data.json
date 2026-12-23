@@ -488,6 +488,70 @@
      ]
     },
     {
+     "id": 8,
+     "name": "AUTO SWELL",
+     "sel": 1,
+     "custom": true,
+     "controls": [
+      {
+       "k": 1,
+       "label": "ATTACK",
+       "min": 0,
+       "max": 100,
+       "row": 25,
+       "off": 55
+      },
+      {
+       "k": 2,
+       "label": "SENS",
+       "min": 0,
+       "max": 100,
+       "row": 26,
+       "off": 56
+      },
+      {
+       "k": 3,
+       "label": "DEPTH",
+       "min": 0,
+       "max": 100,
+       "row": 27,
+       "off": 57
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "name": "AUTO WAH",
+     "sel": 1,
+     "custom": true,
+     "controls": [
+      {
+       "k": 1,
+       "label": "SENS",
+       "min": 0,
+       "max": 100,
+       "row": 25,
+       "off": 55
+      },
+      {
+       "k": 2,
+       "label": "SPEED",
+       "min": 0,
+       "max": 100,
+       "row": 26,
+       "off": 56
+      },
+      {
+       "k": 3,
+       "label": "RANGE",
+       "min": 0,
+       "max": 100,
+       "row": 27,
+       "off": 57
+      }
+     ]
+    },
+    {
      "id": 6,
      "name": "PITCH BENDER",
      "sel": 2,
@@ -4896,6 +4960,67 @@
        "off": 118
       }
      ]
+    },
+    {
+     "id": 15,
+     "name": "POLY SYNTH",
+     "sel": 0,
+     "custom": true,
+     "controls": [
+      {
+       "k": 1,
+       "label": "SOUND",
+       "kind": "select",
+       "options": [
+        "ORGAN",
+        "VIOLIN",
+        "PAD",
+        "LEAD"
+       ],
+       "row": 81,
+       "off": 114
+      },
+      {
+       "k": 2,
+       "label": "MIX",
+       "min": 0,
+       "max": 100,
+       "row": 82,
+       "off": 115
+      },
+      {
+       "k": 3,
+       "label": "TONE",
+       "min": 0,
+       "max": 100,
+       "row": 83,
+       "off": 116
+      },
+      {
+       "k": 4,
+       "label": "SWEEP",
+       "min": 0,
+       "max": 100,
+       "row": 84,
+       "off": 117
+      },
+      {
+       "k": 5,
+       "label": "ATTACK",
+       "min": 0,
+       "max": 100,
+       "row": 85,
+       "off": 118
+      },
+      {
+       "k": 6,
+       "label": "MOTION",
+       "min": 0,
+       "max": 100,
+       "row": 86,
+       "off": 119
+      }
+     ]
     }
    ]
   },
@@ -5166,6 +5291,108 @@
        "off": 144
       }
      ]
+    },
+    {
+     "id": 6,
+     "name": "PING PONG",
+     "sel": 2,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 88,
+       "off": 141
+      },
+      {
+       "k": 2,
+       "label": "TIME",
+       "min": 0,
+       "max": 100,
+       "row": 89,
+       "off": 142,
+       "fmt": "dly",
+       "t": 4
+      },
+      {
+       "k": 3,
+       "label": "REPEAT",
+       "min": 0,
+       "max": 100,
+       "row": 90,
+       "off": 143
+      },
+      {
+       "k": 4,
+       "label": "NOTE (SUB D)",
+       "kind": "select",
+       "options": [
+        "1/32",
+        "1/8 T",
+        "1/16",
+        "1/4 T",
+        "1/8",
+        "1/8 D",
+        "1/4"
+       ],
+       "extra": true,
+       "row": 91,
+       "off": 144
+      }
+     ],
+     "custom": true
+    },
+    {
+     "id": 7,
+     "name": "REVERSE",
+     "sel": 2,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 88,
+       "off": 141
+      },
+      {
+       "k": 2,
+       "label": "TIME",
+       "min": 0,
+       "max": 100,
+       "row": 89,
+       "off": 142,
+       "fmt": "dly",
+       "t": 4
+      },
+      {
+       "k": 3,
+       "label": "REPEAT",
+       "min": 0,
+       "max": 100,
+       "row": 90,
+       "off": 143
+      },
+      {
+       "k": 4,
+       "label": "NOTE (SUB D)",
+       "kind": "select",
+       "options": [
+        "1/32",
+        "1/8 T",
+        "1/16",
+        "1/4 T",
+        "1/8",
+        "1/8 D",
+        "1/4"
+       ],
+       "extra": true,
+       "row": 91,
+       "off": 144
+      }
+     ],
+     "custom": true
     }
    ]
   },
@@ -5319,6 +5546,86 @@
       {
        "k": 4,
        "label": "PRE.D",
+       "min": 0,
+       "max": 100,
+       "row": 97,
+       "off": 157
+      }
+     ]
+    },
+    {
+     "id": 6,
+     "name": "SHIMMER+",
+     "sel": 2,
+     "custom": true,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIX",
+       "min": 0,
+       "max": 100,
+       "row": 94,
+       "off": 154
+      },
+      {
+       "k": 2,
+       "label": "DECAY",
+       "min": 0,
+       "max": 100,
+       "row": 95,
+       "off": 155
+      },
+      {
+       "k": 3,
+       "label": "SHIM",
+       "min": 0,
+       "max": 100,
+       "row": 96,
+       "off": 156
+      },
+      {
+       "k": 4,
+       "label": "TONE",
+       "min": 0,
+       "max": 100,
+       "row": 97,
+       "off": 157
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "name": "DUAL SHIMMER",
+     "sel": 2,
+     "custom": true,
+     "controls": [
+      {
+       "k": 1,
+       "label": "MIX",
+       "min": 0,
+       "max": 100,
+       "row": 94,
+       "off": 154
+      },
+      {
+       "k": 2,
+       "label": "DECAY",
+       "min": 0,
+       "max": 100,
+       "row": 95,
+       "off": 155
+      },
+      {
+       "k": 3,
+       "label": "SHIM",
+       "min": 0,
+       "max": 100,
+       "row": 96,
+       "off": 156
+      },
+      {
+       "k": 4,
+       "label": "TONE",
        "min": 0,
        "max": 100,
        "row": 97,

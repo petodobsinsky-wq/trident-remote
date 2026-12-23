@@ -9,6 +9,7 @@
 <style>
 :root{--bg:#121316;--card:#1c1e23;--line:#2c2f36;--txt:#eceef2;--mute:#8d93a0;--ok:#4cc38a;--bad:#ef6b6b;--acc:#f0a030}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0;max-width:100%;overflow-x:clip;overscroll-behavior-x:none;touch-action:manipulation;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 header{position:sticky;top:0;z-index:10;background:#121316;border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 8px) 14px 10px}
 .top{display:flex;align-items:center;gap:10px}
@@ -163,6 +164,27 @@ button.warn{background:#b3261e !important;border-color:#e0574f !important;color:
 #sheet .sh{display:flex;align-items:center;margin-bottom:6px}
 #sheet .sh b{flex:1;font-size:16px}
 body.loaded .brand small{display:none}
+.fwsw{display:flex;gap:4px;padding:4px;margin:2px 0 8px;border-radius:12px;background:rgba(0,0,0,.35);border:1px solid var(--line)}
+.fwsw button{flex:1;min-width:0;min-height:46px;border:0;border-radius:9px;background:transparent;color:#cfd3da;font-weight:700}
+.fwsw button.act{background:var(--acc);color:#1a1205}
+.fwsw button:focus-visible,#btnConnect:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#intro h2:not(:first-child){margin-top:16px}
+/* ---- NEW LIGHT: look of the page with the custom firmware ---- */
+#dawn{position:fixed;left:0;top:0;z-index:-1;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated;pointer-events:none}
+body.nl{--bg:#0d0b20;--card:rgba(20,15,42,.86);--line:rgba(255,214,160,.2);--txt:#fff6e6;--mute:#cdbfd2;--acc:#ffc26b;background:transparent}
+html:has(body.nl){background:#0d0b20}
+body.nl header{background:rgba(15,12,34,.9);border-bottom-color:rgba(255,214,160,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+body.nl .brand{letter-spacing:2.5px;font-size:17px;color:#ffe9b8}
+body.nl .brand small{display:block;color:var(--acc);letter-spacing:1.5px;font-weight:600}
+body.nl button:not(.pri):not(.act):not(.on):not(.warn){border-color:rgba(255,214,160,.24)}
+body.nl #hero{display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 8px;min-height:min(54vh,430px);color:#fff3d6}
+body.nl #hero[hidden],body.nl.loaded #hero{display:none}
+body.nl .nl-word{width:min(82%,488px);height:auto;filter:drop-shadow(0 3px 0 rgba(13,11,32,.75))}
+body.nl .nl-verse{width:min(48%,280px);height:auto;color:var(--acc);filter:drop-shadow(0 3px 0 rgba(13,11,32,.75))}
+body.nl.loaded:before{content:"";position:fixed;inset:0;z-index:-1;background:rgba(10,8,26,.42);pointer-events:none}
+body.nl .pedal{border-color:rgba(255,214,160,.22);box-shadow:0 8px 22px rgba(6,4,20,.55),inset 0 1px 0 rgba(255,236,200,.12)}
+body.nl #sheet .in{background:#1b1538}
+body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
 .ampinfo{font-size:14px;line-height:1.45;color:#e6d9c4;background:rgba(0,0,0,.25);border-left:3px solid var(--acc);border-radius:8px;padding:8px 10px;margin:8px 0 4px}
 .vswitch{display:flex;align-items:center;gap:0;margin:10px 0 2px;width:max-content;border:1px solid rgba(255,255,255,.12);border-radius:11px;overflow:hidden;background:#1a1c21}
 .vswitch span{padding:0 10px;font-size:11px;font-weight:800;letter-spacing:1px;color:#8d93a0}
@@ -212,7 +234,7 @@ body.loaded .brand small{display:none}
 <body>
 <header>
   <div class="top">
-    <div class="brand">TRIDENT REMOTE<small>unofficial controller for NUX Trident</small></div>
+    <div class="brand"><span id="brandName">TRIDENT REMOTE</span><small id="brandSub">unofficial controller for NUX Trident</small></div>
     <div class="sp"></div>
     <button id="btnRead" disabled title="Reload">↻</button>
     <button id="btnConnect" class="pri">Connect</button>
@@ -238,7 +260,11 @@ body.loaded .brand small{display:none}
   <div id="status">Not connected</div>
 </header>
 <main>
+  <div id="hero" hidden></div>
   <div id="intro" class="card">
+    <h2>WHICH FIRMWARE IS IN YOUR PEDAL?</h2>
+    <div class="fwsw" role="group" aria-label="Firmware in your pedal"><button id="fwNux" type="button">Original NUX</button><button id="fwNew" type="button">NEW LIGHT</button></div>
+    <div class="note" id="fwNote"></div>
     <h2>GETTING STARTED</h2>
     <div class="note">1. Connect the Trident to your iPhone or iPad with a Lightning (or USB-C) to USB adapter.<br>2. Open this page in the MIDIWeb Browser app (Safari has no MIDI support).<br>3. Tap <b>Connect</b>.</div>
     <div class="note">Changes go to the current preset. Tap Save to store them in the pedal permanently.</div>
@@ -371,6 +397,24 @@ function setStatus(t, cls){ const s=$("status"); s.textContent=t; s.className=cl
 let toastT=null;
 function toast(t, cls){ const e=$("toast"); e.textContent=t; e.className="show "+(cls||""); clearTimeout(toastT); toastT=setTimeout(()=>e.className="", 2600); }
 
+// ---------- Original NUX firmware or NEW LIGHT ----------
+function applyFirmware(){
+  document.body.classList.toggle("nl",cfw);
+  document.title = cfw ? "NEW LIGHT" : "Trident Remote";
+  document.querySelector("meta[name=theme-color]").content = cfw ? "#0f0c22" : "#121316";
+  $("brandName").textContent = cfw ? "NEW LIGHT" : "TRIDENT REMOTE";
+  $("brandSub").textContent = cfw ? "IZ 43, 19" : "unofficial controller for NUX Trident";
+  $("hero").hidden=!cfw; if (cfw && !$("hero").innerHTML) $("hero").innerHTML=NL_LOGO+NL_VERSE;
+  for (const [id,on] of [["fwNux",!cfw],["fwNew",cfw]]){ $(id).classList.toggle("act",on); $(id).setAttribute("aria-pressed",on); }
+  $("fwNote").textContent = cfw ? "Unofficial controller for a NUX Trident with the NEW LIGHT firmware (IZ 43, 19). All added effects are available." : "Choose NEW LIGHT only if your pedal shows the sunrise or IZ 43, 19 when it starts.";
+  if (cfw) dawn.on(output ? 1 : .55); else dawn.off();
+  if (typeof setHeaderVar==="function") setHeaderVar();
+}
+function setFirmware(on){
+  cfw=!!on; try { localStorage.setItem("tr-cfw",cfw?"1":"0"); } catch(e){}
+  applyFirmware(); if (blob) render(curSlot); refreshSettings();
+}
+
 // ---------- MIDI ----------
 function isTrident(m){ return m.length>=7 && m[0]===0xF0 && m[1]===0x43 && m[2]===0x58 && m[3]===0x70 && m[m.length-1]===0xF7; }
 function isTridentPort(n){ n=(n||"").toLowerCase(); return n.includes("nme-5")||n.includes("nme5")||n.includes("trident"); }
@@ -408,7 +452,7 @@ async function connect(){
   input.onmidimessage = onMidi;
   access.onstatechange = ev => { if (ev.port && isTridentPort(ev.port.name) && ev.port.state==="disconnected"){ disconnect(); setStatus("Trident disconnected","err"); } };
   $("btnConnect").textContent="Disconnect"; $("btnRead").disabled=false; $("btnTest").disabled=false;
-  setStatus("Connected: "+input.name,"on");
+  setStatus("Connected: "+input.name,"on"); if (cfw) dawn.to(1);
   try { const r=await request(CMD.HANDSHAKE,0x01,[2,0,1,0,0,0,0,0]); diag("Handshake: "+hx(r)); } catch(e){ diag("Handshake: no reply"); }
   try { const r=await request(CMD.CCTABLE); const t=r.slice(6,-1); if (t.length>=104){ ccTable=t; diag("CC table loaded"); } } catch(e){ diag("CC table: "+e.message+" (using default)"); }
   await readPreset(true);
@@ -418,7 +462,7 @@ async function connect(){
 function disconnect(){
   clearInterval(pollTimer); if (input) input.onmidimessage=null;
   try { input?.close?.(); output?.close?.(); } catch{}
-  input=output=null; $("pbar").hidden=true; $("btnConnect").textContent="Connect"; $("btnRead").disabled=true; $("btnTest").disabled=true; setStatus("Not connected");
+  input=output=null; $("pbar").hidden=true; $("btnConnect").textContent="Connect"; $("btnRead").disabled=true; $("btnTest").disabled=true; setStatus("Not connected"); if (cfw) dawn.to(.55);
 }
 function ccFor(row){ return ccTable && ccTable[row]!==undefined && ccTable[row]<128 ? ccTable[row] : row; }
 function sendRow(row, val, label, check){
@@ -506,8 +550,9 @@ function blockState(id){
   const sel = B.selOff!=null ? Math.min(2,blob[B.selOff]) : 0;
   const hOff = B.headers[sel];
   const h = blob[hOff];
-  // Custom firmware: POLY OCT is the 10th chorus-group type. Presets store it as 10 with selector 0, CC uses 14.
-  const model = id==="MOD" && sel===0 && (h&0x3F)===10 ? 14 : h&0x3F;
+  // Custom firmware: types added to a group. Presets number them within the group, CC uses the numbers after the original types:
+  // POLY OCT 10 -> 14 and POLY SYNTH 11 -> 15 (MOD, selector 0), AUTO SWELL 6 -> 8 and AUTO WAH 7 -> 9 (FX, selector 1).
+  const t = h&0x3F, model = id==="MOD" && sel===0 && t>=10 ? t+4 : id==="FX" && sel===1 && t>=6 ? t+2 : t;
   return { hOff, header:h, model, enabled:(h&0x40)===0 };
 }
 // Trident.exe device constants (0x4468a6): last factory cab 28, USER 29, and cab numbers from 30 on are the
@@ -611,6 +656,7 @@ async function loadNames(){
 }
 
 /*ART*/
+/*NEWLIGHT*/
 // ---------- UI ----------
 function el(tag, attrs={}, ...kids){ const e=document.createElement(tag); for (const [k,v] of Object.entries(attrs)){ if (k.startsWith("on")) e.addEventListener(k.slice(2),v); else if (k==="style") e.style.cssText=v; else e.setAttribute(k,v); } kids.flat().forEach(k=>e.append(k)); return e; }
 function presetName(src){
@@ -1348,9 +1394,9 @@ function renderSettings(){
   const body=el("div",{class:"pb"});
   const customSection=()=>{
     body.append(el("div",{class:"setsec"},el("span",{},"CUSTOM FIRMWARE")));
-    body.append(renderControl({label:"ENABLE IZ 43, 19",kind:"toggle",min:0,max:1}, cfw?1:0, v=>{ cfw=!!v; try { localStorage.setItem("tr-cfw",cfw?"1":"0"); } catch(e){} if (blob) render(curSlot); refreshSettings(); }));
-    body.append(el("div",{class:"note"}, cfw ? "Added: BIG FUZZ in BST, POLY OCT in MOD and a button that stores these settings in the pedal."
-      : "Leave this off with the original NUX firmware. Turn it on only if your pedal runs the custom firmware \"IZ 43, 19\"."));
+    body.append(renderControl({label:"NEW LIGHT (IZ 43, 19)",kind:"toggle",min:0,max:1}, cfw?1:0, v=>setFirmware(v)));
+    body.append(el("div",{class:"note"}, cfw ? "Added: BIG FUZZ in BST, POLY OCT in MOD, SHIMMER+ and DUAL SHIMMER in RVB (firmware version 2 or newer), PING PONG (version 3) and REVERSE (version 4) in DLY, AUTO SWELL and AUTO WAH in FX and POLY SYNTH in MOD (version 5), and a button that stores these settings in the pedal. With DUAL SHIMMER the reverb is always on and the REVERB switch only turns the shimmer on and off. POLY SYNTH: 50 on TONE, SWEEP, ATTACK and MOTION is the chosen SOUND as designed. AUTO WAH: SPEED 0 follows your picking, above 70 it follows the tapped tempo."
+      : "Leave this off with the original NUX firmware. Turn it on only if your pedal runs the custom firmware NEW LIGHT (IZ 43, 19)."));
   };
   if (!gset){
     body.append(el("div",{class:"note"},"Global pedal settings (USB and more). They apply to all presets."));
@@ -1731,7 +1777,10 @@ $("btnSave").onclick=()=>{ if (!blob) return; nameDraft=null; renderSaveSheet();
 $("sheetClose").onclick=()=>{ $("sheet").hidden=true; };
 $("sheet").addEventListener("click",e=>{ if (e.target.id==="sheet") $("sheet").hidden=true; });
 $("btnOrder").onclick=()=>{ orderEdit=!orderEdit; if (orderEdit) openId=null; if (blob) render(curSlot); if (orderEdit && view!=="chain"){ const y=$("pedals").getBoundingClientRect().top+window.scrollY-document.querySelector("header").offsetHeight-8; window.scrollTo({top:y}); } };
-addEventListener("resize",setHeaderVar);
+addEventListener("resize",()=>{ setHeaderVar(); dawn.draw(); });
+$("fwNux").onclick=()=>setFirmware(false);
+$("fwNew").onclick=()=>setFirmware(true);
+applyFirmware();
 $("btnCopy").onclick=()=>{ navigator.clipboard?.writeText(diagLines.join("\n")).then(()=>toast("Copied","ok")).catch(()=>toast("Copy not available")); };
 if (!navigator.requestMIDIAccess){ setStatus("This browser has no MIDI. Open the page in the MIDIWeb Browser app.","err"); }
 </script>

@@ -176,6 +176,8 @@ const PEDALS={
   "STUDIO COMP":{a:"big",c:"#2b3746",k:"chrome",ink:"#dfe6ee",fx:"silver",scene:"console",art:"meter",keepArt:1},
   "DR.Q":{a:"mini",c:"#9aa3ad",k:"default",ink:"#5b2a8a",metal:1,script:1,scene:"pond",nk:"#f3e8ff"},
   "WAH":{a:"rocker",c:"#1d1d1f",ink:"#cfcfcf",scene:"funk"},
+  "AUTO SWELL":{a:"big",c:"#2c5a63",k:"default",ink:"#e6fbff",scene:"rewind"},
+  "AUTO WAH":{a:"big",c:"#7a2f12",k:"default",ink:"#ffe9d2",scene:"funk"},
   "PITCH BENDER":{a:"rocker",c:"#b3261e",ink:"#ffffff",scene:"rocket"},
   "HARMONY":{a:"compact",c:"#1f8a96",k:"boss",ink:"#ffffff",scene:"wires"},
   "CE-1":{a:"big",c:"#c9ced6",k:"default",ink:"#20314f",metal:1,font:"serif",scene:"retro70"},
@@ -188,6 +190,7 @@ const PEDALS={
   "CE-2":{a:"compact",c:"#6fb3e3",k:"boss",ink:"#0c2340",scene:"balloon",nk:"#ffffff"},
   "SCH-1":{a:"mini",c:"#cfd3d8",k:"default",ink:"#1b1b1b",metal:1,scene:"rain",nk:"#e8f0f6"},
   "POLY OCT":{a:"big",c:"#d6dbe0",k:"default",ink:"#1f3f8a",metal:1,scene:"organ"},
+  "POLY SYNTH":{a:"big",c:"#2a2140",k:"default",ink:"#f0e6ff",scene:"organ"},
   "TREMOLO":{a:"ts",c:"#c2602a",k:"default",ink:"#fff4e6",scene:"surf",font:"script"},
   "PHASE 90":{a:"mini",c:"#ec6a12",k:"default",ink:"#1b1b1b",script:1,single:1,scene:"saturn",nk:"#ffd9a8"},
   "PHASE 100":{a:"mini",c:"#6f8f3a",k:"default",ink:"#f6f8ee",scene:"moons"},
@@ -197,9 +200,13 @@ const PEDALS={
   "TAPE ECHO":{a:"big",c:"#5a4a3a",k:"cream",ink:"#f3e2bd",fx:"gold",font:"serif",scene:"atomic",art:"reels",keepArt:1},
   "DIGI DELAY":{a:"compact",c:"#e9ebee",k:"boss",ink:"#1b1b1b",scene:"lcd"},
   "PAN DELAY":{a:"ts",c:"#265f93",k:"default",ink:"#e9f2fb",scene:"pingpong"},
+  "PING PONG":{a:"big",c:"#1f6b4a",k:"default",ink:"#eafff4",scene:"pingpong"},
+  "REVERSE":{a:"big",c:"#4a2352",k:"default",ink:"#ffe9f6",scene:"rewind"},
   "SPRING":{a:"big",c:"#2f4b5a",k:"chrome",ink:"#d9eef8",fx:"silver",font:"script",scene:"surfspring"},
   "PLATE":{a:"big",c:"#5b636d",k:"default",ink:"#f0f2f4",metal:1,scene:"stage"},
   "SHIMMER":{a:"compact",c:"#e8eef8",k:"boss",ink:"#3b5ba8",scene:"aurora",nk:"#e8eeff"},
+  "SHIMMER+":{a:"compact",c:"#cfe6f2",k:"boss",ink:"#1f5f7a",scene:"aurora",nk:"#e8f8ff"},
+  "DUAL SHIMMER":{a:"big",c:"#2b2f55",k:"default",ink:"#cdd6ff",scene:"aurora"},
   "ROOM":{a:"mini",c:"#6a4a8a",k:"default",ink:"#f3ecff",scene:"lounge"},
   "HALL":{a:"compact",c:"#26306e",k:"boss",ink:"#e6e9ff",scene:"cathedral"},
   "NOISE GATE":{a:"util",c:"#3a3f46",k:"default",ink:"#e6e9ee",scene:"castle"},
@@ -484,6 +491,11 @@ function pedalScene(kind,x,y,w,h,rx){
       b+=`<path d="M${x+w*.2} ${y+h*.55} Q${x+w*.35} ${y+h*.1} ${x+w*.5} ${y+h*.5} Q${x+w*.65} ${y+h*.1} ${x+w*.8} ${y+h*.55}" stroke="#fff" stroke-dasharray="2 3" fill="none" opacity=".8"/>`;
       b+=[[.12,"#c4281f",-30],[.88,"#111",30]].map(([a,col,rot])=>`<g transform="translate(${x+w*a} ${y+h*.62}) rotate(${rot})"><rect x="-1.6" y="4" width="3.2" height="10" rx="1" fill="#8a5a2a"/><ellipse rx="7" ry="8" fill="${col}"/></g>`).join("");
       b+=`<circle class="pulse" cx="${x+w*.65}" cy="${y+h*.3}" r="3" fill="#fff"/>`;
+      break;
+    case "rewind":
+      b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#1c1024"/>`;
+      { const N=Math.floor(w/5); for (let i=0;i<N;i++){ const f=(i%Math.ceil(N/3))/Math.ceil(N/3), q=2+h*.62*Math.pow(f,1.8); b+=`<rect x="${(x+3+i*5).toFixed(1)}" y="${(y+h*.5-q/2).toFixed(1)}" width="2.6" height="${q.toFixed(1)}" rx="1" fill="#ff8ac4" opacity="${(.35+.65*f).toFixed(2)}"/>`; } }
+      b+=`<g class="pulse" fill="#fff">${[-9,1].map(o=>`<path d="M${cx+o} ${y+h*.5} l9 -7 v14Z"/>`).join("")}</g>`;
       break;
     case "surfspring":
       d+=sky(g,[[0,"#ffe6a0"],[1,"#ffb070"]])+sky(g+"w",[[0,"#2ab0c4"],[1,"#0a4a66"]]);
