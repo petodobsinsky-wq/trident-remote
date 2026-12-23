@@ -297,6 +297,7 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
         <li><b class="new">Expression pedal calibration</b> from the page, step by step, with a live position.</li>
         <li><b class="new">A/B compare</b> – switch between the saved preset (A) and your edits (B).</li>
         <li><b class="new">Undo</b> for every change.</li>
+        <li><b class="new">Level match</b> – strum the same chord in several presets and the page evens out their loudness with AMP LEVEL or PATCH LEVEL, with +1 to +3 dB for solos or presets with the boost on (Chrome or Edge on a computer; on iPhone and iPad MIDIWeb 1.9 or newer, not tested yet).</li>
         <li><b class="new">Search presets by name</b> – the 🔍 button next to the preset list.</li>
         <li><b class="new">Share a preset as a link</b> – see below.</li>
       </ul>
@@ -457,7 +458,7 @@ async function connect(){
   try { const r=await request(CMD.CCTABLE); const t=r.slice(6,-1); if (t.length>=104){ ccTable=t; diag("CC table loaded"); } } catch(e){ diag("CC table: "+e.message+" (using default)"); }
   await readPreset(true);
   if (sysexOk) loadNames();
-  clearInterval(pollTimer); pollTimer=setInterval(()=>{ if (!isTouching() && !verify) readPreset(false); }, 2000);
+  clearInterval(pollTimer); pollTimer=setInterval(()=>{ if (!isTouching() && !verify && !lm.busy) readPreset(false); }, 2000);
 }
 function disconnect(){
   clearInterval(pollTimer); if (input) input.onmidimessage=null;
@@ -657,6 +658,7 @@ async function loadNames(){
 
 /*ART*/
 /*NEWLIGHT*/
+/*LEVELS*/
 // ---------- UI ----------
 function el(tag, attrs={}, ...kids){ const e=document.createElement(tag); for (const [k,v] of Object.entries(attrs)){ if (k.startsWith("on")) e.addEventListener(k.slice(2),v); else if (k==="style") e.style.cssText=v; else e.setAttribute(k,v); } kids.flat().forEach(k=>e.append(k)); return e; }
 function presetName(src){
@@ -688,6 +690,7 @@ function render(slot){
   });
   box.append(renderExp());
   box.append(renderGlobal());
+  box.append(renderLevels());
   box.append(renderSettings());
   box.append(renderPatchFile());
   box.append(renderBackup());
