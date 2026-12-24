@@ -1826,10 +1826,15 @@ let lm={busy:false, stop:false, skip:null, msg:"", devs:null, dev:"", sel:null, 
 const lmPar = () => lm.par==='patch' ? 'PATCH LEVEL' : 'LEVEL';
 function lmRefresh(){ const o=document.querySelector(".pedal[data-id='LEVELS']"); if (o) o.replaceWith(renderLevels()); }
 function lmSay(t){ lm.msg=t; const m=document.getElementById("lmMsg"); if (m) m.textContent=t; }
+// iOS refuses audio input while the page's audio session is set to playback only (MIDIWeb seems to set it so), so ask for both directions first.
+function lmSession(){
+  const a=navigator.audioSession; if (!a) return;
+  try { const was=a.type; if (was!=="play-and-record") a.type="play-and-record"; diag("Audio session: "+was+" → "+a.type); } catch(e){ diag("Audio session: "+e.message); }
+}
 async function lmDevices(){
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ toast("✗ This browser gives the page no audio input. Update MIDIWeb, or use Chrome or Edge on a computer.","bad"); return; }
   try {
-    const s=await navigator.mediaDevices.getUserMedia({audio:true}); s.getTracks().forEach(t=>t.stop());
+    lmSession(); const s=await navigator.mediaDevices.getUserMedia({audio:true}); s.getTracks().forEach(t=>t.stop());
     lm.devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="audioinput" && d.deviceId!=="default" && d.deviceId!=="communications");
     const t=lm.devs.find(d=>/trident|nme-?5|nux/i.test(d.label)); if (!lm.devs.some(d=>d.deviceId===lm.dev)) lm.dev=(t||lm.devs[0]||{deviceId:""}).deviceId;
     diag("Audio inputs: "+(lm.devs.map(d=>d.label).join(", ")||"none"));
@@ -1839,7 +1844,7 @@ async function lmDevices(){
 async function lmOpen(){
   lmClose();
   // The browser's voice processing would level the signal by itself, so it must be off.
-  lm.stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:lm.dev?{exact:lm.dev}:undefined, echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:{ideal:2}}});
+  lmSession(); lm.stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:lm.dev?{exact:lm.dev}:undefined, echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:{ideal:2}}});
   const tr=lm.stream.getAudioTracks()[0], g=tr.getSettings ? tr.getSettings() : {};
   if (g.autoGainControl===true || g.noiseSuppression===true) throw new Error("the browser keeps its automatic volume on for this input");
   tr.onended=()=>{ lm.stop=true; if (lm.skip) lm.skip("audio input disconnected"); };
