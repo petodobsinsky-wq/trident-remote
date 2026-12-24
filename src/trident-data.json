@@ -5187,6 +5187,66 @@
        "off": 119
       }
      ]
+    },
+    {
+     "id": 16,
+     "name": "PIANO SYNTH",
+     "sel": 0,
+     "custom": true,
+     "controls": [
+      {
+       "k": 1,
+       "label": "TYPE",
+       "kind": "select",
+       "options": [
+        "RHODES",
+        "CLAVINET",
+        "GRAND"
+       ],
+       "row": 81,
+       "off": 114
+      },
+      {
+       "k": 2,
+       "label": "MIX",
+       "min": 0,
+       "max": 100,
+       "row": 82,
+       "off": 115
+      },
+      {
+       "k": 3,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 83,
+       "off": 116
+      },
+      {
+       "k": 4,
+       "label": "TONE",
+       "min": 0,
+       "max": 100,
+       "row": 84,
+       "off": 117
+      },
+      {
+       "k": 5,
+       "label": "DECAY",
+       "min": 0,
+       "max": 100,
+       "row": 85,
+       "off": 118
+      },
+      {
+       "k": 6,
+       "label": "MOTION",
+       "min": 0,
+       "max": 100,
+       "row": 86,
+       "off": 119
+      }
+     ]
     }
    ]
   },

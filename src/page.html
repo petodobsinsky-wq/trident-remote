@@ -584,7 +584,7 @@ function blockState(id){
   const hOff = B.headers[sel];
   const h = blob[hOff];
   // Custom firmware: types added to a group. Presets number them within the group, CC uses the numbers after the original types:
-  // POLY OCT 10 -> 14 and POLY SYNTH 11 -> 15 (MOD, selector 0), AUTO SWELL 6 -> 8, AUTO WAH 7 -> 9 and OCTA FUZZ 8 -> 10 (FX, selector 1), MONO SYNTH 4 -> 11 (FX, selector 0).
+  // POLY OCT 10 -> 14, POLY SYNTH 11 -> 15 and PIANO SYNTH 12 -> 16 (MOD, selector 0), AUTO SWELL 6 -> 8, AUTO WAH 7 -> 9 and OCTA FUZZ 8 -> 10 (FX, selector 1), MONO SYNTH 4 -> 11 (FX, selector 0).
   const t = h&0x3F, model = id==="MOD" && sel===0 && t>=10 ? t+4 : id==="FX" && sel===1 && t>=6 ? t+2 : id==="FX" && sel===0 && t>=4 ? t+7 : t;
   return { hOff, header:h, model, enabled:(h&0x40)===0 };
 }
@@ -1538,7 +1538,7 @@ function renderSettings(){
   const customSection=()=>{
     body.append(el("div",{class:"setsec"},el("span",{},"CUSTOM FIRMWARE")));
     body.append(renderControl({label:"NEW LIGHT (IZ 43, 19)",kind:"toggle",min:0,max:1}, cfw?1:0, v=>setFirmware(v)));
-    body.append(el("div",{class:"note"}, cfw ? "Added: BIG FUZZ in BST, POLY OCT in MOD, SHIMMER+ and DUAL SHIMMER in RVB (firmware version 2 or newer), PING PONG (version 3) and REVERSE (version 4) in DLY, AUTO SWELL and AUTO WAH in FX and POLY SYNTH in MOD (version 5), CLOUD in RVB and the drum machine in the looper (version 7), the LOOPER card on this page (version 8), KLON CENTAUR and RAT in BST and OCTA FUZZ in FX (version 9), MONO SYNTH in FX (version 10), and a button that stores these settings in the pedal. With DUAL SHIMMER the reverb is always on and the REVERB switch only turns the shimmer on and off. POLY SYNTH: 50 on TONE, SWEEP, ATTACK and MOTION is the chosen SOUND as designed. AUTO WAH: SPEED 0 follows your picking, above 70 it follows the tapped tempo."
+    body.append(el("div",{class:"note"}, cfw ? "Added: BIG FUZZ in BST, POLY OCT in MOD, SHIMMER+ and DUAL SHIMMER in RVB (firmware version 2 or newer), PING PONG (version 3) and REVERSE (version 4) in DLY, AUTO SWELL and AUTO WAH in FX and POLY SYNTH in MOD (version 5), CLOUD in RVB and the drum machine in the looper (version 7), the LOOPER card on this page (version 8), KLON CENTAUR and RAT in BST and OCTA FUZZ in FX (version 9), MONO SYNTH in FX (version 10), PIANO SYNTH in MOD (version 15), and a button that stores these settings in the pedal. With DUAL SHIMMER the reverb is always on and the REVERB switch only turns the shimmer on and off. POLY SYNTH: 50 on TONE, SWEEP, ATTACK and MOTION is the chosen SOUND as designed. PIANO SYNTH: every pick strikes a key; LEVEL is the volume of the whole effect, DECAY above 50 works like a sustain pedal, and MOTION is the tremolo of RHODES, the wah of CLAVINET and the detuning of GRAND. AUTO WAH: SPEED 0 follows your picking, above 70 it follows the tapped tempo."
       : "Leave this off with the original NUX firmware. Turn it on only if your pedal runs the custom firmware NEW LIGHT (IZ 43, 19)."));
   };
   if (!gset){

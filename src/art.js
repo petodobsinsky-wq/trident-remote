@@ -195,6 +195,7 @@ const PEDALS={
   "SCH-1":{a:"mini",c:"#cfd3d8",k:"default",ink:"#1b1b1b",metal:1,scene:"rain",nk:"#e8f0f6"},
   "POLY OCT":{a:"big",c:"#d6dbe0",k:"default",ink:"#1f3f8a",metal:1,scene:"organ"},
   "POLY SYNTH":{a:"big",c:"#2a2140",k:"default",ink:"#f0e6ff",scene:"organ"},
+  "PIANO SYNTH":{a:"big",c:"#5b1f1a",k:"cream",ink:"#f6e7c8",wood:1,fx:"gold",font:"serif",scene:"piano"},
   "TREMOLO":{a:"ts",c:"#c2602a",k:"default",ink:"#fff4e6",scene:"surf",font:"script"},
   "PHASE 90":{a:"mini",c:"#ec6a12",k:"default",ink:"#1b1b1b",script:1,single:1,scene:"saturn",nk:"#ffd9a8"},
   "PHASE 100":{a:"mini",c:"#6f8f3a",k:"default",ink:"#f6f8ee",scene:"moons"},
@@ -452,6 +453,12 @@ function pedalScene(kind,x,y,w,h,rx){
       b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${g})"/>`;
       b+=[...Array(17)].map((_,i)=>{ const k=Math.abs(i-8), ph=h*(.8-k*.06), X=x+w*.12+i*w*.045; return `<rect x="${X}" y="${y+h*.85-ph}" width="${w*.032}" height="${ph}" rx="3" fill="url(#gold)"/><rect x="${X+1}" y="${y+h*.85-ph*.25}" width="${w*.032-2}" height="2" fill="#3a2412"/>`; }).join("");
       b+=`<rect x="${x}" y="${y+h*.85}" width="${w}" height="${h*.15}" fill="#f3ecdc"/>`+[...Array(24)].map((_,i)=>[1,2,4,5,6].includes(i%7)?`<rect x="${x+i*w/24+w/48}" y="${y+h*.85}" width="${w/40}" height="${h*.09}" fill="#111"/>`:"").join("");
+      break;
+    case "piano":
+      d+=sky(g,[[0,"#20242c"],[1,"#07080a"]]);
+      b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${g})"/><path d="M${x+w*.2} ${y+h*.62} L${x+w*.2} ${y+h*.3} Q${x+w*.2} ${y+h*.12} ${x+w*.34} ${y+h*.12} L${x+w*.46} ${y+h*.12} Q${x+w*.56} ${y+h*.12} ${x+w*.6} ${y+h*.3} Q${x+w*.64} ${y+h*.46} ${x+w*.74} ${y+h*.48} Q${x+w*.8} ${y+h*.5} ${x+w*.8} ${y+h*.62} Z" fill="#0c0d10" stroke="url(#gold)" stroke-width="1.6"/>`;
+      b+=[...Array(12)].map((_,i)=>{ const X=x+w*(.24+i*.044), k=i<6?.18:i<8?.18+(i-5)*.09:.4+(i-7)*.03; return `<line x1="${X}" y1="${y+h*k}" x2="${X}" y2="${y+h*.6}" stroke="url(#gold)" stroke-width=".8" opacity=".75"/>`; }).join("");
+      b+=`<rect x="${x}" y="${y+h*.66}" width="${w}" height="${h*.34}" fill="#f7f2e6"/>`+[...Array(21)].map((_,i)=>`<line x1="${x+i*w/21}" y1="${y+h*.66}" x2="${x+i*w/21}" y2="${y+h}" stroke="#8d8676" stroke-width=".6"/>`+([1,2,4,5,6].includes(i%7)?`<rect x="${x+i*w/21-w*.014}" y="${y+h*.66}" width="${w*.028}" height="${h*.2}" fill="#101010"/>`:"")).join("");
       break;
     case "vinyl":
       d+=sky(g,[[0,"#5a85d6"],[1,"#1f3c7a"]]);
