@@ -5164,7 +5164,7 @@
       },
       {
        "k": 4,
-       "label": "LEVEL",
+       "label": "SWEEP",
        "min": 0,
        "max": 100,
        "row": 84,
