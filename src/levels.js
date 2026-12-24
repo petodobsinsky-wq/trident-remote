@@ -109,7 +109,7 @@ function lmHit(timeout){ // waits for one strum; rejects on Stop, resolves null 
     let t=null; const done=()=>{ clearTimeout(t); lm.onHit=null; lm.skip=null; if (lm.meter) lm.meter.disarm(); };
     lm.onHit=r=>{ done(); res(r); };
     lm.skip=why=>{ done(); why==="skip" ? res(null) : rej(new Error(why||"stopped")); };
-    if (timeout) t=setTimeout(()=>{ done(); rej(new Error("no sound came back from the pedal")); }, timeout);
+    if (timeout) t=setTimeout(()=>{ done(); rej(new Error("no sound came back from the pedal"+(lm.sys ? " – choose the Trident as the audio output in Control Center, or turn the automatic mode off and strum" : ""))); }, timeout);
     lm.meter.arm();
   });
 }
@@ -143,6 +143,7 @@ async function lmRun(fn){
   if (lm.busy || !output) return; const home=curSlot; lm.busy=true; lm.stop=false; lmRefresh();
   try { await lmOpen(); await fn(); }
   catch(e){ if (e.message!=="stopped") toast("✗ Level match: "+e.message,"bad"); diag("Level match: "+e.message); lmSay(e.message==="stopped"?"Stopped.":"Stopped: "+e.message); }
+  await lmReampEnd(); // also after a stop or an error while the chord was being recorded
   lm.rows.forEach(r=>r.now=false); lmClose(); lm.onHit=lm.skip=null; lm.busy=false;
   if (output){ output.send([0xC0,home]); scheduleRead(300); } // back to the stored sound
   lmRefresh();
@@ -210,7 +211,10 @@ async function lmReampPrepare(){
   if (!gset) await readGlobal(); if (!gset) throw new Error("the USB routing cannot be read");
   lm.home=gset[8]&0x0F;
   const outs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="audiooutput"), o=outs.find(d=>/trident|nme-?5|nux/i.test(d.label) && d.deviceId!=="default" && d.deviceId!=="communications");
-  if (!o) throw new Error("the Trident is not among the audio outputs"); if (!AudioContext.prototype.setSinkId) throw new Error("this browser cannot play into the Trident");
+  // iPhone and iPad let no page choose the output: the system itself plays into the connected USB device, so there the page just plays.
+  lm.sys=!!navigator.audioSession && !(o && AudioContext.prototype.setSinkId);
+  if (!lm.sys){ if (!o) throw new Error("the Trident is not among the audio outputs"); if (!AudioContext.prototype.setSinkId) throw new Error("this browser cannot play into the Trident"); }
+  diag("Playing into: "+(lm.sys ? "the output chosen by the system" : o.label)+" (outputs: "+(outs.map(d=>d.label).join(", ")||"none listed")+")");
   if (!lm.di){
     await lmRoute(1); await sleep(400); lm.rec=[]; lmSay("Recording the chord – strum once and let it ring for 2 seconds");
     const h=await lmHit(0); await sleep(500); const parts=lm.rec, fs=lm.ctx.sampleRate; lm.rec=null; if (!h) throw new Error("stopped");
@@ -218,7 +222,7 @@ async function lmReampPrepare(){
     const d=all.slice(Math.max(0,all.length-Math.round(fs*2.3))), f=Math.round(fs*.03); for (let i=0;i<f;i++){ d[i]*=i/f; d[d.length-1-i]*=i/f; }
     if (h.peak>=.999) throw new Error("the chord clips – turn RECORDING LEVEL down"); lm.di={d,fs};
   }
-  await lmRoute(2); lm.play=new AudioContext({sampleRate:lm.di.fs}); await lm.play.setSinkId(o.deviceId); await lm.play.resume(); await sleep(400);
+  await lmRoute(2); lm.play=new AudioContext({sampleRate:lm.di.fs}); if (!lm.sys) await lm.play.setSinkId(o.deviceId); await lm.play.resume(); await sleep(400);
 }
 async function lmReampEnd(){ if (lm.home===undefined) return; const h=lm.home; lm.home=undefined; lm.rec=null; if (output && gset && (gset[8]&0x0F)!==h) await lmRoute(h).catch(e=>toast("✗ Set the USB routing back by hand (Pedal settings)","bad")); }
 
