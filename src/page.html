@@ -710,7 +710,6 @@ function render(slot){
   const ids = chainIds();
   const ii=document.getElementById("incIntro"); if (ii) ii.remove();
   const inc=renderIncoming(); if (inc) box.append(inc);
-  if (lp && cfw) box.append(renderLooper());
   box.append(viewSwitch());
   if (view==="chain") box.append(renderChainView(ids));
   else ids.forEach((id,i)=>{
@@ -721,6 +720,7 @@ function render(slot){
     const bn=el("button",{type:"button",onclick:()=>openBlock(next||ids[0])},(next?label(next):label(ids[0]))+" ▶");
     nav.append(bp,bn); p.append(nav); box.append(p);
   });
+  if (lp && cfw) box.append(renderLooper()); // below the chain
   box.append(renderExp());
   box.append(renderGlobal());
   box.append(renderLevels());
