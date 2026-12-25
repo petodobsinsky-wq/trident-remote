@@ -230,13 +230,13 @@ function renderNam(i){
   if (!namOk()){ box.append(el("div",{class:"note"},"The NAM slots need the NEW LIGHT firmware version 18.")); return box; }
   box.append(el("div",{class:"cl"},el("span",{},"NAM SLOT "+(i+1)), el("span",{class:"val"}, !s?"":s.empty?"empty":s.name)));
   if (s && !s.empty) box.append(namWho(s,(store.get("t3k-img")||{})[s.tone]));
-  if (s && !s.empty && namCab(s) && blockState("CAB").enabled){ const b=btn("⚠ Full rig: the cab is already in this capture. Tap to turn the CAB off",()=>sendRow(DATA.blocks.CAB.enableRow,0,"Cab off",{check:b=>!blockStateFrom("CAB",b).enabled})); box.append(b); }
+  if (s && !s.empty && namCab(s) && blockState("CAB").enabled){ const b=btn(s.gear==="amp-cab"?"⚠ Full rig: the cab is already in this capture. Tap to turn the CAB off":"This capture may already contain a cab. If it sounds dull, tap to turn the CAB off",()=>sendRow(DATA.blocks.CAB.enableRow,0,"Cab off",{check:b=>!blockStateFrom("CAB",b).enabled})); box.append(b); }
   if (namPick){
     const p=namPick, d=el("div",{class:"nampick"}); if (p.info.title) d.append(namWho(p.info,p.img)); else if (p.tone) d.append(namWho({tone:p.tone.id,title:p.tone.title,gear:p.tone.gear,by:p.tone.user?.username,license:p.tone.license},p.img));
     if (p.models && p.models.length>1){ const m=el("select",{"aria-label":"Capture"}); p.models.forEach(x=>m.append(el("option",{value:x.id},x.name))); m.value=String(p.sel); m.disabled=namBusy; m.onchange=()=>{ namName=null; t3kModel(+m.value); }; d.append(m); }
     if (p.w){ const n=el("input",{type:"text",maxlength:"12",class:"name namname",autocomplete:"off",spellcheck:"false","aria-label":"Name on the pedal"}); n.value=namName!==null?namName:p.info.name; n.oninput=()=>{ namName=n.value; };
       d.append(el("div",{class:"note"},"Name on the pedal (12 characters)"), n);
-      if (namCab(p.info)) d.append(el("div",{class:"note"},"Full rig: the cab is already in this capture, so turn the pedal's CAB off."));
+      if (namCab(p.info)) d.append(el("div",{class:"note"},p.info.gear==="amp-cab"?"Full rig: the cab is already in this capture, so turn the pedal's CAB off.":"This capture may already contain a cab. If it sounds dull, turn the pedal's CAB off."));
       const dbu=Number(p.meta.input_level_dbu); d.append(el("div",{class:"note"},p.meta.input_level_dbu!=null&&Number.isFinite(dbu)?"The input level is matched to this capture ("+dbu.toFixed(1)+" dBu).":"This capture has no level data, the standard input level is used."));
       const go=s&&!s.empty?confirmButton("Load into NAM "+(i+1),"Tap again: replace "+s.name,()=>namUpload(i)):btn("Load into NAM "+(i+1),()=>namUpload(i),"pri"); if (namBusy) go.disabled=true; d.append(go); }
     d.append(btn("Cancel",()=>{ namPick=null; namName=null; refreshNam(""); })); box.append(d);
