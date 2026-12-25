@@ -1821,13 +1821,15 @@ class LmMeter {
   }
 }
 // The knob is not marked in dB, so start with "twice the number = +6 dB" and correct it with every new measurement.
-function lmLevelFor(pts, want){
+// LEVEL of the NAM amps is marked in dB: 0.4 dB per step.
+function lmLevelFor(pts, want, nam){
   const p=[...pts].sort((a,b)=>Math.abs(a.db-want)-Math.abs(b.db-want)), a=p[0]; let s=1;
+  if (nam) return Math.max(1,Math.min(100,Math.round(a.v+(want-a.db)/.4)));
   const b=p.find(q=>Math.abs(20*Math.log10(q.v/a.v))>1.5);
   if (b) s=Math.max(.4,Math.min(3,(b.db-a.db)/(20*Math.log10(b.v/a.v)) || 1));
   return Math.max(1,Math.min(100,Math.round(a.v*Math.pow(10,(want-a.db)/(20*s)))));
 }
-const lmMaxDb = pts => { const a=pts.reduce((x,y)=>y.v>x.v?y:x); return a.db+20*Math.log10(100/a.v); };
+const lmMaxDb = (pts, nam) => { const a=pts.reduce((x,y)=>y.v>x.v?y:x); return a.db+(nam ? (100-a.v)*.4 : 20*Math.log10(100/a.v)); };
 const lmMedian = a => { const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
 // How much louder a preset should be: its own setting plus the extra for presets stored with the boost on.
 const lmOff = r => r.off+(r.boost && lm.bst>0 ? +lm.bst : 0);
@@ -1835,7 +1837,7 @@ const lmOff = r => r.off+(r.boost && lm.bst>0 ? +lm.bst : 0);
 function lmTarget(rows, ref){
   const R=rows.filter(r=>r.pts.length); if (!R.length) return null;
   const f=R.find(r=>r.slot===ref); if (f) return f.pts[0].db-lmOff(f);
-  return Math.min(lmMedian(R.map(r=>r.pts[0].db-lmOff(r))), ...R.map(r=>lmMaxDb(r.pts)-lmOff(r)));
+  return Math.min(lmMedian(R.map(r=>r.pts[0].db-lmOff(r))), ...R.map(r=>lmMaxDb(r.pts,r.nam)-lmOff(r)));
 }
 
 let lm={busy:false, stop:false, skip:null, msg:"", devs:null, dev:"", sel:null, rows:[], n:3, ref:-1, par:"amp", bst:"0", target:null, stage:"pick", ctx:null, stream:null, meter:null, onHit:null, reamp:false, di:null, rec:null};
@@ -1928,7 +1930,7 @@ async function lmRun(fn){
 }
 function lmRow(slot, b){
   const s=blockStateFrom("AMP",b), m=modelOf("AMP",s.model), patch=lm.par==="patch", ctl=patch ? DATA.patchLevel : m && m.controls.find(c=>c.label==="LEVEL"), o=DATA.exp.off, ex=EXP_MODULES[b[o]];
-  const r={slot, name:presetName(b), data:b.slice(0,182), ctl, amp:s.enabled?(m?m.name:"?"):"amp off", boost:blockStateFrom("BST",b).enabled, pts:[], off:0, v0:ctl?b[ctl.off]:0, why:"", note:""};
+  const r={slot, name:presetName(b), data:b.slice(0,182), ctl, amp:s.enabled?(m?m.name:"?"):"amp off", boost:blockStateFrom("BST",b).enabled, pts:[], nam:!patch && !!m && m.nam!==undefined, off:0, v0:ctl?b[ctl.off]:0, why:"", note:""};
   if (!patch && !s.enabled) r.why="amp is off"; else if (!ctl) r.why="unknown amp"; else if (!r.v0) r.why=lmPar()+" is 0";
   if (ex && (ex[0]==="VOLUME" || (ex[0]==="AMP" && ex[1][b[o+1]]==="LEVEL"))) r.note="EXP pedal changes the volume – leave it fully forward";
   return r;
@@ -1946,7 +1948,7 @@ async function lmStart(){
 }
 function lmPlan(){
   const R=lm.rows.filter(r=>!r.why && r.pts.length); lm.target=lmTarget(R, lm.ref);
-  for (const r of R){ const want=lm.target+lmOff(r); r.v=lmLevelFor(r.pts,want); r.done=false; r.res=null; r.short=lmMaxDb(r.pts)<want-LM_TOL; }
+  for (const r of R){ const want=lm.target+lmOff(r); r.v=lmLevelFor(r.pts,want,r.nam); r.done=false; r.res=null; r.short=lmMaxDb(r.pts,r.nam)<want-LM_TOL; }
 }
 async function lmTune(){
   await lmRun(async()=>{
@@ -1957,7 +1959,7 @@ async function lmTune(){
         for (let k=0;k<3;k++){
           const known=r.pts.find(q=>q.v===r.v); let db=known?known.db:null;
           if (db===null){ db=await lmMeasure(r, r.v, "Checking "); if (db===null) break; }
-          if (Math.abs(db-want)<=(lm.reamp?.4:LM_TOL)) break; const nv=lmLevelFor(r.pts,want); if (nv===r.v) break; r.v=nv;
+          if (Math.abs(db-want)<=(lm.reamp?.4:LM_TOL)) break; const nv=lmLevelFor(r.pts,want,r.nam); if (nv===r.v) break; r.v=nv;
         }
         const best=r.pts.reduce((a,b)=>Math.abs(b.db-want)<Math.abs(a.db-want)?b:a); r.v=best.v; r.res=best.db-want; r.done=true; lmRefresh();
       }
