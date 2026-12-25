@@ -5,7 +5,7 @@
 // version 18 (byte 0 of the looper reply) before anything is sent: older versions would take the message for something else.
 const NAM_CMD=0x72, NAM_FIRST=29, NAM_N=9, NAM_FILE=7680, NAM_NW=1871;
 // TONE3000 publishable key of this page (t3k_pub_…). It is public by design. Empty = the page asks for one.
-const T3K_KEY="", T3K="https://www.tone3000.com", T3K_REDIRECT=location.origin+location.pathname;
+const T3K_KEY="t3k_pub_cBzjPgV7RX9fe5yDvAEvl5JJIayti13-", T3K="https://www.tone3000.com", T3K_REDIRECT=location.origin+location.pathname;
 const T3K_LOGO="/*T3KLOGO*/", T3K_MARK="/*T3KMARK*/";
 const NAM_GEAR=["","amp","amp-cab","pedal","outboard","cab","space","experimental"], NAM_LIC=["","t3k","cc-by","cc-by-sa","cc-by-nc","cc-by-nc-sa","cc-by-nd","cc-by-nc-nd","cco"];
 const GEAR_TXT={amp:"Amp head","amp-cab":"Amp + cab",pedal:"Pedal",outboard:"Outboard",cab:"Cabinet",space:"Space",experimental:"Experimental"};
