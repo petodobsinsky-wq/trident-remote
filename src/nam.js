@@ -136,13 +136,39 @@ const t3kKey=()=>T3K_KEY||store.get("t3k-key")||"";
 const t3kB64=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=/g,"");
 const ses={get(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v); } catch(e){} }};
 let t3kState=null, t3kPop=null, t3kRefresh=null;
-async function t3kBrowse(){
+// Suggested tones: [tone, part of the capture's name, name on the pedal, what it is good for, cab in the pedal]. All are amp heads, so the CAB stays on.
+const NAM_PICKS=[
+  [246,"Norm Bright","TWIN CLEAN","Fender Twin · clean, jazz, ambient","TWIN 212"],
+  [127,"Ch1 Low","JC120 CLEAN","Roland JC-120 · clean for chorus","JAZZ 212"],
+  [4658,"","TWO-ROCK","Two-Rock SSS · clean, blues","EVL 112"],
+  [30435,"OD_FORD_6_S","DUMBLE OD","Dumble ODS · singing low gain","EVL 112"],
+  [31267,"TB_V5_TC4_B1_T7_LOCUT","AC30 EDGE","Vox AC30 · edge of breakup","BLUE 212"],
+  [33505,"V8_FAT_P3","JTM45 CRUNCH","Marshall JTM45 · crunch","GREEN 412"],
+  [1071,"MV5 G7","JCM800","Marshall JCM800 · hard rock","T75 412"],
+  [2014,"RED - NORMAL - G5.0","6505 LEAD","Peavey 6505 · tight high gain","V30 412"],
+  [45026,"RHYTHM #2","DUAL RECTO","Mesa Dual Rectifier · thick high gain","RECT 412"]];
+let namLink=null, namPicksOpen=false; // namLink = tone from the address ?tone=246&model=Norm+Bright&name=TWIN+CLEAN
+const namKey=x=>String(x||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+async function t3kTone(id, want){ // a tone and its A2 captures; want = {model, name}
+  const t=await t3kGet("/tones/"+encodeURIComponent(id)+"?architecture=2"), ms=[]; for (let p=1;p<=10;p++){ const m=await t3kGet("/models?tone_id="+t.id+"&architecture=2&page="+p+"&page_size=100"); ms.push(...m.data); if (p>=(m.total_pages||1)) break; }
+  if (!ms.length) throw new Error("this tone has no A2 capture");
+  const k=namKey(want&&want.model), hit=k?ms.find(m=>namKey(m.name).includes(k)):null; if (k && !hit) diag("TONE3000: capture \""+want.model+"\" not found, using the first one");
+  namPick={tone:t,models:ms,sel:(hit||ms[0]).id,img:(t.images||[])[0]||"",info:{}}; namName=want&&want.name&&(hit||!k)?want.name:null; await t3kModel(namPick.sel);
+}
+async function t3kGetTone(id, want){ // signed in: straight from TONE3000; otherwise its page asks for the sign-in and checks the access
+  if (store.get("t3k-tok")){
+    refreshNam("Loading from TONE3000…");
+    try { await t3kTone(id,want); return; } catch(e){ diag("TONE3000: "+e.message); namPick=null; if (store.get("t3k-tok")){ toast("✗ TONE3000: "+e.message,"bad"); refreshNam("TONE3000: "+e.message); return; } refreshNam("Please sign in to TONE3000 again."); return; }
+  }
+  t3kBrowse({id,want});
+}
+async function t3kBrowse(load){ if (!load || !load.id) load=null;
   ses.set("t3kpop","1"); const popup=window.open("","t3k_select","width=480,height=720"); ses.set("t3kpop",null); // opened inside the tap, otherwise browsers block it
   try {
     const v=t3kB64(crypto.getRandomValues(new Uint8Array(32))), st=t3kB64(crypto.getRandomValues(new Uint8Array(16))), ch=t3kB64(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v))));
-    t3kState={v,st}; ses.set("t3k",JSON.stringify(t3kState));
-    const u=T3K+"/api/v1/oauth/authorize?"+new URLSearchParams({client_id:t3kKey(),redirect_uri:T3K_REDIRECT,response_type:"code",code_challenge:ch,code_challenge_method:"S256",state:st,prompt:"select_tone",format:"nam",architecture:"2",gears:"amp_amp-cab_pedal",menubar:"true",preview:"true"});
-    if (popup && !popup.closed){ t3kPop=popup; popup.location.href=u; namWaitPop=true; refreshNam("Pick a tone in the TONE3000 window…"); const iv=setInterval(()=>{ if (!namWaitPop) return clearInterval(iv); let c=true; try { c=popup.closed; } catch(e){} if (c){ clearInterval(iv); setTimeout(()=>{ if (namWaitPop){ namWaitPop=false; refreshNam(""); } },1500); } },600); }
+    t3kState={v,st,want:load&&load.want}; ses.set("t3k",JSON.stringify(t3kState));
+    const u=T3K+"/api/v1/oauth/authorize?"+new URLSearchParams({client_id:t3kKey(),redirect_uri:T3K_REDIRECT,response_type:"code",code_challenge:ch,code_challenge_method:"S256",state:st,...(load?{prompt:"load_tone",tone_id:String(load.id)}:{prompt:"select_tone",preview:"true"}),format:"nam",architecture:"2",gears:"amp_amp-cab_pedal",menubar:"true"});
+    if (popup && !popup.closed){ t3kPop=popup; popup.location.href=u; namWaitPop=true; refreshNam(load?"Sign in to TONE3000 in the other window…":"Pick a tone in the TONE3000 window…"); const iv=setInterval(()=>{ if (!namWaitPop) return clearInterval(iv); let c=true; try { c=popup.closed; } catch(e){} if (c){ clearInterval(iv); setTimeout(()=>{ if (namWaitPop){ namWaitPop=false; refreshNam(""); } },1500); } },600); }
     else location.href=u; // no pop-ups (MIDIWeb on iPhone and iPad): same tab, the page comes back with the tone
   } catch(e){ if (popup) popup.close(); toast("✗ TONE3000: "+e.message,"bad"); }
 }
@@ -165,9 +191,7 @@ async function t3kReturn(q){ // q = parameters of the redirect
     if (q.state!==s.st) throw new Error("the reply does not belong to this page"); if (q.canceled && !q.code){ refreshNam(""); return; } if (q.error || !q.code) throw new Error(q.error||"no reply");
     refreshNam("Loading from TONE3000…"); await t3kToken({grant_type:"authorization_code",code:q.code,code_verifier:s.v,redirect_uri:T3K_REDIRECT}); namSplash=false;
     if (!q.tone_id){ refreshNam(""); return; }
-    const t=await t3kGet("/tones/"+encodeURIComponent(q.tone_id)+"?architecture=2"), ms=[]; for (let p=1;p<=10;p++){ const m=await t3kGet("/models?tone_id="+t.id+"&architecture=2&page="+p+"&page_size=100"); ms.push(...m.data); if (p>=(m.total_pages||1)) break; }
-    if (!ms.length) throw new Error("this tone has no A2 capture");
-    namPick={tone:t,models:ms,sel:ms[0].id,img:(t.images||[])[0]||"",info:{}}; namName=null; await t3kModel(ms[0].id);
+    await t3kTone(q.tone_id,s.want);
   } catch(e){ diag("TONE3000: "+e.message); namMsg=""; toast("✗ TONE3000: "+e.message,"bad"); refreshNam("TONE3000: "+e.message); }
 }
 async function t3kModel(id){
@@ -179,7 +203,9 @@ async function t3kModel(id){
 function t3kListen(){
   const on=ev=>{ if (ev.origin && ev.origin!==location.origin) return; const d=ev.data; if (d && d.type==="t3k_oauth_callback"){ try { t3kPop?.close(); } catch(e){} t3kReturn(d); } };
   addEventListener("message",on); try { new BroadcastChannel("t3k_oauth").onmessage=on; } catch(e){}
-  const q=Object.fromEntries(new URLSearchParams(location.search)); if (!q.state || !(q.code||q.error||q.canceled)) return;
+  const q=Object.fromEntries(new URLSearchParams(location.search));
+  if (/^\d{1,9}$/.test(q.tone||"") && !q.state){ namLink={id:+q.tone,model:(q.model||"").slice(0,120),name:ascii(q.name,12)}; history.replaceState(null,"",location.pathname+location.hash); setStatus("TONE3000 link: "+(namLink.name||"tone "+namLink.id)+". Connect the pedal and choose a NAM amp."); return; }
+  if (!q.state || !(q.code||q.error||q.canceled)) return;
   history.replaceState(null,"",location.pathname+location.hash);
   const own=(()=>{ try { return JSON.parse(ses.get("t3k")); } catch(e){ return null; } })();
   if (window.name==="t3k_select" || ses.get("t3kpop")){ const msg={type:"t3k_oauth_callback",...q}; try { if (window.opener) window.opener.postMessage(msg,location.origin); } catch(e){} try { new BroadcastChannel("t3k_oauth").postMessage(msg); } catch(e){}
@@ -212,14 +238,22 @@ function renderNam(i){
       const go=s&&!s.empty?confirmButton("Load into NAM "+(i+1),"Tap again: replace "+s.name,()=>namUpload(i)):btn("Load into NAM "+(i+1),()=>namUpload(i),"pri"); if (namBusy) go.disabled=true; d.append(go); }
     d.append(btn("Cancel",()=>{ namPick=null; namName=null; refreshNam(""); })); box.append(d);
   } else if (namSplash){
-    box.append(el("div",{class:"nampick"}, el("img",{src:T3K_LOGO,alt:"TONE3000",class:"t3klogo"}), el("div",{class:"note"},"TONE3000 is a free library of amp captures made by players. Sign in with your e-mail, pick a tone and it comes back to this slot."), btn("Continue to TONE3000",t3kBrowse,"pri"), btn("Cancel",()=>{ namSplash=false; refreshNam(""); })));
+    box.append(el("div",{class:"nampick"}, el("img",{src:T3K_LOGO,alt:"TONE3000",class:"t3klogo"}), el("div",{class:"note"},"TONE3000 is a free library of amp captures made by players. Sign in with your e-mail, pick a tone and it comes back to this slot."), btn("Continue to TONE3000",()=>{ const w=namSplash; namSplash=false; t3kBrowse(w===true?null:w); },"pri"), btn("Cancel",()=>{ namSplash=false; refreshNam(""); })));
   } else {
+    const get=(id,want)=>{ if (store.get("t3k-tok")) t3kGetTone(id,want); else { namSplash={id,want}; refreshNam(""); } };
+    if (namLink && t3kKey()) box.append(btn("Get "+(namLink.name||"the linked tone")+" from TONE3000",()=>{ const l=namLink; namLink=null; get(l.id,{model:l.model,name:l.name}); },"pri"));
     const br=btn("Browse TONE3000",()=>{ if (store.get("t3k-tok")) t3kBrowse(); else { namSplash=true; refreshNam(""); } }); br.prepend(el("img",{src:T3K_MARK,alt:"",class:"t3kbtn"})); if (!t3kKey()) br.disabled=true;
     const f=el("input",{type:"file",accept:".nam,application/json",style:"display:none"}); f.onchange=()=>{ if (f.files[0]) namOpenFile(f.files[0]); };
     box.append(el("div",{class:"nambtns"}, br, btn("Open .nam file…",()=>f.click()), s&&!s.empty?(()=>{ const c=confirmButton("Clear","Tap again",()=>namClear(i)); c.classList.remove("pri"); if (namBusy) c.disabled=true; return c; })():[]), f);
     if (!t3kKey()){ const k=el("input",{type:"text",class:"name namname",placeholder:"t3k_pub_…",autocomplete:"off",spellcheck:"false","aria-label":"TONE3000 publishable key"}); box.append(el("div",{class:"note"},"To browse TONE3000, paste your publishable key (TONE3000 → Settings → API Keys, redirect URI "+T3K_REDIRECT+")."), k, btn("Store key on this device",()=>{ const v=k.value.trim(); if (!/^t3k_pub_[\w-]+$/.test(v)){ toast(/^t3k_cs_/.test(v)?"✗ This is the secret key – use the one that starts with t3k_pub_":"✗ The key starts with t3k_pub_","bad"); return; } store.set("t3k-key",v); refreshNam(""); })); }
   }
   if (namMsg) box.append(el("div",{class:"note"},namMsg));
+  if (!namPick && !namSplash && t3kKey()){
+    const d=el("details",{class:"nampicks"}, el("summary",{},"Suggested tones")); d.open=namPicksOpen; d.ontoggle=()=>{ namPicksOpen=d.open; };
+    for (const [id,model,name,what,cab] of NAM_PICKS){ const at=namSlots?namSlots.findIndex(x=>x&&x.tone===id):-1;
+      d.append(el("div",{class:"namrow"}, el("div",{}, el("b",{},name), el("span",{},what+" · CAB "+cab+(at>=0?" · in NAM "+(at+1):""))), btn(at>=0?"Again":"Get",()=>{ if (store.get("t3k-tok")) t3kGetTone(id,{model,name}); else { namSplash={id,want:{model,name}}; refreshNam(""); } }))); }
+    box.append(d);
+  }
   box.append(el("a",{class:"t3kfoot",href:T3K,target:"_blank",rel:"noopener"},"Powered by ",el("img",{src:T3K_LOGO,alt:"TONE3000"})));
   return box;
 }
