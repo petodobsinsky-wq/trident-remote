@@ -18,7 +18,7 @@ It also works in Chrome or Edge on a PC or Mac.
 - **Amp and drive descriptions:** each amp and drive pedal has a short description of its character, what it is good for (clean / crunch / drive / lead / high gain) and a usage tip for the drives.
 - **Preset switching** (◀ ▶ or a list with the names of all presets). Presets are numbered like on the pedal: bank + letter, 01A–32C (e.g. 04B = preset 11).
 - **Saving presets** (Save button at the top): rename (max. 16 characters), save to the current slot or to another slot (messages 0B 01 and 07 01, like the original editor), with a double confirmation and verification.
-- **Signal chain overview** at the top: blocks in the pedal's order (LED = on); tap one to open it. Only one block is open at a time, with arrows to move to the next one.
+- **Signal chain overview** at the top: blocks in the pedal's order (LED = on); tap one to open it, double-tap to switch it on or off. Only one block is open at a time, with arrows to move to the next one.
 - **Effect order:** the ✎ Order button shows ▲ ▼ arrows in the block headers (message 0D from the original editor).
 - **Delay note value (SUB D)** for all delays: 1/32, 1/8 T, 1/16, 1/4 T, 1/8, 1/8 D, 1/4.
 - **EQ:** 7-BAND EQ (100 Hz–6.4 kHz and LEVEL, ±15 dB) and PARA EQ (Low, Mid, Mid 2, High: frequency, gain ±18 dB, Q), like the original editor. A response graph with points you can drag with your finger.

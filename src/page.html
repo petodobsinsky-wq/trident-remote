@@ -315,6 +315,7 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
       <ul>
         <li>Every change is sent to the pedal immediately and checked. Tap <b>Save</b> to store it in a preset slot permanently.</li>
         <li><b>List</b> view shows all blocks one under another; <b>Chain</b> view shows the signal chain left → right – tap a block to edit it.</li>
+        <li><b>Double-tap</b> a block (in the chain or its header in the list) to switch it on or off.</li>
         <li><b>✎ Order</b> lets you move blocks in the chain.</li>
         <li><b>Double-tap</b> a slider (or its value) to reset it: levels and gains to 0 dB, cut filters fully open, other knobs to the middle.</li>
         <li>Presets are numbered like on the pedal: <b>01A … 32C</b>.</li>
@@ -749,7 +750,7 @@ function renderChain(){
   const c=$("chain"); c.innerHTML="";
   for (const id of chainIds()){
     const st=blockState(id), col=BLOCK_COLOR[id];
-    c.append(el("button",{type:"button",class:"chip"+(st.enabled?" on":"")+(openId===id?" act":""),"data-id":id,style:`--pc:${col[0]};--pc2:${col[1]}`,onclick:()=>openBlock(openId===id?null:id)}, el("i"), label(id)));
+    c.append(el("button",{type:"button",class:"chip"+(st.enabled?" on":"")+(openId===id?" act":""),"data-id":id,style:`--pc:${col[0]};--pc2:${col[1]}`,onclick:e=>blockTap(e,id)}, el("i"), label(id)));
   }
   $("btnOrder").classList.toggle("act",orderEdit);
   $("btnOrder").textContent = orderEdit ? "✓ Done" : "✎ Order";
@@ -759,8 +760,27 @@ function applyOpen(scroll){
   document.querySelectorAll("#pedals .pedal").forEach(p=>p.classList.toggle("open", p.dataset.id===openId || !!p.closest(".cdetail")));
   document.querySelectorAll("#chain .chip").forEach(c=>c.classList.toggle("act", c.dataset.id===openId));
   setHeaderVar();
-  if (scroll && openId){ const p=document.querySelector(`#pedals .pedal[data-id="${openId}"]`); if (p) p.scrollIntoView({block:"start",behavior:"smooth"}); const ch=document.querySelector(`#chain .chip[data-id="${openId}"]`); if (ch) ch.scrollIntoView({inline:"nearest",block:"nearest"}); }
+  if (scroll && openId) afterTap(()=>{ if (!openId) return; const p=document.querySelector(`#pedals .pedal[data-id="${openId}"]`); if (p) p.scrollIntoView({block:"start",behavior:"smooth"}); const ch=document.querySelector(`#chain .chip[data-id="${openId}"]`); if (ch) ch.scrollIntoView({inline:"nearest",block:"nearest"}); });
 }
+// Double tap on a block switches it on or off. The first tap opens it at once; closing and scrolling wait for a possible second tap,
+// so nothing moves away under the finger. The second tap is recognised by its place on the screen, because opening a block can shift the page.
+const TAP2=350;
+let tap1=null, tapClose=0, tapScroll=null, tapWait=false;
+function afterTap(f){ clearTimeout(tapScroll&&tapScroll.t); tapScroll=null; if (!tapWait){ f(); return; } const o={f}; o.t=setTimeout(()=>{ if (tapScroll===o) tapScroll=null; f(); },TAP2); tapScroll=o; }
+function blockIsOpen(id){ return view==="chain" && chainIds().includes(id) ? chainSel===id : openId===id; }
+function blockTap(e, id){
+  const two=e.detail>0 && !!DATA.blocks[id]; clearTimeout(tapClose);
+  tap1=two?{id,t:performance.now(),x:e.clientX,y:e.clientY}:null;
+  if (blockIsOpen(id)){ const close=()=>{ if (blockIsOpen(id)){ openId=id; openBlock(null); } }; if (two) tapClose=setTimeout(close,TAP2); else close(); return; }
+  tapWait=two; try { openBlock(id); } finally { tapWait=false; }
+}
+document.addEventListener("click",e=>{
+  const a=tap1; if (!a || !e.detail) return; tap1=null;
+  if (performance.now()-a.t>TAP2 || Math.hypot(e.clientX-a.x,e.clientY-a.y)>30) return;
+  e.stopPropagation(); e.preventDefault(); clearTimeout(tapClose);
+  if (tapScroll){ const o=tapScroll; clearTimeout(o.t); tapScroll=null; o.f(); }
+  const cb=document.querySelector(`#pedals .pedal[data-id="${a.id}"] .sw input`); if (cb && output) cb.click(); // the block's own switch sends and checks the change
+},true);
 function openBlock(id){
   if (view==="chain" && id && chainIds().includes(id)){ selectChain(id===chainSel?null:id); return; }
   if (view==="chain" && id===null && chainIds().includes(openId)){ selectChain(null); return; }
@@ -812,7 +832,7 @@ function chainTile(id, i, ids, sel){
   else art=artFor(id, model, st);
   if (art) a.append(art);
   t.append(a, el("div",{class:"ct-n"}, model?model.name:BLOCK_NAME[id]));
-  t.addEventListener("click",()=>{ if (t.parentNode && t.parentNode.dataset.dragged) return; selectChain(id===chainSel?null:id); });
+  t.addEventListener("click",e=>{ if (t.parentNode && t.parentNode.dataset.dragged) return; blockTap(e,id); });
   return t;
 }
 function renderChainView(ids){
@@ -845,7 +865,7 @@ function selectChain(id){
   requestAnimationFrame(()=>{ det.style.minHeight=""; if (Math.abs(window.scrollY-keepY)>2) window.scrollTo(0,keepY); });
   det.innerHTML=""; det.append(id?chainDetail(id, ids):el("div",{class:"note chint"},"Tap an effect in the chain to edit it."));
   if (!id) return;
-  centerTile(strip, id, true);
+  afterTap(()=>{ const s=document.querySelector(".cstrip"); if (s && chainSel===id) centerTile(s, id, true); });
 }
 function renderNoSysex(){
   $("intro").style.display="none";
@@ -870,7 +890,7 @@ function pedalShell(id, title, colors, enabled, headExtra){
     extra.push(el("div",{class:"ord"},up,dn));
   }
   const head=el("div",{class:"ph"}, el("div",{class:"chev"},"›"), el("div",{class:"led"}), el("div",{class:"tag"},title), ...extra);
-  head.addEventListener("click",()=>openBlock(openId===id?null:id));
+  head.addEventListener("click",e=>blockTap(e,id));
   p.append(head); return p;
 }
 function renderBlock(id){
