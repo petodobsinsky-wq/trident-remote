@@ -114,6 +114,13 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .bsrc{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .irbox{margin-top:10px;display:flex;flex-direction:column;gap:6px}
 .irbox button{min-height:40px}
+.nambox{margin:8px 0 6px;padding:10px 12px 8px;border-radius:12px;background:rgba(0,0,0,.25)}
+.nambox a{color:inherit}.nambtns{display:flex;flex-wrap:wrap;gap:8px}.nambtns button{flex:1 1 auto}
+.namwho{display:flex;align-items:center;gap:10px;min-width:0}.namwho>div{flex:1;min-width:0}.namwho span{display:block;font-size:12px;color:var(--mute)}
+.namttl{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}
+.namimg{width:48px;height:48px;object-fit:cover;border-radius:8px;flex:none}.t3kmark{height:14px;flex:none}.t3kbtn{height:12px;vertical-align:-1px;margin-right:8px}
+.nampick{display:flex;flex-direction:column;gap:8px}.t3klogo{height:22px;align-self:flex-start;margin:4px 0}
+.t3kfoot{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:11px;color:var(--mute)!important;text-decoration:none;min-height:24px}.t3kfoot img{height:11px}
 .bsrc button{flex:1 1 140px;min-height:40px;font-size:13px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
 .card h2{font-size:13px;letter-spacing:1px;margin:0 0 8px;color:var(--acc)}
@@ -321,6 +328,7 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
         <li><b class="new">Undo</b> for every change.</li>
         <li><b class="new">Looper &amp; drums</b> (only with the custom firmware NEW LIGHT version 8) – record, play, stop, undo and clear the loop from the page and set the drum machine; changes made on the pedal show up here too.</li>
         <li><b class="new">Level match</b> – strum the same chord in several presets and the page evens out their loudness with AMP LEVEL or PATCH LEVEL, with +1 to +3 dB for solos or presets with the boost on (Chrome or Edge on a computer; on iPhone and iPad MIDIWeb 1.9 or newer, not tested yet).</li>
+        <li><b class="new">NAM amps</b> (only with NEW LIGHT version 18) – nine slots at the end of the amp list for NAM A2 captures. Browse TONE3000 or open a .nam file, the capture goes straight into the pedal.</li>
         <li><b class="new">Search presets by name</b> – the 🔍 button next to the preset list.</li>
         <li><b class="new">Share a preset as a link</b> – see below.</li>
       </ul>
@@ -341,7 +349,7 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
         <li>A custom IR in the USER cab is not included – send the IR file separately.</li>
       </ul>
       <h3>PRIVACY</h3>
-      <ul><li>The page runs entirely on your device and talks only to your pedal. Backups are kept in this browser's storage and in files you save.</li></ul>
+      <ul><li>The page runs entirely on your device and talks only to your pedal. The one exception is TONE3000: if you choose Browse TONE3000, the page opens tone3000.com, signs you in there and downloads the capture you pick. Backups are kept in this browser's storage and in files you save.</li></ul>
     </details>
   </div>
   <div class="card">
@@ -458,7 +466,7 @@ function request(cmd, op=OP_READ, payload=[], timeout=1500){
 function onMidi(ev){
   const m = Array.from(ev.data);
   if (m.length===1) return;
-  if (isTrident(m) && (m[5]===OP_REPLY || (m[5]===0x03 && (m[4]===CMD.HANDSHAKE || m[4]===IR_DATA || m[4]===IR_NAME || m[4]===IRLIB_DATA || m[4]===IRLIB_NAME)))){
+  if (isTrident(m) && (m[5]===OP_REPLY || (m[5]===0x03 && (m[4]===CMD.HANDSHAKE || m[4]===IR_DATA || m[4]===IR_NAME || m[4]===IRLIB_DATA || m[4]===IRLIB_NAME || m[4]===NAM_CMD)))){
     if (m[4]===LP_REPLY){ lpReply(m); return; }
     const i = pending.findIndex(p=>p.cmd===m[4] && (p.slot===undefined || (p.slot===m[6] && m.length>=190)));
     if (i>=0){ const p=pending.splice(i,1)[0]; clearTimeout(p.timer); p.resolve(m); return; }
@@ -489,10 +497,10 @@ async function connect(){
   await readPreset(true);
   if (cfw && sysexOk) lpProbe();
   if (sysexOk) loadNames();
-  clearInterval(pollTimer); pollTimer=setInterval(()=>{ if (!isTouching() && !verify && !lm.busy) readPreset(false); }, 2000);
+  clearInterval(pollTimer); pollTimer=setInterval(()=>{ if (!isTouching() && !verify && !lm.busy && !namBusy) readPreset(false); }, 2000);
 }
 function disconnect(){
-  lpOff();
+  lpOff(); namSlots=null; namNames();
   clearInterval(pollTimer); if (input) input.onmidimessage=null;
   try { input?.close?.(); output?.close?.(); } catch{}
   input=output=null; $("pbar").hidden=true; $("btnConnect").textContent="Connect"; $("btnRead").disabled=true; $("btnTest").disabled=true; setStatus("Not connected"); if (cfw) dawn.to(.55);
@@ -691,6 +699,7 @@ async function loadNames(){
 /*ART*/
 /*NEWLIGHT*/
 /*LEVELS*/
+/*NAM*/
 // ---------- UI ----------
 function el(tag, attrs={}, ...kids){ const e=document.createElement(tag); for (const [k,v] of Object.entries(attrs)){ if (k.startsWith("on")) e.addEventListener(k.slice(2),v); else if (k==="style") e.style.cssText=v; else e.setAttribute(k,v); } kids.flat().forEach(k=>e.append(k)); return e; }
 function presetName(src){
@@ -874,7 +883,7 @@ function renderBlock(id){
   });
   let head=[sw];
   const sel=el("select");
-  B.models.forEach(m=>{ if (m.custom && !cfw && m.id!==st.model) return; const inf=(id==="AMP"&&AMP_INFO[m.id])||(id==="BST"&&BST_INFO[m.id]), ln=m.lib!==undefined&&irLib?irLib[m.lib]:""; sel.append(el("option",{value:m.id}, (m.lib!==undefined?"Library ":"")+m.name+(inf&&inf[0]?" · "+inf[0]:"")+(ln?" · "+ln:""))); });
+  B.models.forEach(m=>{ if (m.custom && !(m.nam!==undefined?namOk():cfw) && m.id!==st.model) return; const inf=(id==="AMP"&&AMP_INFO[m.id])||(id==="BST"&&BST_INFO[m.id]), ln=m.lib!==undefined&&irLib?irLib[m.lib]:""; sel.append(el("option",{value:m.id}, (m.lib!==undefined?"Library ":"")+m.name+(inf&&inf[0]?" · "+inf[0]:"")+(ln?" · "+ln:""))); });
   if (!model) sel.append(el("option",{value:st.model},"? ("+st.model+")"));
   sel.value=String(st.model);
   sel.addEventListener("change", ()=>{
@@ -885,6 +894,7 @@ function renderBlock(id){
   const p=pedalShell(id, id==="SR"?"S/R":id, BLOCK_COLOR[id], st.enabled, head);
   const body=el("div",{class:"pb"});
   const art=artFor(id, model, st); if (art) body.append(art);
+  if (id==="AMP" && cfw && namIdx(st.model)>=0) body.append(renderNam(namIdx(st.model)));
   if (id==="AMP" && AMP_INFO[st.model]) body.append(el("div",{class:"ampinfo"}, AMP_INFO[st.model][1]));
   if (id==="FX" && FX_INFO[st.model]) body.append(el("div",{class:"ampinfo"}, FX_INFO[st.model]));
   if (id==="BST" && BST_INFO[st.model]) body.append(el("div",{class:"ampinfo"}, BST_INFO[st.model][1]));
@@ -1136,7 +1146,7 @@ function lpPoll(){
   clearTimeout(lpTimer); if (!output || !lp) return;
   const busy=lp.rec||lp.play||lp.pend, open=openId==="LOOPER";
   lpTimer=setTimeout(lpPoll, open ? (lp.pend?80:busy?200:500) : 2000);
-  if (document.hidden || pending.length || lm.busy) return;
+  if (document.hidden || pending.length || lm.busy || namBusy) return;
   if (++lpMiss===12){ diag("Looper: the pedal stopped answering"); }
   lpSend(0);
 }
@@ -1152,7 +1162,7 @@ function lpReply(m){
   if (lpWant && n.tok===lpWant.tok){ const w=lpWant; lpWant=null;
     if (n[w.k]===w.v){ const o=lpDrawn.split(","); o[LP_KEYS.indexOf(w.k)]=String(w.v); lpDrawn=o.join(","); }
     else { lpDrawn=""; toast(w.k==="style" ? "This rhythm has a different meter than the loop. Clear the loop first." : w.k==="bpm" ? "The tempo belongs to the loop. Clear the loop first." : "The pedal did not accept this change","bad"); } }
-  if (first){ diag("Looper: firmware version "+n.ver); if (blob) render(curSlot); lpPoll(); return; }
+  if (first){ diag("Looper: firmware version "+n.ver); if (namOk()) setTimeout(namLoadList,50); if (blob) render(curSlot); lpPoll(); return; }
   lpPaint();
 }
 function lpWrite(k,v){ lpTok=lpTok%127+1; const w=lpWant={k,v,tok:lpTok}; lpSend(1,LP_SET[k],v>>7,v&127,lpTok); setTimeout(()=>{ if (lpWant===w){ lpWant=null; lpDrawn=""; } },1500); }
@@ -1924,6 +1934,7 @@ addEventListener("resize",()=>{ setHeaderVar(); dawn.draw(); });
 $("fwNux").onclick=()=>setFirmware(false);
 $("fwNew").onclick=()=>setFirmware(true);
 applyFirmware();
+t3kListen();
 $("btnCopy").onclick=()=>{ navigator.clipboard?.writeText(diagLines.join("\n")).then(()=>toast("Copied","ok")).catch(()=>toast("Copy not available")); };
 if (!navigator.requestMIDIAccess){ setStatus("This browser has no MIDI. Open the page in the MIDIWeb Browser app.","err"); }
 </script>

@@ -80,6 +80,7 @@ const AMP_SPEC={
   25:{t:"head",tolex:"#121212",grille:"url(#chrome)",gp:"none",panel:"#18181a",pt:"#d0d0d0",knob:"chrome",pipe:"#7a7a7a",logo:"block",lc:"#1a1a1a",tall:1},
   26:{t:"combo",tolex:"#5c6066",grille:"#1d1e21",gp:"mesh",panel:"#25272b",pt:"#f0a030",knob:"default",pipe:"#f0a030",logo:"block",lc:"#f0a030",accent:"#f0a030"},
   27:{t:"combo",tolex:"#9a7b3a",grille:"#3a2a1a",gp:"cloth",panel:"#2a2016",pt:"#e8d49a",knob:"cream",pipe:"#e8d49a",logo:"serif",lc:"#e8d49a",corners:1},
+  nam:{t:"head",tolex:"#1d1836",grille:"#2a2350",gp:"mesh",panel:"#120e26",pt:"#ffe3b0",knob:"chrome",pipe:"#ffc26b",logo:"block",lc:"#ffc26b",accent:"#ffc26b"},
   28:{t:"head",tolex:"#1f3a5a",grille:"#2b3746",gp:"mesh",panel:"#121820",pt:"#cfe0f5",knob:"chrome",pipe:"#cfe0f5",logo:"block",lc:"#cfe0f5"}
 };
 function grillePat(id,g,gp){
@@ -106,7 +107,7 @@ function logoText(x,y,name,sp,size,anchor){
 }
 function corners(x,y,w,h){ const c=(cx,cy,sx,sy)=>`<path d="M${cx} ${cy}h${sx*12}a4 4 0 0 1 ${-sx*4} ${sy*4}v${sy*8}h${-sx*8}z" fill="url(#chrome)"/>`; return `<g>${c(x,y,1,1)}${c(x+w,y,-1,1)}${c(x,y+h,1,-1)}${c(x+w,y+h,-1,-1)}</g>`; }
 function artAmp(modelId, model){
-  const sp=AMP_SPEC[modelId]||AMP_SPEC[26], name=model?model.name:"AMP", ks=sliders(model).slice(0,9);
+  const sp=AMP_SPEC[modelId]||(modelId>28&&modelId<38?AMP_SPEC.nam:AMP_SPEC[26]), name=model?(model.nam!==undefined?model.slotName||"NAM "+(model.nam+1):model.name):"AMP", ks=sliders(model).slice(0,9);
   const W=320,H=190, gid="gr", tol = sp.tweed?"url(#tweed)":sp.tolex;
   const pc = sp.panel[0]==="#" ? sp.panel : "#999999";
   let s=DEFS.replace("</defs>", grillePat(gid,sp.grille,sp.gp)+
