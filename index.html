@@ -2231,14 +2231,16 @@ async function t3kGetTone(id, want){ // signed in: straight from TONE3000; other
   }
   t3kBrowse({id,want});
 }
+// Browsers on iPhone and iPad (MIDIWeb) open a blank tab for window.open but return no handle to it, so the user is left on about:blank. iPadOS reports itself as a Mac.
+const t3kSameTab=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 async function t3kBrowse(load){ if (!load || !load.id) load=null;
-  ses.set("t3kpop","1"); const popup=window.open("","t3k_select","width=480,height=720"); ses.set("t3kpop",null); // opened inside the tap, otherwise browsers block it
+  let popup=null; if (!t3kSameTab()){ ses.set("t3kpop","1"); popup=window.open("","t3k_select","width=480,height=720"); ses.set("t3kpop",null); } // opened inside the tap, otherwise browsers block it
   try {
     const v=t3kB64(crypto.getRandomValues(new Uint8Array(32))), st=t3kB64(crypto.getRandomValues(new Uint8Array(16))), ch=t3kB64(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v))));
     t3kState={v,st,want:load&&load.want}; ses.set("t3k",JSON.stringify(t3kState));
     const u=T3K+"/api/v1/oauth/authorize?"+new URLSearchParams({client_id:t3kKey(),redirect_uri:T3K_REDIRECT,response_type:"code",code_challenge:ch,code_challenge_method:"S256",state:st,...(load?{prompt:"load_tone",tone_id:String(load.id)}:{prompt:"select_tone",preview:"true"}),format:"nam",architecture:"2",gears:"amp_amp-cab_pedal",menubar:"true"});
     if (popup && !popup.closed){ t3kPop=popup; popup.location.href=u; namWaitPop=true; refreshNam(load?"Sign in to TONE3000 in the other window…":"Pick a tone in the TONE3000 window…"); const iv=setInterval(()=>{ if (!namWaitPop) return clearInterval(iv); let c=true; try { c=popup.closed; } catch(e){} if (c){ clearInterval(iv); setTimeout(()=>{ if (namWaitPop){ namWaitPop=false; refreshNam(""); } },1500); } },600); }
-    else location.href=u; // no pop-ups (MIDIWeb on iPhone and iPad): same tab, the page comes back with the tone
+    else location.href=u; // iPhone, iPad or a blocked pop-up: same tab, the page comes back with the tone
   } catch(e){ if (popup) popup.close(); toast("✗ TONE3000: "+e.message,"bad"); }
 }
 async function t3kToken(body){
