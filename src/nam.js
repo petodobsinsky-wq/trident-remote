@@ -51,12 +51,13 @@ function namRun(w, x){ // plain A2-Lite forward pass, only to measure the loudne
   return y;
 }
 // A speaker cuts everything above about 5 kHz. Measured with quiet noise, captures with a cab have 7-9 kHz more than 24 dB below 1-3 kHz,
-// captures without one less than 9 dB below. Files from the computer often do not say what they are, so this decides.
+// captures without one less than 9 dB below. Dark high-gain heads can look like a cab too, so this decides only when the type is not known.
 function namHasCab(w){
   const pre=6400, L=2048, M=8, x=new Float32Array(pre+L*M); let s=1; for (let i=pre;i<x.length;i++){ s=(Math.imul(s,1103515245)+12345)&0x7fffffff; x[i]=.003*(s/0x3fffffff-1); }
   const y=namRun(w,x).subarray(pre), band=(a,b)=>{ let e=0, n=0; for (let f=a;f<b;f*=1.03,n++){ const k=2*Math.PI*f/48000; for (let q=0;q<M;q++){ let c=0, d=0; for (let i=0;i<L;i++){ const v=y[q*L+i]*(1-Math.cos(2*Math.PI*i/L)); c+=v*Math.cos(k*i); d+=v*Math.sin(k*i); } e+=c*c+d*d; } } return e/n; };
   return 10*Math.log10(band(7000,9000)/band(1000,3000))<-16;
 }
+const namCab=o=>o.gear==="amp-cab" || ((!o.gear||o.gear==="experimental") && !!o.cab); // the stated type wins, also for slots stored earlier
 const NAM_IN=0.22041, NAM_REF=12; // level in front of the model as in the NUX MG-30; reference input 12 dBu
 function namLevels(w, meta, withCab){
   const dbu=Number(meta.input_level_dbu), cal=meta.input_level_dbu!=null && Number.isFinite(dbu) && dbu>-20 && dbu<40;
@@ -111,7 +112,7 @@ async function namUpload(slot){
   if (!namOk()){ toast("✗ This needs NEW LIGHT version 18","bad"); return; }
   namBusy=true; refreshNam("Measuring the level…"); await sleep(30);
   try {
-    await waitIdle(); const p=namPick, cab=p.info.gear==="amp-cab"||p.info.cab, lv=namLevels(p.w,p.meta,cab), info={...p.info,name:ascii(namName!==null?namName:p.info.name,12)||"NAM "+(slot+1)};
+    await waitIdle(); const p=namPick, cab=namCab(p.info), lv=namLevels(p.w,p.meta,cab), info={...p.info,cab,name:ascii(namName!==null?namName:p.info.name,12)||"NAM "+(slot+1)};
     const f=namFile(slot,p.w,lv,info), s=await namSend(slot,f);
     if (!namSlots) namSlots=Array(NAM_N).fill(null); namSlots[slot]=s; if (p.img && info.tone){ const c=store.get("t3k-img")||{}; c[info.tone]=p.img; store.set("t3k-img",c); }
     diag("NAM "+(slot+1)+" = \""+info.name+"\", input "+(20*Math.log10(lv.in)).toFixed(1)+" dB, output "+(20*Math.log10(lv.out)).toFixed(1)+" dB");
@@ -229,13 +230,13 @@ function renderNam(i){
   if (!namOk()){ box.append(el("div",{class:"note"},"The NAM slots need the NEW LIGHT firmware version 18.")); return box; }
   box.append(el("div",{class:"cl"},el("span",{},"NAM SLOT "+(i+1)), el("span",{class:"val"}, !s?"":s.empty?"empty":s.name)));
   if (s && !s.empty) box.append(namWho(s,(store.get("t3k-img")||{})[s.tone]));
-  if (s && !s.empty && (s.gear==="amp-cab"||s.cab) && blockState("CAB").enabled){ const b=btn("⚠ Full rig: the cab is already in this capture. Tap to turn the CAB off",()=>sendRow(DATA.blocks.CAB.enableRow,0,"Cab off",{check:b=>!blockStateFrom("CAB",b).enabled})); box.append(b); }
+  if (s && !s.empty && namCab(s) && blockState("CAB").enabled){ const b=btn("⚠ Full rig: the cab is already in this capture. Tap to turn the CAB off",()=>sendRow(DATA.blocks.CAB.enableRow,0,"Cab off",{check:b=>!blockStateFrom("CAB",b).enabled})); box.append(b); }
   if (namPick){
     const p=namPick, d=el("div",{class:"nampick"}); if (p.info.title) d.append(namWho(p.info,p.img)); else if (p.tone) d.append(namWho({tone:p.tone.id,title:p.tone.title,gear:p.tone.gear,by:p.tone.user?.username,license:p.tone.license},p.img));
     if (p.models && p.models.length>1){ const m=el("select",{"aria-label":"Capture"}); p.models.forEach(x=>m.append(el("option",{value:x.id},x.name))); m.value=String(p.sel); m.disabled=namBusy; m.onchange=()=>{ namName=null; t3kModel(+m.value); }; d.append(m); }
     if (p.w){ const n=el("input",{type:"text",maxlength:"12",class:"name namname",autocomplete:"off",spellcheck:"false","aria-label":"Name on the pedal"}); n.value=namName!==null?namName:p.info.name; n.oninput=()=>{ namName=n.value; };
       d.append(el("div",{class:"note"},"Name on the pedal (12 characters)"), n);
-      if (p.info.gear==="amp-cab"||p.info.cab) d.append(el("div",{class:"note"},"Full rig: the cab is already in this capture, so turn the pedal's CAB off."));
+      if (namCab(p.info)) d.append(el("div",{class:"note"},"Full rig: the cab is already in this capture, so turn the pedal's CAB off."));
       const dbu=Number(p.meta.input_level_dbu); d.append(el("div",{class:"note"},p.meta.input_level_dbu!=null&&Number.isFinite(dbu)?"The input level is matched to this capture ("+dbu.toFixed(1)+" dBu).":"This capture has no level data, the standard input level is used."));
       const go=s&&!s.empty?confirmButton("Load into NAM "+(i+1),"Tap again: replace "+s.name,()=>namUpload(i)):btn("Load into NAM "+(i+1),()=>namUpload(i),"pri"); if (namBusy) go.disabled=true; d.append(go); }
     d.append(btn("Cancel",()=>{ namPick=null; namName=null; refreshNam(""); })); box.append(d);
