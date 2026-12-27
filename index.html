@@ -1786,6 +1786,14 @@ const dawn=(()=>{
     ridge(u=>46+24*Math.sin(u*5.1+.5)+11*Math.sin(u*12.7+1)-34*Math.exp(-((u-sx/W)**2)/.012),rgb([58,34,84],[158,68,98],e),rgb([74,42,92],[226,122,94],e));
     ridge(u=>(u<.55?58*Math.cos(u*2.85)+9*Math.sin(u*17):0)+(u>.8?(u-.8)*170+6*Math.sin(u*30):0),rgb([36,22,62],[86,40,88],e),rgb([46,28,72],[132,60,92],e),true);
     ridge(u=>(u<.36?44*Math.cos(u*4.3)+5*Math.sin(u*31+1):0)+(u>.93?(u-.93)*330:0),"#170f30",rgb([28,18,50],[50,27,68],e),true);
+    // hill with the cross in front of the sun
+    { const hw=R*2.5, hh=R*.78, top=hz-hh*.98, hy=x=>hz-hh*Math.pow(.5+.5*Math.cos(Math.PI*(x-sx)/hw),1.15);
+      const t=R*.13, cT=top-R*1.36, aY=top-R*.98, aw=R*.4, c=new Path2D(); // cross with slightly flared ends
+      c.moveTo(sx-t*.5,cT); c.lineTo(sx+t*.5,cT); c.lineTo(sx+t*.46,aY-t*.46); c.lineTo(sx+aw,aY-t*.5); c.lineTo(sx+aw,aY+t*.5); c.lineTo(sx+t*.46,aY+t*.46); c.lineTo(sx+t*.62,top+R*.1); c.lineTo(sx-t*.62,top+R*.1); c.lineTo(sx-t*.46,aY+t*.46); c.lineTo(sx-aw,aY+t*.5); c.lineTo(sx-aw,aY-t*.5); c.lineTo(sx-t*.46,aY-t*.46); c.closePath();
+      g.strokeStyle=`rgba(255,226,170,${.75-.35*e})`; g.lineWidth=2; g.lineJoin="round"; g.stroke(c); g.fillStyle=rgb([24,14,44],[46,22,58],e); g.fill(c);
+      const line=()=>{ for (let x=sx-hw;x<=sx+hw;x+=3) g[x===sx-hw?"moveTo":"lineTo"](x,hy(x)); };
+      g.beginPath(); line(); g.lineTo(sx+hw,hz+1); g.lineTo(sx-hw,hz+1); g.closePath(); const f=g.createLinearGradient(0,hz-hh,0,hz); f.addColorStop(0,rgb([24,14,44],[46,22,58],e)); f.addColorStop(1,rgb([30,18,52],[72,34,76],e)); g.fillStyle=f; g.fill();
+      const l=g.createLinearGradient(sx-hw,0,sx+hw,0); l.addColorStop(0,"rgba(255,214,160,0)"); l.addColorStop(.5,"rgba(255,232,180,.9)"); l.addColorStop(1,"rgba(255,214,160,0)"); g.strokeStyle=l; g.lineWidth=1.4; g.beginPath(); line(); g.stroke(); }
     // water
     k=g.createLinearGradient(0,hz,0,H); k.addColorStop(0,rgb([92,46,88],[232,130,92],e)); k.addColorStop(.16,rgb([58,32,78],[150,62,92],e)); k.addColorStop(.5,rgb([28,18,54],[66,32,82],e)); k.addColorStop(1,"#0f0b24"); g.fillStyle=k; g.fillRect(0,hz,W,H-hz);
     g.save(); g.beginPath(); g.rect(0,hz,W,H-hz); g.clip();
