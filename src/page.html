@@ -150,7 +150,7 @@ button.warn{background:#b3261e !important;border-color:#e0574f !important;color:
 .nav{display:flex;gap:8px;padding:10px 14px 14px;background:rgba(0,0,0,.28)}
 .nav button{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chainbar{display:flex;align-items:center;gap:8px;margin-top:8px}
-#chain{flex:1;min-width:0;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+#chain{flex:1;min-width:0;display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
 #chain::-webkit-scrollbar{display:none}
 .chip{flex:none;display:flex;align-items:center;gap:5px;min-height:34px;padding:0 9px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(180deg,var(--pc),var(--pc2));font-size:12px;font-weight:800;letter-spacing:.5px}
 .chip i{width:7px;height:7px;border-radius:50%;background:#4a1d1d;flex:none}
@@ -216,6 +216,31 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
 .ct-art .artbox.withmic svg.art-cab{width:auto;flex:1;min-width:0;height:100%}
 .ct-art .artbox.withmic svg.art-mic{width:24%;flex:none;height:80%}
 .ct-n{text-align:center;font-weight:800;font-size:14px;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* DLY and RVB next to each other: serial / parallel switch above the pair, parallel = one above the other */
+.dr-sw{display:flex;width:max-content;border:1px solid rgba(255,255,255,.16);border-radius:10px;overflow:hidden;background:#1a1c21}
+.dr-sw button{border:0;border-radius:0;min-height:36px;padding:0 13px;background:#22252b;color:#cfd3da;font-weight:800;font-size:12px;letter-spacing:.8px}
+.dr-sw button.act{background:var(--acc);color:#1a1205}
+.cstrip.haspair{padding-top:58px}
+.cpair{flex:none;position:relative;display:flex;align-items:stretch}
+.cpair>.dr-w{position:absolute;left:0;right:0;top:-46px;z-index:2}
+.dr-w .dr-sw{position:sticky;left:10px;right:10px;margin:0 auto}
+.cpair.par .stack{display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.cpair.par .ctile{flex:1 1 0;padding:6px 10px 8px;border-radius:15px}
+.cpair.par .ct-h{min-height:26px}
+.cpair.par .ct-h .ct-n{margin:0 0 0 auto;font-size:12.5px;min-width:0}
+.cpair.par .ct-ord{margin-left:8px}
+.cpair.par .ct-ord button{min-width:32px;min-height:28px}
+.cpair.par .ct-art{height:78px;margin:auto 0}
+.cfork{flex:none;width:40px;margin:0 -4px;z-index:1;position:relative}
+.cfork svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lpair{border-left:3px solid var(--line);border-radius:4px;padding-left:9px;margin:12px 0}
+.lpair.par{border-left-color:var(--acc)}
+.lpair .lp-h{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;letter-spacing:.8px;color:var(--mute)}
+.dr-warn{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#2a2016;color:#ffe9c8;border:1px solid rgba(240,160,48,.6);border-radius:11px;padding:9px 12px;margin:10px 0;font-size:13.5px;line-height:1.4}
+.dr-warn span{flex:1 1 210px}
+.chpar{flex:none;display:flex;flex-direction:column;gap:3px;padding-left:5px;border-left:2px solid var(--acc)}
+.chpar .chip{min-height:26px;font-size:11px}
+@media(max-width:600px){.chpar{flex-direction:row;border-right:2px solid var(--acc);padding-right:5px;border-radius:4px}.chpar .chip{min-height:34px;font-size:12px}}
 .ccable{flex:none;width:40px;align-self:center;margin:0 -4px;z-index:1}
 .cab-svg{width:40px;height:24px;display:block}
 .cflow{stroke-dasharray:3 6;animation:flow 1s linear infinite}
@@ -723,6 +748,8 @@ function render(slot){
   const ii=document.getElementById("incIntro"); if (ii) ii.remove();
   const inc=renderIncoming(); if (inc) box.append(inc);
   box.append(viewSwitch());
+  const dr=drPair(ids); let grp=null;
+  if (validChain(chain) && dr.par && !dr.near) box.append(drWarning(dr));
   if (view==="chain") box.append(renderChainView(ids));
   else ids.forEach((id,i)=>{
     const p=renderBlock(id);
@@ -730,7 +757,9 @@ function render(slot){
     const nav=el("div",{class:"nav"});
     const bp=el("button",{type:"button",onclick:()=>openBlock(prev||ids[ids.length-1])},"◀ "+(prev?label(prev):label(ids[ids.length-1])));
     const bn=el("button",{type:"button",onclick:()=>openBlock(next||ids[0])},(next?label(next):label(ids[0]))+" ▶");
-    nav.append(bp,bn); p.append(nav); box.append(p);
+    nav.append(bp,bn); p.append(nav);
+    if (dr.near && i===dr.first){ grp=el("div",{class:"lpair"+(dr.par?" par":"")}, el("div",{class:"lp-h"}, drSwitch(dr))); box.append(grp); }
+    (grp && i<=dr.first+1 ? grp : box).append(p);
   });
   if (lp && cfw) box.append(renderLooper()); // below the chain
   box.append(renderExp());
@@ -745,12 +774,43 @@ function render(slot){
 }
 function chainIds(){ return validChain(chain) ? chain.map(i=>BLOCK_ORDER[i]) : BLOCK_ORDER.slice(); }
 function label(id){ return id==="SR"?"S/R":id; }
+// DLY / RVB routing (blob value 0 = parallel, 1 = DLY → RVB, 2 = RVB → DLY). The firmware runs the block that follows DLY or RVB
+// in parallel, whatever it is, so parallel only means DLY + RVB while the two are neighbours; it refuses PARALLEL when they are not.
+function drPair(ids){
+  const d=ids.indexOf("DLY"), v=ids.indexOf("RVB"), par=blob[DATA.routing.off]===0;
+  return { first:Math.min(d,v), near:validChain(chain) && Math.abs(d-v)===1, par, serial:d<v?1:2 };
+}
+function setRouting(v){
+  if (!output) return;
+  const off=DATA.routing.off;
+  sendRow(DATA.routing.row, v, "Delay/Reverb = "+["PARALLEL","DLY → RVB","RVB → DLY"][v], {off,expect:v});
+  blob[off]=v; render(curSlot); // drawn at once; the read-back corrects it if the pedal refuses
+}
+function drSwitch(q){
+  const w=el("div",{class:"dr-sw",role:"group","aria-label":"Delay and reverb routing"});
+  for (const [par,t] of [[false,"SERIAL"],[true,"PARALLEL"]])
+    w.append(el("button",{type:"button",class:q.par===par?"act":"","aria-pressed":String(q.par===par),onclick:e=>{ e.stopPropagation(); if (q.par!==par) setRouting(par?0:q.serial); }},t));
+  w.addEventListener("pointerdown",e=>e.stopPropagation());
+  return w;
+}
+function drWarning(q){
+  return el("div",{class:"dr-warn"}, el("span",{},"DLY and RVB are set to PARALLEL but are not next to each other, so the pedal runs the wrong blocks in parallel. Move them together or switch to serial."),
+    el("button",{type:"button",onclick:()=>setRouting(q.serial)},"Set to serial"));
+}
+// Steps for the order arrows: a parallel DLY + RVB pair moves as one and other blocks jump over it.
+function orderUnits(){
+  const ids=chainIds(), q=drPair(ids), u=[];
+  for (let i=0;i<ids.length;i++){ if (q.near && q.par && i===q.first){ u.push([chain[i],chain[i+1]]); i++; } else u.push([chain[i]]); }
+  return { u, at:id=>u.findIndex(x=>x.some(b=>BLOCK_ORDER[b]===id)) };
+}
 function renderChain(){
   $("chainbar").hidden=false;
   const c=$("chain"); c.innerHTML="";
-  for (const id of chainIds()){
+  const ids=chainIds(), q=drPair(ids), box=q.near && q.par ? el("div",{class:"chpar",title:"DLY and RVB in parallel"}) : null;
+  for (const [i,id] of ids.entries()){
     const st=blockState(id), col=BLOCK_COLOR[id];
-    c.append(el("button",{type:"button",class:"chip"+(st.enabled?" on":"")+(openId===id?" act":""),"data-id":id,style:`--pc:${col[0]};--pc2:${col[1]}`,onclick:e=>blockTap(e,id)}, el("i"), label(id)));
+    if (box && i===q.first) c.append(box);
+    (box && (i===q.first || i===q.first+1) ? box : c).append(el("button",{type:"button",class:"chip"+(st.enabled?" on":"")+(openId===id?" act":""),"data-id":id,style:`--pc:${col[0]};--pc2:${col[1]}`,onclick:e=>blockTap(e,id)}, el("i"), label(id)));
   }
   $("btnOrder").classList.toggle("act",orderEdit);
   $("btnOrder").textContent = orderEdit ? "✓ Done" : "✎ Order";
@@ -810,18 +870,20 @@ function chainNavUpdate(){ const strip=document.querySelector(".cstrip"); if (!s
 window.addEventListener("resize",chainNavUpdate);
 window.addEventListener("pointermove",e=>{ if (!cDrag) return; const dx=e.clientX-cDrag.x; if (Math.abs(dx)>4) cDrag.moved=true; cDrag.s.scrollLeft=cDrag.l-dx; });
 window.addEventListener("pointerup",()=>{ if (cDrag && cDrag.moved){ const s=cDrag.s; s.dataset.dragged="1"; setTimeout(()=>{ delete s.dataset.dragged; },50); } cDrag=null; });
-function moveInChain(id,d){ const c=chain.slice(), i=chainIds().indexOf(id); if (i<0||i+d<0||i+d>=c.length) return; [c[i],c[i+d]]=[c[i+d],c[i]]; sendOrder(c); }
+function moveInChain(id,d){ if (!validChain(chain)) return; const {u,at}=orderUnits(), i=at(id); if (i<0||i+d<0||i+d>=u.length) return; [u[i],u[i+d]]=[u[i+d],u[i]]; sendOrder(u.flat()); }
 function cableSvg(on){
   return `<svg viewBox="0 0 40 24" class="cab-svg"><rect x="0" y="9" width="7" height="6" rx="1.5" fill="#c9ced6"/><rect x="33" y="9" width="7" height="6" rx="1.5" fill="#c9ced6"/>
 <path d="M6 12 C14 22 26 2 34 12" fill="none" stroke="#0c0d10" stroke-width="4.5" stroke-linecap="round"/><path d="M6 12 C14 22 26 2 34 12" fill="none" stroke="${on?"#f0a030":"#5a5f69"}" stroke-width="1.6" stroke-linecap="round" class="${on?"cflow":""}"/></svg>`;
 }
-function chainTile(id, i, ids, sel){
+function chainTile(id, i, ids, sel, small){
   const st=blockState(id), model=modelOf(id,st.model), col=BLOCK_COLOR[id];
   const t=el("div",{class:"ctile"+(st.enabled?" on":" off")+(id===sel?" act":""),"data-id":id,style:`--pc:${col[0]};--pc2:${col[1]}`});
   const h=el("div",{class:"ct-h"}, el("i",{class:"led"}), el("b",{},label(id)));
+  const nm=el("div",{class:"ct-n"}, model?model.name:BLOCK_NAME[id]);
+  if (small) h.append(nm);
   if (orderEdit && validChain(chain)){
     const l=el("button",{type:"button","aria-label":"Move earlier"},"◀"), r=el("button",{type:"button","aria-label":"Move later"},"▶");
-    l.disabled=i===0; r.disabled=i===ids.length-1;
+    const o=orderUnits(), k=o.at(id); l.disabled=k===0; r.disabled=k===o.u.length-1;
     l.addEventListener("click",e=>{ e.stopPropagation(); moveInChain(id,-1); }); r.addEventListener("click",e=>{ e.stopPropagation(); moveInChain(id,1); });
     h.append(el("div",{class:"ct-ord"},l,r));
   }
@@ -831,14 +893,30 @@ function chainTile(id, i, ids, sel){
   if (id==="EQ"){ const vals={}; for (let w=0;w<12;w++) vals[w]=eqWord(blob,w); const g=eqGraph(st.model, vals, ()=>{}, ()=>{}); g.node.style.pointerEvents="none"; art=el("div",{class:"artbox"}, g.node); }
   else art=artFor(id, model, st);
   if (art) a.append(art);
-  t.append(a, el("div",{class:"ct-n"}, model?model.name:BLOCK_NAME[id]));
-  t.addEventListener("click",e=>{ if (t.parentNode && t.parentNode.dataset.dragged) return; blockTap(e,id); });
+  t.append(a); if (!small) t.append(nm);
+  t.addEventListener("click",e=>{ const s=t.closest(".cstrip"); if (s && s.dataset.dragged) return; blockTap(e,id); });
   return t;
+}
+// Cable that splits to (or joins from) two tiles, one above the other
+function forkSvg(onA,onB,join){
+  const y=t=>t?74:26, w=(b)=>join?`M0 ${y(b)} C22 ${y(b)} 18 50 40 50`:`M0 50 C22 50 18 ${y(b)} 40 ${y(b)}`, on=[onA,onB];
+  const line=(b,c,sw,f)=>`<path d="${w(b)}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" vector-effect="non-scaling-stroke" class="${f?"cflow":""}"/>`;
+  return `<svg viewBox="0 0 40 100" preserveAspectRatio="none">${[0,1].map(b=>line(b,"#0c0d10",4.5)).join("")}${[0,1].map(b=>line(b,on[b]?"#f0a030":"#5a5f69",1.6,on[b])).join("")}</svg>`;
 }
 function renderChainView(ids){
   const sel=ids.includes(chainSel)?chainSel:null; chainSel=sel;
   const strip=el("div",{class:"cstrip"});
-  ids.forEach((id,i)=>{ if (i) { const c=el("div",{class:"ccable"}); c.innerHTML=cableSvg(blockState(ids[i-1]).enabled); strip.append(c); } strip.append(chainTile(id,i,ids,sel)); });
+  const q=drPair(ids), on=i=>blockState(ids[i]).enabled, stacked=q.near && q.par;
+  const cable=i=>{ const c=el("div",{class:"ccable"}); c.innerHTML=cableSvg(on(i-1)); return c; };
+  const fork=(a,b,join)=>{ const c=el("div",{class:"cfork"}); c.innerHTML=forkSvg(a,b,join); return c; };
+  if (q.near) strip.classList.add("haspair");
+  for (let i=0;i<ids.length;i++){
+    if (!q.near || i!==q.first){ if (i && !(stacked && i===q.first+2)) strip.append(cable(i)); strip.append(chainTile(ids[i],i,ids,sel)); continue; }
+    const tiles=[i,i+1].map(k=>chainTile(ids[k],k,ids,sel,q.par)), g=el("div",{class:"cpair"+(q.par?" par":"")}, el("div",{class:"dr-w"},drSwitch(q)));
+    if (!q.par){ if (i) strip.append(cable(i)); g.append(tiles[0],cable(i+1),tiles[1]); }
+    else { if (i) g.append(fork(on(i-1),on(i-1),false)); g.append(el("div",{class:"stack"},tiles)); if (i+2<ids.length) g.append(fork(on(i),on(i+1),true)); }
+    strip.append(g); i++;
+  }
   const L=el("button",{type:"button",class:"cnav l","aria-label":"Scroll left"},"‹"), R=el("button",{type:"button",class:"cnav r","aria-label":"Scroll right"},"›");
   L.onclick=()=>strip.scrollBy({left:-strip.clientWidth*.8,behavior:"smooth"}); R.onclick=()=>strip.scrollBy({left:strip.clientWidth*.8,behavior:"smooth"});
   const upd=()=>chainNavUpdate();
@@ -883,9 +961,9 @@ function pedalShell(id, title, colors, enabled, headExtra){
   }
   const ci = validChain(chain) ? chainIds().indexOf(id) : -1;
   if (orderEdit && ci>=0){
-    const mv=d=>{ const c=chain.slice(); [c[ci],c[ci+d]]=[c[ci+d],c[ci]]; sendOrder(c); };
+    const mv=d=>moveInChain(id,d), o=orderUnits(), k=o.at(id);
     const up=el("button",{type:"button","aria-label":"Move earlier"},"▲"), dn=el("button",{type:"button","aria-label":"Move later"},"▼");
-    up.disabled=ci===0; dn.disabled=ci===chain.length-1;
+    up.disabled=k===0; dn.disabled=k===o.u.length-1;
     up.addEventListener("click",e=>{ e.stopPropagation(); mv(-1); }); dn.addEventListener("click",e=>{ e.stopPropagation(); mv(1); });
     extra.push(el("div",{class:"ord"},up,dn));
   }
@@ -1932,7 +2010,9 @@ function renderGlobal(){
   const body=el("div",{class:"pb"}); const c={row:DATA.patchLevel.row,label:"PATCH LEVEL",min:0,max:100};
   body.append(renderControl(c, blob[DATA.patchLevel.off], v=>sendRow(c.row,v,"Patch level = "+v,{off:DATA.patchLevel.off,expect:v})));
   const R=DATA.routing, rc={row:R.row,label:"DELAY / REVERB",kind:"select",options:["PARALLEL","DLY → RVB","RVB → DLY"]};
-  body.append(renderControl(rc, blob[R.off], v=>sendRow(R.row,v,"Delay/Reverb = "+rc.options[v],{off:R.off,expect:v})));
+  const rt=renderControl(rc, blob[R.off], v=>sendRow(R.row,v,"Delay/Reverb = "+rc.options[v],{off:R.off,expect:v}));
+  if (validChain(chain) && !drPair(chainIds()).near){ rt.querySelector("option").disabled=true; rt.append(el("div",{class:"note"},"PARALLEL works only when DLY and RVB are next to each other in the chain.")); }
+  body.append(rt);
   p.append(body); return p;
 }
 async function test(){
