@@ -20,6 +20,8 @@ button{font:inherit;touch-action:manipulation;color:var(--txt);background:#2a2d3
 button.pri{background:var(--acc);border-color:var(--acc);color:#1a1205;font-weight:700}
 button:disabled{opacity:.45}
 #status{font-size:13px;color:var(--mute);margin-top:6px;min-height:18px}
+.dsp{border:0;background:none;padding:2px 0;min-height:22px;font-size:12px;font-weight:600;color:var(--mute);display:block}
+.dsp[hidden]{display:none}.dsp.mid{color:#f0a030}.dsp.bad{color:var(--bad)}
 #status.on{color:var(--ok)}#status.err{color:var(--bad)}
 .tempo{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
 .trow{display:flex;gap:6px;align-items:center}
@@ -314,6 +316,7 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
     <span id="abInfo" class="abinfo">A = saved preset</span>
   </div>
   <div id="status">Not connected</div>
+  <button id="dsp" type="button" class="dsp" hidden title="Processor load. Tap to clear the maximum."></button>
 </header>
 <main>
   <div id="hero" hidden></div>
@@ -348,7 +351,7 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
       <h3>WHAT THE OFFICIAL EDITOR DOESN'T HAVE</h3>
       <ul>
         <li><b class="new">Delay NOTE (subdivision)</b> – 1/32 … 1/4, triplets and dotted, editable from the page.</li>
-        <li><b class="new">Delay TEMPO</b> – time shown in ms and BPM, your own <b>TAP</b> button and ± BPM. Taps on the pedal show up here too.</li>
+        <li><b class="new">Delay TEMPO</b> – exact BPM with a <b>TAP</b> button and ± BPM. Taps on the pedal show up here too.</li>
         <li><b class="new">Expression pedal assignment</b> – choose what the EXP pedal controls in each preset, with min/max and taper.</li>
         <li><b class="new">Global settings fully mapped</b> – output mode and output EQ, MIDI channel (OMNI, 1–16), PC IN/OUT, PARA FOLLOW, reverb/FX freeze, USB levels, USB routing and PARA SETTING. Note: the pedal forgets changes made over USB at power-off unless you confirm that item in its SETTINGS menu (one item per visit – the pedal leaves the menu after each confirmation).</li>
         <li><b class="new">Expression pedal calibration</b> from the page, step by step, with a live position.</li>
@@ -357,6 +360,7 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
         <li><b class="new">Looper &amp; drums</b> (only with the custom firmware NEW LIGHT version 8) – record, play, stop, undo and clear the loop from the page and set the drum machine; changes made on the pedal show up here too.</li>
         <li><b class="new">Level match</b> – strum the same chord in several presets and the page evens out their loudness with AMP LEVEL or PATCH LEVEL, with +1 to +3 dB for solos or presets with the boost on (Chrome or Edge on a computer; on iPhone and iPad MIDIWeb 1.9 or newer, not tested yet).</li>
         <li><b class="new">NAM amps</b> (only with NEW LIGHT version 18) – nine slots at the end of the amp list for NAM A2 captures. Browse TONE3000 or open a .nam file, the capture goes straight into the pedal.</li>
+        <li><b class="new">Tempo in sync</b> – the delay tempo is exact in BPM in both directions. With NEW LIGHT version 19 also one global tempo for all presets, modulation locked to the tempo, tap tempo in the looper and the load of both processors.</li>
         <li><b class="new">Search presets by name</b> – the 🔍 button next to the preset list.</li>
         <li><b class="new">Share a preset as a link</b> – see below.</li>
       </ul>
@@ -496,6 +500,7 @@ function onMidi(ev){
   if (m.length===1) return;
   if (isTrident(m) && (m[5]===OP_REPLY || (m[5]===0x03 && (m[4]===CMD.HANDSHAKE || m[4]===IR_DATA || m[4]===IR_NAME || m[4]===IRLIB_DATA || m[4]===IRLIB_NAME || m[4]===NAM_CMD)))){
     if (m[4]===LP_REPLY){ lpReply(m); return; }
+    if (m[4]===TP_REPLY){ tpReply(m); return; }
     const i = pending.findIndex(p=>p.cmd===m[4] && (p.slot===undefined || (p.slot===m[6] && m.length>=190)));
     if (i>=0){ const p=pending.splice(i,1)[0]; clearTimeout(p.timer); p.resolve(m); return; }
   }
@@ -552,7 +557,7 @@ function scheduleRead(ms){ clearTimeout(readTimer); readTimer=setTimeout(()=>rea
 async function readPreset(first){
   if (!output) return;
   if (pending.length){ if (verify||slotVerify||orderVerify) scheduleRead(120); return; }
-  let m;
+  let m; const asked=Date.now();
   try { m = await request(CMD.CURRENT); }
   catch(e){
     if (first){ sysexOk=false; diag("Reading preset (SysEx 0x0C): "+e.message); setStatus("Connected, but the preset cannot be read (SysEx not working). Changes can only be sent blind.","err"); renderNoSysex(); }
@@ -573,7 +578,8 @@ async function readPreset(first){
     if (ok || Date.now()-slotVerify.t>1500){ toast(ok ? "✓ Preset "+sn(slot)+" "+(names[slot]||"") : "✗ Pedal did not switch preset", ok?"ok":"bad"); slotVerify=null; }
   }
   if (slot!==curSlot || changed) names[slot]=presetName(b);
-  if (verify){
+  if (verify && verify.t>asked) scheduleRead(200); // sent after this read had started
+  else if (verify){
     const off = verify.off;
     const ok = verify.check ? verify.check(b) : (off!=null && b[off]===verify.expect);
     toast(ok ? "✓ "+verify.label : "✗ Pedal did not change: "+verify.label, ok?"ok":"bad");
@@ -658,7 +664,7 @@ function updateTools(){
 async function applySnapshot(t, label){
   if (!output || !blob || applying) return;
   applying=true; updateTools();
-  const cur=blob.slice(); let n=0;
+  const cur=blob.slice(), skip=[]; let n=0;
   const send=async (row,val)=>{ output.send([0xB0, ccFor(row), val&0x7F]); n++; await sleep(12); };
   try {
     if (hx(t.chain)!==hx(chain) && validChain(t.chain)){ output.send([...HDR, CMD.ORDER, 0x01, ...t.chain, 0xF7]); chain=t.chain.slice(); n++; await sleep(40); }
@@ -679,11 +685,20 @@ async function applySnapshot(t, label){
     for (let i=1;i<5;i++) if (t.blob[o]!==cur[o] || t.blob[o+i]!==cur[o+i]) await send(11+i, t.blob[o+i]);
     if (t.blob[DATA.routing.off]!==cur[DATA.routing.off]) await send(DATA.routing.row, t.blob[DATA.routing.off]);
     if (t.blob[DATA.patchLevel.off]!==cur[DATA.patchLevel.off]) await send(DATA.patchLevel.row, t.blob[DATA.patchLevel.off]);
+    // tempo last: a TIME message makes the delay leave the tempo, a RATE message switches the modulation sync off
+    if (!(tpOk() && tp.mode)){
+      const T=blobBpm(t.blob), dm=modelOf("DLY",blockStateFrom("DLY",t.blob).model), tc=dm&&dm.controls.find(c=>c.fmt==="dly");
+      if (T && (T!==blobBpm(cur) || t.blob[177]===1)){ output.send(tempoMsg(T)); n++; await sleep(20); }
+      if (tc && t.blob[177]!==1 && (cur[177]===1 || T!==blobBpm(cur))) await send(tc.row, t.blob[tc.off]);
+      if (!T) skip.push(178,179);
+    } else skip.push(177,178,179);
+    if (tpOk() && t.blob[181]<=10){ await sleep(40); tpSend(3,t.blob[181]); n++; } else skip.push(181);
     diag("→ "+label+": "+n+" messages");
-    verify={check:b=>{ const d=[]; for (let i=0;i<182;i++) if (b[i]!==t.blob[i] && !(i>=0x9F && i<0x9F+16)) d.push(i); if (d.length) diag(label+": differs at byte "+d.slice(0,12).join(",")); return !d.length; }, label, t:Date.now()};
+    verify={check:b=>{ const d=[]; for (let i=0;i<182;i++) if (b[i]!==t.blob[i] && !(i>=0x9F && i<0x9F+16) && !skip.includes(i)) d.push(i); if (d.length) diag(label+": differs at byte "+d.slice(0,12).join(",")); return !d.length; }, label, t:Date.now()};
   } catch(e){ toast("✗ "+label+": "+e.message,"bad"); }
   applying=false; updateTools(); scheduleRead(400);
 }
+$("dsp").onclick=()=>{ tpSend(4); toast("Maximum cleared"); };
 $("btnUndo").onclick=()=>{ const t=undoStack.pop(); if (t){ if (abSide==="B") snapB=null; applySnapshot(t,"Undo"); } updateTools(); };
 $("btnA").onclick=()=>{ if (abSide==="A" || !snapA) return; snapB=snap(); abSide="A"; applySnapshot(snapA,"A – saved preset"); };
 $("btnB").onclick=()=>{
@@ -728,6 +743,7 @@ async function loadNames(){
 /*NEWLIGHT*/
 /*LEVELS*/
 /*NAM*/
+/*TEMPO*/
 // ---------- UI ----------
 function el(tag, attrs={}, ...kids){ const e=document.createElement(tag); for (const [k,v] of Object.entries(attrs)){ if (k.startsWith("on")) e.addEventListener(k.slice(2),v); else if (k==="style") e.style.cssText=v; else e.setAttribute(k,v); } kids.flat().forEach(k=>e.append(k)); return e; }
 function presetName(src){
@@ -749,7 +765,7 @@ function render(slot){
   const inc=renderIncoming(); if (inc) box.append(inc);
   box.append(viewSwitch());
   const dr=drPair(ids); let grp=null;
-  if (validChain(chain) && dr.par && !dr.near) box.append(drWarning(dr));
+  if (validChain(chain) && dr.par && !dr.near && !tpOk()) box.append(drWarning(dr)); // NEW LIGHT 19 plays them in series by itself
   if (view==="chain") box.append(renderChainView(ids));
   else ids.forEach((id,i)=>{
     const p=renderBlock(id);
@@ -1010,9 +1026,9 @@ function renderBlock(id){
       body.append(wrap);
     }
   }
-  else if (model) for (const c of model.controls) body.append(renderControl(c, blob[c.off], (v)=>{
+  else if (model) model.controls.forEach((c,i)=>{ body.append(renderControl(c, blob[c.off], (v)=>{
     sendRow(c.row, v, (model.name+" "+c.label+" = "+fmt(c,v)), {off:c.off, expect:v});
-  }));
+  })); if (id==="MOD" && i===0) body.append(...modSync(model)); });
   if (id==="CAB") body.append(renderIr(st.model));
   if (id==="DLY" && model) { const tr=tempoRow(model); if (tr) body.append(tr); }
   if (body.childNodes.length) p.append(body);
@@ -1020,42 +1036,6 @@ function renderBlock(id){
 }
 function blockStateFrom(id, b){ const save=blob; blob=b; const s=blockState(id); blob=save; return s; }
 
-// ---------- Delay tempo: BPM readout + tap tempo ----------
-// ms per TIME value comes from Trident.exe (five tables, one per delay type).
-// Note lengths in quarter notes, same order as the NOTE (SUB D) list.
-const NOTE_Q=[0.125, 1/3, 0.25, 2/3, 0.5, 0.75, 1];
-let taps=[];
-function tempoRow(model){
-  const tc=model.controls.find(c=>c.fmt==="dly"), nc=model.controls.find(c=>c.kind==="select" && /NOTE/.test(c.label));
-  if (!tc) return null;
-  const tbl=DATA.tables.dly[tc.t], tv=Math.max(0,Math.min(100,blob[tc.off])), ms=tbl[tv];
-  const ni=nc?Math.max(0,Math.min(6,blob[nc.off])):6, q=NOTE_Q[ni], noteName=nc?nc.options[ni]:"1/4";
-  const bpm=Math.round(60000*q/ms);
-  const box=el("div",{class:"tempo"});
-  const info=el("div",{class:"tinfo"}, el("b",{},"≈ "+bpm+" BPM"), el("span",{}, ms+" ms · note "+noteName));
-  const setBpm=(b, how)=>{
-    b=Math.max(30,Math.min(300,b)); const want=60000/b*q;
-    let best=0; for (let i=0;i<=100;i++) if (Math.abs(tbl[i]-want)<Math.abs(tbl[best]-want)) best=i;
-    if (want<tbl[0]-1 || want>tbl[100]+1) toast("This delay reaches only "+tbl[0]+"–"+tbl[100]+" ms – set to the nearest","bad");
-    blob[tc.off]=best;
-    sendRow(tc.row, best, model.name+" TIME = "+tbl[best]+" ms ("+how+" "+Math.round(b)+" BPM)", {off:tc.off, expect:best});
-    render(curSlot);
-  };
-  const tap=el("button",{type:"button",class:"pri tapbtn"},"TAP");
-  tap.addEventListener("pointerdown",e=>{ e.preventDefault(); const now=performance.now();
-    if (taps.length && now-taps[taps.length-1]>2000) taps=[];
-    taps.push(now); if (taps.length>6) taps.shift();
-    tap.classList.remove("flash"); void tap.offsetWidth; tap.classList.add("flash");
-    if (taps.length>=2){ const iv=(taps[taps.length-1]-taps[0])/(taps.length-1); clearTimeout(tap._t); const b=60000/iv; tap.textContent=Math.round(b)+""; tap._t=setTimeout(()=>{ setBpm(b,"tap"); taps=[]; },900); }
-  });
-  const minus=el("button",{type:"button"},"−"), plus=el("button",{type:"button"},"+");
-  minus.onclick=()=>setBpm(bpm-1,"set"); plus.onclick=()=>setBpm(bpm+1,"set");
-  const inp=el("input",{type:"number",min:30,max:300,value:bpm,inputmode:"numeric",class:"bpmin","aria-label":"BPM"});
-  inp.addEventListener("change",()=>{ const b=+inp.value; if (b>=30&&b<=300) setBpm(b,"set"); });
-  box.append(el("div",{class:"cl"},el("span",{},"TEMPO")), el("div",{class:"trow"}, info, minus, inp, plus, tap),
-    el("div",{class:"note"},"Tap at least twice in time with the song. Tapping on the pedal also shows up here (the page re-reads the preset every 2 s)."));
-  return box;
-}
 // Display conversions from Trident.exe: cut tables (0x448020 / 0x4481a0), cab level (0x46b81c).
 function hz(f){ return f>=1000 ? (f/1000).toFixed(f>=10000?1:2).replace(/\.?0+$/,"")+" kHz" : f+" Hz"; }
 function fmt(c, v){
@@ -1241,14 +1221,14 @@ let lp=null, lpAt=0, lpTimer=null, lpDrawn="", lpWant=null, lpEl=null, lpRaf=0, 
 let lpTok=0;
 function lpSend(what,a=0,b=0,c=0,tok=0){ if (output) try { output.send([...HDR,CMD.STATE,OP_READ,LP_REPLY,what,a,b,c,tok,0xF7]); } catch(e){ diag("Looper: "+e.message); } }
 function lpProbe(n=0){ lpSend(0); clearTimeout(lpTimer); lpTimer=setTimeout(()=>{ if (lp) lpPoll(); else if (n<2 && cfw && output) lpProbe(n+1); else diag("Looper: no reply (needs firmware version 8)"); }, 900); }
-function lpOff(){ clearTimeout(lpTimer); cancelAnimationFrame(lpRaf); lpRaf=0; lp=null; lpWant=null; lpMiss=0; const c=document.querySelector(".pedal[data-id='LOOPER']"); if (c) c.remove(); lpEl=null; }
+function lpOff(){ tpOff(); clearTimeout(lpTimer); cancelAnimationFrame(lpRaf); lpRaf=0; lp=null; lpWant=null; lpMiss=0; const c=document.querySelector(".pedal[data-id='LOOPER']"); if (c) c.remove(); lpEl=null; }
 function lpPoll(){
   clearTimeout(lpTimer); if (!output || !lp) return;
   const busy=lp.rec||lp.play||lp.pend, open=openId==="LOOPER";
   lpTimer=setTimeout(lpPoll, open ? (lp.pend?80:busy?200:500) : 2000);
   if (document.hidden || pending.length || lm.busy || namBusy) return;
   if (++lpMiss===12){ diag("Looper: the pedal stopped answering"); }
-  lpSend(0);
+  lpSend(0); if (lp.ver>=19) tpSend(0);
 }
 function lpParse(m){
   const d=m.slice(6,-1); if (d.length<21 || d[0]<8) return null; const f=d[11], g=d[12];
@@ -1262,7 +1242,7 @@ function lpReply(m){
   if (lpWant && n.tok===lpWant.tok){ const w=lpWant; lpWant=null;
     if (n[w.k]===w.v){ const o=lpDrawn.split(","); o[LP_KEYS.indexOf(w.k)]=String(w.v); lpDrawn=o.join(","); }
     else { lpDrawn=""; toast(w.k==="style" ? "This rhythm has a different meter than the loop. Clear the loop first." : w.k==="bpm" ? "The tempo belongs to the loop. Clear the loop first." : "The pedal did not accept this change","bad"); } }
-  if (first){ diag("Looper: firmware version "+n.ver); if (namOk()) setTimeout(namLoadList,50); if (blob) render(curSlot); lpPoll(); return; }
+  if (first){ diag("Looper: firmware version "+n.ver); if (n.ver>=19) tpSend(0); if (namOk()) setTimeout(namLoadList,50); if (blob) render(curSlot); lpPoll(); return; }
   lpPaint();
 }
 function lpWrite(k,v){ lpTok=lpTok%127+1; const w=lpWant={k,v,tok:lpTok}; lpSend(1,LP_SET[k],v>>7,v&127,lpTok); setTimeout(()=>{ if (lpWant===w){ lpWant=null; lpDrawn=""; } },1500); }
@@ -1302,6 +1282,7 @@ function lpSettings(){
   const bp=add("bpm",{label:"TEMPO (BPM)",min:40,max:240,def:120}); if (lp.lock) bp.classList.add("lock");
   const tap=el("button",{type:"button",class:"tapbtn"},"TAP"); tap.addEventListener("pointerdown",lpTap); if (!lp.lock) bp.lastChild.append(tap);
   if (lp.lock) box.append(el("div",{class:"note"},"The tempo is locked while this loop is in memory."));
+  if (tpOk()) box.append(el("div",{class:"note"},(tp.mode?"Global tempo: this also sets the delays and the synced modulation. ":"")+"On the pedal: tap DELAY while the looper is empty, or hold DELAY for the tap tempo window."));
   sec("TIMING");
   add("start",{label:"DRUMS START",kind:"select",options:["Right away","With recording"]});
   add("cnt",{label:"COUNT-IN",kind:"select",options:["OFF","1 bar","2 bars"]});
@@ -1648,7 +1629,7 @@ function renderSettings(){
   const customSection=()=>{
     body.append(el("div",{class:"setsec"},el("span",{},"CUSTOM FIRMWARE")));
     body.append(renderControl({label:"NEW LIGHT (IZ 43, 19)",kind:"toggle",min:0,max:1}, cfw?1:0, v=>setFirmware(v)));
-    body.append(el("div",{class:"note"}, cfw ? "Added: BIG FUZZ in BST, POLY OCT in MOD, SHIMMER+ and DUAL SHIMMER in RVB (firmware version 2 or newer), PING PONG (version 3) and REVERSE (version 4) in DLY, AUTO SWELL and AUTO WAH in FX and POLY SYNTH in MOD (version 5), CLOUD in RVB and the drum machine in the looper (version 7), the LOOPER card on this page (version 8), KLON CENTAUR and RAT in BST and OCTA FUZZ in FX (version 9), MONO SYNTH in FX (version 10), PIANO SYNTH in MOD (version 16), and a button that stores these settings in the pedal. With DUAL SHIMMER the reverb is always on and the REVERB switch only turns the shimmer on and off. POLY SYNTH: 50 on TONE, SWEEP, ATTACK and MOTION is the chosen SOUND as designed. PIANO SYNTH: every pick strikes a key; LEVEL is the volume of the whole effect, DECAY above 50 works like a sustain pedal, and MOTION is the tremolo of RHODES, the wah of CLAVINET and the detuning of GRAND. AUTO WAH: SPEED 0 follows your picking, above 70 it follows the tapped tempo."
+    body.append(el("div",{class:"note"}, cfw ? "Added: BIG FUZZ in BST, POLY OCT in MOD, SHIMMER+ and DUAL SHIMMER in RVB (firmware version 2 or newer), PING PONG (version 3) and REVERSE (version 4) in DLY, AUTO SWELL and AUTO WAH in FX and POLY SYNTH in MOD (version 5), CLOUD in RVB and the drum machine in the looper (version 7), the LOOPER card on this page (version 8), KLON CENTAUR and RAT in BST and OCTA FUZZ in FX (version 9), MONO SYNTH in FX (version 10), PIANO SYNTH in MOD (version 16), NAM amps (version 18), global tempo, modulation synced to the tempo, tap tempo in the looper and the processor load (version 19), and a button that stores these settings in the pedal. With DUAL SHIMMER the reverb is always on and the REVERB switch only turns the shimmer on and off. POLY SYNTH: 50 on TONE, SWEEP, ATTACK and MOTION is the chosen SOUND as designed. PIANO SYNTH: every pick strikes a key; LEVEL is the volume of the whole effect, DECAY above 50 works like a sustain pedal, and MOTION is the tremolo of RHODES, the wah of CLAVINET and the detuning of GRAND. AUTO WAH: SPEED 0 follows your picking, above 70 it follows the tapped tempo."
       : "Leave this off with the original NUX firmware. Turn it on only if your pedal runs the custom firmware NEW LIGHT (IZ 43, 19)."));
   };
   if (!gset){
@@ -1662,6 +1643,7 @@ function renderSettings(){
     const sv=el("button",{type:"button",class:"pri",id:"btnStoreSet"},"Store settings in pedal"); sv.onclick=saveGlobal; if (gsetBusy) sv.disabled=true; body.append(sv);
   } else
     body.append(el("div",{class:"note setwarn"},el("b",{},"Changes here work right away but are lost when the pedal is switched off. "),"To keep one: on the pedal open SETTINGS, go to that item (it already shows the new value) and confirm it. The pedal stores only the item you confirm and then leaves SETTINGS – open it again for the next item."));
+  const secT=t=>el("div",{class:"setsec"},el("span",{},t)); body.append(...tempoSettings(secT));
   const A=artSettings(gset), pic=(svgTxt)=>{ const d=el("div",{class:"artbox setart"}); d.innerHTML=svgTxt; return d; };
   const sec=t=>el("div",{class:"setsec"},el("span",{},t));
   const tg=(i,label)=>{ const c={label,kind:"toggle",min:0,max:1}; return renderControl(c, gset[i]?1:0, v=>writeGlobal(i,v,label+" = "+(v?"ON":"OFF"))); };
@@ -2011,7 +1993,7 @@ function renderGlobal(){
   body.append(renderControl(c, blob[DATA.patchLevel.off], v=>sendRow(c.row,v,"Patch level = "+v,{off:DATA.patchLevel.off,expect:v})));
   const R=DATA.routing, rc={row:R.row,label:"DELAY / REVERB",kind:"select",options:["PARALLEL","DLY → RVB","RVB → DLY"]};
   const rt=renderControl(rc, blob[R.off], v=>sendRow(R.row,v,"Delay/Reverb = "+rc.options[v],{off:R.off,expect:v}));
-  if (validChain(chain) && !drPair(chainIds()).near){ rt.querySelector("option").disabled=true; rt.append(el("div",{class:"note"},"PARALLEL works only when DLY and RVB are next to each other in the chain.")); }
+  if (validChain(chain) && !drPair(chainIds()).near){ rt.querySelector("option").disabled=true; rt.append(el("div",{class:"note"},"PARALLEL works only when DLY and RVB are next to each other in the chain."+(blob[R.off]===0&&tpOk()?" Now the pedal runs them in series.":""))); }
   body.append(rt);
   p.append(body); return p;
 }

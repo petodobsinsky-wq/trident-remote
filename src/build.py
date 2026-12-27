@@ -13,7 +13,9 @@ import base64
 uri = lambda f: "data:image/svg+xml;base64," + base64.b64encode((root / "src" / "logos" / f).read_bytes()).decode()
 nam = (root / "src" / "nam.js").read_text(encoding="utf-8").replace("/*T3KLOGO*/", uri("tone3000.svg")).replace("/*T3KMARK*/", uri("t3k.svg"))
 assert "/*NAM*/" in page, "nam placeholder not found"
-out = page.replace("/*LEVELS*/", levels).replace("/*NAM*/", nam).replace("/*ART*/", art).replace("/*NEWLIGHT*/", newlight).replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))
+tempo = (root / "src" / "tempo.js").read_text(encoding="utf-8")
+assert "/*TEMPO*/" in page, "tempo placeholder not found"
+out = page.replace("/*TEMPO*/", tempo).replace("/*LEVELS*/", levels).replace("/*NAM*/", nam).replace("/*ART*/", art).replace("/*NEWLIGHT*/", newlight).replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))
 assert out != page, "data placeholder not found"
 (root / "index.html").write_text(out, encoding="utf-8")
 print("index.html", len(out), "B")
