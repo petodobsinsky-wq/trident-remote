@@ -444,7 +444,14 @@ const BST_INFO = {
   7:["drive/lead","In the style of a Keeley Red Dirt (modded TS). More gain and fuller lows than a stock Tube Screamer. Tip: rock rhythm on a clean amp, or a lead boost on top of a crunch amp."],
   8:["fuzz","Custom firmware only. Big Muff style fuzz: two clipping stages with a scooped tone control. MID 0-10 is the classic scoop, higher values bring the mids back so it cuts through a band. Tip: thick power chords with DRIVE 50-60, singing leads with DRIVE 80+ and MID 30-50."],
   9:["boost/crunch","Custom firmware only (version 9). Modelled on the circuit of the Klon Centaur: germanium clipping with the clean signal always mixed in underneath, so the picking stays clear. Tip: GAIN 0-20 with a high LEVEL is the famous boost in front of a crunching amp, GAIN 40-60 is a warm overdrive on a clean amp, higher values push the mids forward for leads."],
-  10:["drive/lead","Custom firmware only (version 9). Modelled on the ProCo RAT with its LM308 chip: from a gritty overdrive to a thick distortion close to a fuzz. TONE is brighter to the right (the FILTER knob of the original works the other way round). Tip: DRIVE 20-30 for rhythm, 50-60 for rock riffs, 80+ with TONE 30-40 for singing leads."]
+  10:["drive/lead","Custom firmware only (version 9). Modelled on the ProCo RAT with its LM308 chip: from a gritty overdrive to a thick distortion close to a fuzz. TONE is brighter to the right (the FILTER knob of the original works the other way round). Tip: DRIVE 20-30 for rhythm, 50-60 for rock riffs, 80+ with TONE 30-40 for singing leads."],
+  11:["high gain","Custom firmware only (version 20). A modern high-gain distortion with two gain stages: from crunch to tight metal, made to sound full even in front of a clean amp. TIGHT cuts the low end before the distortion, so palm mutes and low tunings stay clear; keep it low for thick leads. Tip: GAIN 25-40 for hard rock, 60-75 with TIGHT 40-60 for metalcore, GAIN 60 with TIGHT 10-20 and TONE 40 for singing leads."],
+  12:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It needs about a third of the effects processor, so watch the FX load in presets with a synth or an octave in MOD."],
+  13:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It needs about a third of the effects processor, so watch the FX load in presets with a synth or an octave in MOD."],
+  14:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It needs about a third of the effects processor, so watch the FX load in presets with a synth or an octave in MOD."],
+  15:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It needs about a third of the effects processor, so watch the FX load in presets with a synth or an octave in MOD."],
+  16:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It needs about a third of the effects processor, so watch the FX load in presets with a synth or an octave in MOD."],
+  17:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It needs about a third of the effects processor, so watch the FX load in presets with a synth or an octave in MOD."]
 };
 const FX_INFO = {
   11:"Custom firmware only (version 10). One-voice analog style synth played by the guitar. FILTER is the brightness, SWEEP how much each pick opens the filter (high values add bite), GLIDE slides from note to note, MIX 50 keeps the guitar next to the synth. Tip: play clean single notes and mute the other strings; put it before the drives, and use the neck pickup. Bass: SUB with OCTAVE -1. Lead: SYNC or DUAL with GLIDE 20.",
@@ -999,7 +1006,7 @@ function renderBlock(id){
   });
   let head=[sw];
   const sel=el("select");
-  B.models.forEach(m=>{ if (m.custom && !(m.nam!==undefined?namOk():cfw) && m.id!==st.model) return; const inf=(id==="AMP"&&AMP_INFO[m.id])||(id==="BST"&&BST_INFO[m.id]), ln=m.lib!==undefined&&irLib?irLib[m.lib]:""; sel.append(el("option",{value:m.id}, (m.lib!==undefined?"Library ":"")+m.name+(inf&&inf[0]?" · "+inf[0]:"")+(ln?" · "+ln:""))); });
+  B.models.forEach(m=>{ if (m.custom && !(m.nam!==undefined?namOk():m.ver?cfw && lp && lp.ver>=m.ver:cfw) && m.id!==st.model) return; const inf=(id==="AMP"&&AMP_INFO[m.id])||(id==="BST"&&BST_INFO[m.id]), ln=m.lib!==undefined&&irLib?irLib[m.lib]:""; sel.append(el("option",{value:m.id}, (m.lib!==undefined?"Library ":"")+m.name+(inf&&inf[0]?" · "+inf[0]:"")+(ln?" · "+ln:""))); });
   if (!model) sel.append(el("option",{value:st.model},"? ("+st.model+")"));
   sel.value=String(st.model);
   sel.addEventListener("change", ()=>{
@@ -1011,6 +1018,7 @@ function renderBlock(id){
   const body=el("div",{class:"pb"});
   const art=artFor(id, model, st); if (art) body.append(art);
   if (id==="AMP" && cfw && namIdx(st.model)>=0) body.append(renderNam(namIdx(st.model)));
+  if (id==="BST" && cfw && drvIdx(st.model)>=0) body.append(renderNam(drvIdx(st.model)));
   if (id==="AMP" && AMP_INFO[st.model]) body.append(el("div",{class:"ampinfo"}, AMP_INFO[st.model][1]));
   if (id==="FX" && FX_INFO[st.model]) body.append(el("div",{class:"ampinfo"}, FX_INFO[st.model]));
   if (id==="BST" && BST_INFO[st.model]) body.append(el("div",{class:"ampinfo"}, BST_INFO[st.model][1]));

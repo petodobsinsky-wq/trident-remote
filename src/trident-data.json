@@ -374,6 +374,47 @@
        "off": 44
       }
      ]
+    },
+    {
+     "id": 11,
+     "name": "JERICHO",
+     "sel": 0,
+     "custom": true,
+     "ver": 20,
+     "controls": [
+      {
+       "k": 1,
+       "label": "LEVEL",
+       "min": 0,
+       "max": 100,
+       "row": 20,
+       "off": 42
+      },
+      {
+       "k": 2,
+       "label": "TONE",
+       "min": 0,
+       "max": 100,
+       "row": 21,
+       "off": 43
+      },
+      {
+       "k": 3,
+       "label": "GAIN",
+       "min": 0,
+       "max": 100,
+       "row": 22,
+       "off": 44
+      },
+      {
+       "k": 4,
+       "label": "TIGHT",
+       "min": 0,
+       "max": 100,
+       "row": 23,
+       "off": 45
+      }
+     ]
     }
    ]
   },

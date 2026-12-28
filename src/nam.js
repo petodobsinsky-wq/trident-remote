@@ -3,7 +3,8 @@
 // the order of the TONE3000 Cortex-M7 engine. It is sent like "10 01": F0 43 58 70 72 01 <pack3(offset32, 128 bytes)> F7, ack 72 03 (02 = part,
 // 03 = done). "72 01" with offset 0x52440000+slot reads the stored header back (72 02 <slot> <pack3(128 bytes)>). The pedal must report
 // version 18 (byte 0 of the looper reply) before anything is sent: older versions would take the message for something else.
-const NAM_CMD=0x72, NAM_FIRST=29, NAM_N=9, NAM_FILE=7680, NAM_NW=1871;
+// NEW LIGHT version 20 adds six drive slots in the BST block (CC values 12-17), played by the effects processor. The same file, slot numbers 16-21.
+const NAM_CMD=0x72, DRV_FIRST=12, DRV_N=6, DRV_SLOT=16, NAM_FIRST=29, NAM_N=9, NAM_FILE=7680, NAM_NW=1871;
 // TONE3000 publishable key of this page (t3k_pub_…). It is public by design. Empty = the page asks for one.
 const T3K_KEY="t3k_pub_cBzjPgV7RX9fe5yDvAEvl5JJIayti13-", T3K="https://www.tone3000.com", T3K_REDIRECT=location.origin+location.pathname;
 const T3K_LOGO="/*T3KLOGO*/", T3K_MARK="/*T3KMARK*/";
@@ -12,10 +13,14 @@ const GEAR_TXT={amp:"Amp head","amp-cab":"Amp + cab",pedal:"Pedal",outboard:"Out
 const LIC_TXT={t3k:"T3K license",cco:"CC0"}, LIC_URL={"cc-by":"by","cc-by-sa":"by-sa","cc-by-nc":"by-nc","cc-by-nc-sa":"by-nc-sa","cc-by-nd":"by-nd","cc-by-nc-nd":"by-nc-nd"};
 let namSlots=null, namBusy=false, namMsg="", namPick=null, namSplash=false, namWaitPop=false, namName=null;
 const store={get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }, set(k,v){ try { v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v)); } catch(e){} }};
-function namNames(){ DATA.blocks.AMP.models.forEach(m=>{ if (m.nam===undefined) return; const s=namSlots&&namSlots[m.nam]; m.slotName=s&&!s.empty?s.name:""; m.name="NAM "+(m.nam+1)+(m.slotName?" · "+m.slotName:s?" · empty":""); }); }
-const namOk=()=>cfw && lp && lp.ver>=18;
+function namNames(){ DATA.blocks.AMP.models.forEach(m=>{ if (m.nam===undefined) return; const s=namSlots&&namSlots[m.nam]; m.slotName=s&&!s.empty?s.name:""; m.name="NAM "+(m.nam+1)+(m.slotName?" · "+m.slotName:s?" · empty":""); });
+  DATA.blocks.BST.models.forEach(m=>{ if (m.drv===undefined) return; const s=namSlots&&namSlots[DRV_SLOT+m.drv]; m.slotName=s&&!s.empty?s.name:""; m.name="NAM DRIVE "+(m.drv+1)+(m.slotName?" · "+m.slotName:s?" · empty":""); }); }
+const namOk=()=>cfw && lp && lp.ver>=18, drvOk=()=>cfw && lp && lp.ver>=20;
+const slotOk=s=>s<DRV_SLOT?namOk():drvOk(), slotTxt=s=>s<DRV_SLOT?"NAM "+(s+1):"NAM DRIVE "+(s-DRV_SLOT+1);
+const drvIdx=model=>model>=DRV_FIRST && model<DRV_FIRST+DRV_N ? model-DRV_FIRST+DRV_SLOT : -1;
 const namIdx=model=>model>=NAM_FIRST && model<NAM_FIRST+NAM_N ? model-NAM_FIRST : -1;
 (()=>{ const A=DATA.blocks.AMP, base=A.models.find(m=>m.id===28); for (let i=0;i<NAM_N;i++) A.models.push({...base, id:NAM_FIRST+i, name:"NAM "+(i+1), nam:i, custom:true}); })();
+(()=>{ const B=DATA.blocks.BST, base=B.models.find(m=>m.id===2); for (let i=0;i<DRV_N;i++) B.models.push({...base, id:DRV_FIRST+i, name:"NAM DRIVE "+(i+1), drv:i, custom:true, ver:20}); })();
 
 // ---- file format ----
 function namLite(j){ // picks the A2-Lite part of a .nam file
@@ -59,13 +64,13 @@ function namHasCab(w){
 }
 const namCab=o=>o.gear==="amp-cab" || ((!o.gear||o.gear==="experimental") && !!o.cab); // the stated type wins, also for slots stored earlier
 const NAM_IN=0.22041, NAM_REF=12; // level in front of the model as in the NUX MG-30; reference input 12 dBu
-function namLevels(w, meta, withCab){
+function namLevels(w, meta, withCab, drive){ // drive: as loud as the bypassed guitar plus 4 dB; amp: all captures equally loud
   const dbu=Number(meta.input_level_dbu), cal=meta.input_level_dbu!=null && Number.isFinite(dbu) && dbu>-20 && dbu<40;
-  const g=cal ? Math.min(10,Math.max(.1,Math.pow(10,(NAM_REF-dbu)/20))) : 1, pre=6400, n=16000, x=new Float32Array(pre+n);
-  for (let i=0;i<n;i++){ const t=i/48000; let s=0; for (const q of [110,164.8,220,277.2]) s+=.06*Math.sin(2*Math.PI*q*t+q)*Math.exp(-2.5*t)+.03*Math.sin(4*Math.PI*q*t)*Math.exp(-6*t); x[pre+i]=s*NAM_IN*g; }
+  const g=cal ? Math.min(10,Math.max(.1,Math.pow(10,(NAM_REF-dbu)/20))) : 1, pre=6400, n=16000, x=new Float32Array(pre+n); let dry=0;
+  for (let i=0;i<n;i++){ const t=i/48000; let s=0; for (const q of [110,164.8,220,277.2]) s+=.06*Math.sin(2*Math.PI*q*t+q)*Math.exp(-2.5*t)+.03*Math.sin(4*Math.PI*q*t)*Math.exp(-6*t); x[pre+i]=s*NAM_IN*g; if (i>=2400) dry+=s*s; }
   const y=namRun(w,x).subarray(pre+2400); let m=0,e=0; for (const v of y) m+=v; m/=y.length; for (const v of y) e+=(v-m)*(v-m);
   const rms=Math.sqrt(e/y.length); if (!(rms>1e-7) || !Number.isFinite(rms)) throw new Error("the capture gives no sound");
-  return {in:g, out:Math.min(500,(withCab?.06:.075)/rms), dbu:cal?dbu:null};
+  return {in:g, out:Math.min(500,(drive?1.6*Math.sqrt(dry/y.length):withCab?.06:.075)/rms), dbu:cal?dbu:null};
 }
 const ascii=(s,n)=>String(s||"").normalize("NFKD").replace(/[^\x20-\x7E]/g,"").replace(/\s+/g," ").trim().slice(0,n);
 function namFile(slot, w, lv, info){ // w=null clears the slot
@@ -91,7 +96,7 @@ async function namRead(slot){
 }
 async function namLoadList(){
   if (!namOk() || namBusy) return; namBusy=true; const a=[];
-  try { await waitIdle(); for (let i=0;i<NAM_N;i++){ let s=null; for (let t=0;t<2 && !s;t++) try { s=namParse(await namRead(i)); } catch(e){ if (t) diag("NAM "+(i+1)+": "+e.message); } a.push(s); } namSlots=a; diag("NAM slots: "+a.map((s,i)=>(i+1)+"="+(!s?"?":s.empty?"—":s.name)).join(", ")); }
+  try { await waitIdle(); for (const i of [...Array(NAM_N).keys(),...(drvOk()?[...Array(DRV_N).keys()].map(k=>DRV_SLOT+k):[])]){ let s=null; for (let t=0;t<2 && !s;t++) try { s=namParse(await namRead(i)); } catch(e){ if (t) diag(slotTxt(i)+": "+e.message); } a[i]=s; } namSlots=a; diag("NAM slots: "+Object.keys(a).map(i=>(i<DRV_SLOT?+i+1:"D"+(i-DRV_SLOT+1))+"="+(!a[i]?"?":a[i].empty?"—":a[i].name)).join(", ")); }
   catch(e){ diag("NAM slots: "+e.message); }
   namBusy=false; namNames(); if (blob) render(curSlot);
 }
@@ -99,7 +104,7 @@ async function namSend(slot, f){
   for (let t=0;;t++){
     try {
       let r=null;
-      for (let o=0;o<NAM_FILE;o+=128){ r=await request(NAM_CMD,0x01,pack3([o&255,o>>8,0,0,...f.subarray(o,o+128)]),o+128<NAM_FILE?1500:5000); refreshNam("Sending to NAM "+(slot+1)+"… "+Math.round((o+128)/NAM_FILE*100)+" %"); }
+      for (let o=0;o<NAM_FILE;o+=128){ r=await request(NAM_CMD,0x01,pack3([o&255,o>>8,0,0,...f.subarray(o,o+128)]),o+128<NAM_FILE?1500:5000); refreshNam("Sending to "+slotTxt(slot)+"… "+Math.round((o+128)/NAM_FILE*100)+" %"); }
       if (r[6]!==3) throw new Error("the pedal did not finish the transfer");
       await sleep(1500); // the sound chip stores the capture
       const b=await namRead(slot); if (b.slice(0,128).some((v,i)=>v!==f[i])) throw new Error("the pedal did not store the capture");
@@ -109,20 +114,20 @@ async function namSend(slot, f){
 }
 async function namUpload(slot){
   if (!namPick || !namPick.w || namBusy) return;
-  if (!namOk()){ toast("✗ This needs NEW LIGHT version 18","bad"); return; }
+  if (!slotOk(slot)){ toast("✗ This needs NEW LIGHT version "+(slot<DRV_SLOT?18:20),"bad"); return; }
   namBusy=true; refreshNam("Measuring the level…"); await sleep(30);
   try {
-    await waitIdle(); const p=namPick, cab=namCab(p.info), lv=namLevels(p.w,p.meta,cab), info={...p.info,cab,name:ascii(namName!==null?namName:p.info.name,12)||"NAM "+(slot+1)};
+    await waitIdle(); const p=namPick, cab=namCab(p.info), lv=namLevels(p.w,p.meta,cab,slot>=DRV_SLOT), info={...p.info,cab,name:ascii(namName!==null?namName:p.info.name,12)||slotTxt(slot).slice(0,12)};
     const f=namFile(slot,p.w,lv,info), s=await namSend(slot,f);
-    if (!namSlots) namSlots=Array(NAM_N).fill(null); namSlots[slot]=s; if (p.img && info.tone){ const c=store.get("t3k-img")||{}; c[info.tone]=p.img; store.set("t3k-img",c); }
-    diag("NAM "+(slot+1)+" = \""+info.name+"\", input "+(20*Math.log10(lv.in)).toFixed(1)+" dB, output "+(20*Math.log10(lv.out)).toFixed(1)+" dB");
-    toast("✓ "+info.name+" loaded into NAM "+(slot+1),"ok"); namPick=null; namName=null; namMsg="";
+    if (!namSlots) namSlots=[]; namSlots[slot]=s; if (p.img && info.tone){ const c=store.get("t3k-img")||{}; c[info.tone]=p.img; store.set("t3k-img",c); }
+    diag(slotTxt(slot)+" = \""+info.name+"\", input "+(20*Math.log10(lv.in)).toFixed(1)+" dB, output "+(20*Math.log10(lv.out)).toFixed(1)+" dB");
+    toast("✓ "+info.name+" loaded into "+slotTxt(slot),"ok"); namPick=null; namName=null; namMsg="";
   } catch(e){ toast("✗ NAM: "+e.message,"bad"); namMsg="Not loaded: "+e.message; }
   namBusy=false; namNames(); if (blob) render(curSlot); scheduleRead(300);
 }
 async function namClear(slot){
-  if (namBusy || !namOk()) return; namBusy=true;
-  try { await waitIdle(); const s=await namSend(slot,namFile(slot,null)); if (namSlots) namSlots[slot]=s; toast("✓ NAM "+(slot+1)+" is empty","ok"); namMsg=""; } catch(e){ toast("✗ NAM: "+e.message,"bad"); }
+  if (namBusy || !slotOk(slot)) return; namBusy=true;
+  try { await waitIdle(); const s=await namSend(slot,namFile(slot,null)); if (namSlots) namSlots[slot]=s; toast("✓ "+slotTxt(slot)+" is empty","ok"); namMsg=""; } catch(e){ toast("✗ NAM: "+e.message,"bad"); }
   namBusy=false; namNames(); if (blob) render(curSlot);
 }
 async function namOpenFile(file){
@@ -148,6 +153,14 @@ const NAM_PICKS=[
   [1071,"MV5 G7","JCM800","Marshall JCM800 · hard rock","T75 412"],
   [2014,"RED - NORMAL - G5.0","6505 LEAD","Peavey 6505 · tight high gain","V30 412"],
   [45026,"RHYTHM #2","DUAL RECTO","Mesa Dual Rectifier · thick high gain","RECT 412"]];
+// Suggested pedals for the drive slots
+const DRV_PICKS=[
+  [6782,"Tube Screamer 808 Drive","TS808","Ibanez TS808 · mid boost, solos"],
+  [2599,"KLON 2","KLON","Klon Centaur · light overdrive"],
+  [5054,"T-12_00 G-9_00","BLUES DRIVER","Boss BD-2 · open overdrive"],
+  [5197,"D-7_00 HP","OCD","Fulltone OCD · amp-like drive"],
+  [38560,"T5_V10_G7","DS-1","Boss DS-1 · distortion"],
+  [37818,"T-5 S-5","OP-AMP MUFF","EHX Op-Amp Big Muff · fuzz"]];
 let namLink=null, namPicksOpen=false; // namLink = tone from the address ?tone=246&model=Norm+Bright&name=TWIN+CLEAN
 const namKey=x=>String(x||"").toLowerCase().replace(/[^a-z0-9]/g,"");
 async function t3kTone(id, want){ // a tone and its A2 captures; want = {model, name}
@@ -165,12 +178,12 @@ async function t3kGetTone(id, want){ // signed in: straight from TONE3000; other
 }
 // Browsers on iPhone and iPad (MIDIWeb) open a blank tab for window.open but return no handle to it, so the user is left on about:blank. iPadOS reports itself as a Mac.
 const t3kSameTab=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
-async function t3kBrowse(load){ if (!load || !load.id) load=null;
+async function t3kBrowse(load, gears){ if (!load || !load.id) load=null;
   let popup=null; if (!t3kSameTab()){ ses.set("t3kpop","1"); popup=window.open("","t3k_select","width=480,height=720"); ses.set("t3kpop",null); } // opened inside the tap, otherwise browsers block it
   try {
     const v=t3kB64(crypto.getRandomValues(new Uint8Array(32))), st=t3kB64(crypto.getRandomValues(new Uint8Array(16))), ch=t3kB64(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v))));
     t3kState={v,st,want:load&&load.want}; ses.set("t3k",JSON.stringify(t3kState));
-    const u=T3K+"/api/v1/oauth/authorize?"+new URLSearchParams({client_id:t3kKey(),redirect_uri:T3K_REDIRECT,response_type:"code",code_challenge:ch,code_challenge_method:"S256",state:st,...(load?{prompt:"load_tone",tone_id:String(load.id)}:{prompt:"select_tone",preview:"true"}),format:"nam",architecture:"2",gears:"amp_amp-cab_pedal",menubar:"true"});
+    const u=T3K+"/api/v1/oauth/authorize?"+new URLSearchParams({client_id:t3kKey(),redirect_uri:T3K_REDIRECT,response_type:"code",code_challenge:ch,code_challenge_method:"S256",state:st,...(load?{prompt:"load_tone",tone_id:String(load.id)}:{prompt:"select_tone",preview:"true"}),format:"nam",architecture:"2",gears:gears||"amp_amp-cab_pedal",menubar:"true"});
     if (popup && !popup.closed){ t3kPop=popup; popup.location.href=u; namWaitPop=true; refreshNam(load?"Sign in to TONE3000 in the other window…":"Pick a tone in the TONE3000 window…"); const iv=setInterval(()=>{ if (!namWaitPop) return clearInterval(iv); let c=true; try { c=popup.closed; } catch(e){} if (c){ clearInterval(iv); setTimeout(()=>{ if (namWaitPop){ namWaitPop=false; refreshNam(""); } },1500); } },600); }
     else location.href=u; // iPhone, iPad or a blocked pop-up: same tab, the page comes back with the tone
   } catch(e){ if (popup) popup.close(); toast("✗ TONE3000: "+e.message,"bad"); }
@@ -200,14 +213,14 @@ async function t3kReturn(q){ // q = parameters of the redirect
 async function t3kModel(id){
   const p=namPick, m=p.models.find(x=>x.id===id), t=p.tone; p.sel=id; p.w=null; refreshNam("Downloading "+m.name+"…");
   try { const {w,meta}=namLite(await (await t3kGet(m.model_url,true)).json()); if (namPick!==p || p.sel!==id) return;
-    p.w=w; p.meta=meta; const u=t.user||{}; p.info={name:ascii(p.models.length>1?m.name:t.title,12).toUpperCase(),title:ascii(t.title,39),by:ascii(u.display_name||u.username,23),gear:t.gear==="full-rig"?"amp-cab":t.gear,license:t.license,tone:t.id,model:m.id,cab:namHasCab(w)}; refreshNam(""); if (!blob){ toast("✓ "+t.title+" is ready","ok"); setStatus("TONE3000: "+t.title+" is ready. Connect the pedal and choose a NAM amp to load it."); } }
+    p.w=w; p.meta=meta; const u=t.user||{}; p.info={name:ascii(p.models.length>1?m.name:t.title,12).toUpperCase(),title:ascii(t.title,39),by:ascii(u.display_name||u.username,23),gear:t.gear==="full-rig"?"amp-cab":t.gear,license:t.license,tone:t.id,model:m.id,cab:namHasCab(w)}; refreshNam(""); if (!blob){ toast("✓ "+t.title+" is ready","ok"); setStatus("TONE3000: "+t.title+" is ready. Connect the pedal and choose a NAM amp or a NAM drive to load it."); } }
   catch(e){ diag("TONE3000 model: "+e.message); refreshNam("Not downloaded: "+e.message); }
 }
 function t3kListen(){
   const on=ev=>{ if (ev.origin && ev.origin!==location.origin) return; const d=ev.data; if (d && d.type==="t3k_oauth_callback"){ try { t3kPop?.close(); } catch(e){} t3kReturn(d); } };
   addEventListener("message",on); try { new BroadcastChannel("t3k_oauth").onmessage=on; } catch(e){}
   const q=Object.fromEntries(new URLSearchParams(location.search));
-  if (/^\d{1,9}$/.test(q.tone||"") && !q.state){ namLink={id:+q.tone,model:(q.model||"").slice(0,120),name:ascii(q.name,12)}; history.replaceState(null,"",location.pathname+location.hash); setStatus("TONE3000 link: "+(namLink.name||"tone "+namLink.id)+". Connect the pedal and choose a NAM amp."); return; }
+  if (/^\d{1,9}$/.test(q.tone||"") && !q.state){ namLink={id:+q.tone,model:(q.model||"").slice(0,120),name:ascii(q.name,12)}; history.replaceState(null,"",location.pathname+location.hash); setStatus("TONE3000 link: "+(namLink.name||"tone "+namLink.id)+". Connect the pedal and choose a NAM amp or a NAM drive."); return; }
   if (!q.state || !(q.code||q.error||q.canceled)) return;
   history.replaceState(null,"",location.pathname+location.hash);
   const own=(()=>{ try { return JSON.parse(ses.get("t3k")); } catch(e){ return null; } })();
@@ -224,37 +237,40 @@ function namWho(o, img){ // where the capture comes from: picture, title, type, 
   const ttl=o.title||o.name;
   return el("div",{class:"namwho"}, img&&/^https:/.test(img)?el("img",{src:img,alt:"",loading:"lazy",class:"namimg"}):[], el("div",{}, t3?el("a",{class:"namttl",href:T3K+"/tones/"+o.tone,target:"_blank",rel:"noopener"},ttl):el("b",{class:"namttl"},ttl), sub), t3?el("img",{src:T3K_MARK,alt:"TONE3000",class:"t3kmark"}):[]);
 }
-function refreshNam(msg){ if (msg!==undefined) namMsg=msg; const o=document.querySelector(".nambox"); if (o && blob){ const i=namIdx(blockState("AMP").model); if (i>=0) o.replaceWith(renderNam(i)); } }
+function refreshNam(msg){ if (msg!==undefined) namMsg=msg; if (blob) document.querySelectorAll(".nambox").forEach(o=>{ const d=+o.dataset.slot>=DRV_SLOT, i=d?drvIdx(blockState("BST").model):namIdx(blockState("AMP").model); if (i>=0) o.replaceWith(renderNam(i)); }); }
 function renderNam(i){
-  const box=el("div",{class:"irbox nambox"}), s=namSlots&&namSlots[i], btn=(t,f,c)=>{ const b=el("button",{type:"button",class:c||""},t); b.onclick=f; if (namBusy) b.disabled=true; return b; };
-  if (!namOk()){ box.append(el("div",{class:"note"},"The NAM slots need the NEW LIGHT firmware version 18.")); return box; }
-  box.append(el("div",{class:"cl"},el("span",{},"NAM SLOT "+(i+1)), el("span",{class:"val"}, !s?"":s.empty?"empty":s.name)));
+  const drv=i>=DRV_SLOT, box=el("div",{class:"irbox nambox","data-slot":i}), s=namSlots&&namSlots[i], btn=(t,f,c)=>{ const b=el("button",{type:"button",class:c||""},t); b.onclick=f; if (namBusy) b.disabled=true; return b; };
+  if (!slotOk(i)){ box.append(el("div",{class:"note"},"The "+(drv?"NAM drives":"NAM slots")+" need the NEW LIGHT firmware version "+(drv?20:18)+".")); return box; }
+  box.append(el("div",{class:"cl"},el("span",{},drv?slotTxt(i):"NAM SLOT "+(i+1)), el("span",{class:"val"}, !s?"":s.empty?"empty":s.name)));
   if (s && !s.empty) box.append(namWho(s,(store.get("t3k-img")||{})[s.tone]));
-  if (s && !s.empty && namCab(s) && blockState("CAB").enabled){ const b=btn(s.gear==="amp-cab"?"⚠ Full rig: the cab is already in this capture. Tap to turn the CAB off":"This capture may already contain a cab. If it sounds dull, tap to turn the CAB off",()=>sendRow(DATA.blocks.CAB.enableRow,0,"Cab off",{check:b=>!blockStateFrom("CAB",b).enabled})); box.append(b); }
+  if (drv && tp && tp.drv===2) box.append(el("div",{class:"note warn"},"⚠ Paused: the effects processor has no time left for this drive in the preset, so the guitar passes unchanged. Choose a lighter type in MOD, then switch BST off and on."));
+  if (drv && s && !s.empty && s.gear && s.gear!=="pedal" && s.gear!=="experimental") box.append(el("div",{class:"note"},"This is a capture of an amp. It plays here too, but it belongs in a NAM amp slot."));
+  if (!drv && s && !s.empty && namCab(s) && blockState("CAB").enabled){ const b=btn(s.gear==="amp-cab"?"⚠ Full rig: the cab is already in this capture. Tap to turn the CAB off":"This capture may already contain a cab. If it sounds dull, tap to turn the CAB off",()=>sendRow(DATA.blocks.CAB.enableRow,0,"Cab off",{check:b=>!blockStateFrom("CAB",b).enabled})); box.append(b); }
   if (namPick){
     const p=namPick, d=el("div",{class:"nampick"}); if (p.info.title) d.append(namWho(p.info,p.img)); else if (p.tone) d.append(namWho({tone:p.tone.id,title:p.tone.title,gear:p.tone.gear,by:p.tone.user?.username,license:p.tone.license},p.img));
     if (p.models && p.models.length>1){ const m=el("select",{"aria-label":"Capture"}); p.models.forEach(x=>m.append(el("option",{value:x.id},x.name))); m.value=String(p.sel); m.disabled=namBusy; m.onchange=()=>{ namName=null; t3kModel(+m.value); }; d.append(m); }
     if (p.w){ const n=el("input",{type:"text",maxlength:"12",class:"name namname",autocomplete:"off",spellcheck:"false","aria-label":"Name on the pedal"}); n.value=namName!==null?namName:p.info.name; n.oninput=()=>{ namName=n.value; };
       d.append(el("div",{class:"note"},"Name on the pedal (12 characters)"), n);
-      if (namCab(p.info)) d.append(el("div",{class:"note"},p.info.gear==="amp-cab"?"Full rig: the cab is already in this capture, so turn the pedal's CAB off.":"This capture may already contain a cab. If it sounds dull, turn the pedal's CAB off."));
+      if (drv && p.info.gear && p.info.gear!=="pedal" && p.info.gear!=="experimental") d.append(el("div",{class:"note"},"This is a capture of an amp, not of a pedal. A NAM amp slot suits it better."));
+      else if (!drv && namCab(p.info)) d.append(el("div",{class:"note"},p.info.gear==="amp-cab"?"Full rig: the cab is already in this capture, so turn the pedal's CAB off.":"This capture may already contain a cab. If it sounds dull, turn the pedal's CAB off."));
       const dbu=Number(p.meta.input_level_dbu); d.append(el("div",{class:"note"},p.meta.input_level_dbu!=null&&Number.isFinite(dbu)?"The input level is matched to this capture ("+dbu.toFixed(1)+" dBu).":"This capture has no level data, the standard input level is used."));
-      const go=s&&!s.empty?confirmButton("Load into NAM "+(i+1),"Tap again: replace "+s.name,()=>namUpload(i)):btn("Load into NAM "+(i+1),()=>namUpload(i),"pri"); if (namBusy) go.disabled=true; d.append(go); }
+      const go=s&&!s.empty?confirmButton("Load into "+slotTxt(i),"Tap again: replace "+s.name,()=>namUpload(i)):btn("Load into "+slotTxt(i),()=>namUpload(i),"pri"); if (namBusy) go.disabled=true; d.append(go); }
     d.append(btn("Cancel",()=>{ namPick=null; namName=null; refreshNam(""); })); box.append(d);
   } else if (namSplash){
-    box.append(el("div",{class:"nampick"}, el("img",{src:T3K_LOGO,alt:"TONE3000",class:"t3klogo"}), el("div",{class:"note"},"TONE3000 is a free library of amp captures made by players. Sign in with your e-mail, pick a tone and it comes back to this slot."), btn("Continue to TONE3000",()=>{ const w=namSplash; namSplash=false; t3kBrowse(w===true?null:w); },"pri"), btn("Cancel",()=>{ namSplash=false; refreshNam(""); })));
+    box.append(el("div",{class:"nampick"}, el("img",{src:T3K_LOGO,alt:"TONE3000",class:"t3klogo"}), el("div",{class:"note"},"TONE3000 is a free library of amp and pedal captures made by players. Sign in with your e-mail, pick a tone and it comes back to this slot."), btn("Continue to TONE3000",()=>{ const w=namSplash; namSplash=false; t3kBrowse(w===true?null:w,drv?"pedal":""); },"pri"), btn("Cancel",()=>{ namSplash=false; refreshNam(""); })));
   } else {
     const get=(id,want)=>{ if (store.get("t3k-tok")) t3kGetTone(id,want); else { namSplash={id,want}; refreshNam(""); } };
     if (namLink && t3kKey()) box.append(btn("Get "+(namLink.name||"the linked tone")+" from TONE3000",()=>{ const l=namLink; namLink=null; get(l.id,{model:l.model,name:l.name}); },"pri"));
-    const br=btn("Browse TONE3000",()=>{ if (store.get("t3k-tok")) t3kBrowse(); else { namSplash=true; refreshNam(""); } }); br.prepend(el("img",{src:T3K_MARK,alt:"",class:"t3kbtn"})); if (!t3kKey()) br.disabled=true;
+    const br=btn("Browse TONE3000",()=>{ if (store.get("t3k-tok")) t3kBrowse(null,drv?"pedal":""); else { namSplash=true; refreshNam(""); } }); br.prepend(el("img",{src:T3K_MARK,alt:"",class:"t3kbtn"})); if (!t3kKey()) br.disabled=true;
     const f=el("input",{type:"file",accept:".nam,application/json",style:"display:none"}); f.onchange=()=>{ if (f.files[0]) namOpenFile(f.files[0]); };
     box.append(el("div",{class:"nambtns"}, br, btn("Open .nam file…",()=>f.click()), s&&!s.empty?(()=>{ const c=confirmButton("Clear","Tap again",()=>namClear(i)); c.classList.remove("pri"); if (namBusy) c.disabled=true; return c; })():[]), f);
     if (!t3kKey()){ const k=el("input",{type:"text",class:"name namname",placeholder:"t3k_pub_…",autocomplete:"off",spellcheck:"false","aria-label":"TONE3000 publishable key"}); box.append(el("div",{class:"note"},"To browse TONE3000, paste your publishable key (TONE3000 → Settings → API Keys, redirect URI "+T3K_REDIRECT+")."), k, btn("Store key on this device",()=>{ const v=k.value.trim(); if (!/^t3k_pub_[\w-]+$/.test(v)){ toast(/^t3k_cs_/.test(v)?"✗ This is the secret key – use the one that starts with t3k_pub_":"✗ The key starts with t3k_pub_","bad"); return; } store.set("t3k-key",v); refreshNam(""); })); }
   }
   if (namMsg) box.append(el("div",{class:"note"},namMsg));
   if (!namPick && !namSplash && t3kKey()){
-    const d=el("details",{class:"nampicks"}, el("summary",{},"Suggested tones")); d.open=namPicksOpen; d.ontoggle=()=>{ namPicksOpen=d.open; };
-    for (const [id,model,name,what,cab] of NAM_PICKS){ const at=namSlots?namSlots.findIndex(x=>x&&x.tone===id):-1;
-      d.append(el("div",{class:"namrow"}, el("div",{}, el("b",{},name), el("span",{},what+" · CAB "+cab+(at>=0?" · in NAM "+(at+1):""))), btn(at>=0?"Again":"Get",()=>{ if (store.get("t3k-tok")) t3kGetTone(id,{model,name}); else { namSplash={id,want:{model,name}}; refreshNam(""); } }))); }
+    const d=el("details",{class:"nampicks"}, el("summary",{},drv?"Suggested pedals":"Suggested tones")); d.open=namPicksOpen; d.ontoggle=()=>{ namPicksOpen=d.open; };
+    for (const [id,model,name,what,cab] of drv?DRV_PICKS:NAM_PICKS){ const at=namSlots?namSlots.findIndex(x=>x&&x.tone===id):-1;
+      d.append(el("div",{class:"namrow"}, el("div",{}, el("b",{},name), el("span",{},what+(cab?" · CAB "+cab:"")+(at>=0?" · in "+slotTxt(at):""))), btn(at>=0?"Again":"Get",()=>{ if (store.get("t3k-tok")) t3kGetTone(id,{model,name}); else { namSplash={id,want:{model,name}}; refreshNam(""); } }))); }
     box.append(d);
   }
   box.append(el("a",{class:"t3kfoot",href:T3K,target:"_blank",rel:"noopener"},"Powered by ",el("img",{src:T3K_LOGO,alt:"TONE3000"})));

@@ -10,17 +10,19 @@ let tp=null, tpShown="";
 const tpOk=()=>cfw && lp && lp.ver>=19 && !!tp;
 function tpSend(what,a=0,b=0){ if (output) try { output.send([...HDR,CMD.STATE,OP_READ,LP_REPLY,4,what,a,b,0,0xF7]); } catch(e){ diag("Tempo: "+e.message); } }
 function tpOff(){ tp=null; tpShown=""; const e=$("dsp"); if (e) e.hidden=true; }
+const ver20=d=>d[0]>=20 && d.length>12; // state of the NAM drive: 1 plays, 2 paused (no processor time), 3 empty slot
 function tpReply(m){
   const d=m.slice(6,-1); if (d.length<12 || !cfw) return;
-  const old=tp; tp={mode:d[1],bpm:d[2]*128+d[3],follow:d[4],note:d[5],amp:d[6],ampMax:d[7],fx:d[8],fxMax:d[9],win:d[10]};
+  const old=tp; tp={mode:d[1],bpm:d[2]*128+d[3],follow:d[4],note:d[5],amp:d[6],ampMax:d[7],fx:d[8],fxMax:d[9],win:d[10], drv:ver20(d)?d[12]:0};
+  if (old && old.drv!==tp.drv && typeof refreshNam==="function") refreshNam();
   if (!old && blob) render(curSlot);
   else if (old && (old.mode!==tp.mode || (tp.mode && (old.bpm!==tp.bpm || old.follow!==tp.follow)))){ if (blob && !isTouching() && !(document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type!=="range")) render(curSlot); scheduleRead(60); }
   tpLoad();
 }
 function tpLoad(){
   const e=$("dsp"); if (!e) return; e.hidden=!tpOk(); if (e.hidden) return;
-  const v=x=>x>=127?"–":x+" %", top=Math.max(tp.ampMax>=127?0:tp.ampMax,tp.fxMax), t="AMP "+v(tp.amp)+" · FX "+v(tp.fx)+"  (max "+v(tp.ampMax)+" / "+v(tp.fxMax)+")";
-  if (t!==tpShown){ tpShown=t; e.textContent=t; e.className="dsp"+(top>=90?" bad":top>=80?" mid":""); }
+  const v=x=>x>=127?"–":x+" %", top=Math.max(tp.ampMax>=127?0:tp.ampMax,tp.fxMax), t="AMP "+v(tp.amp)+" · FX "+v(tp.fx)+"  (max "+v(tp.ampMax)+" / "+v(tp.fxMax)+")"+(tp.drv===2?" · NAM DRIVE PAUSED":"");
+  if (t!==tpShown){ tpShown=t; e.textContent=t; e.className="dsp"+(top>=90||tp.drv===2?" bad":top>=80?" mid":""); }
 }
 const blobBpm=b=>{ const v=b[178]*128+b[179]; return v>=40&&v<=480?v:0; };
 const curBpm=()=>(tpOk()&&tp.mode?tp.bpm:blobBpm(blob))||120;

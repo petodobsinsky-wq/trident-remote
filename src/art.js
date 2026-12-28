@@ -174,6 +174,8 @@ const PEDALS={
   "BIG FUZZ":{a:"big",c:"#2a2d31",k:"default",ink:"#e8453a",fx:"shadow",scene:"storm"},
   "KLON CENTAUR":{a:"big",c:"#c79a3a",k:"cream",ink:"#4a1712",fx:"plain",font:"serif",scene:"desert"},
   "RAT":{a:"big",c:"#1b1b1d",k:"default",ink:"#f4f4f0",fx:"plain",scene:"castle"},
+  "JERICHO":{a:"big",c:"#3a2417",k:"cream",ink:"#ffcf6b",fx:"gold",font:"serif",scene:"castle"},
+  "NAM DRIVE":{a:"big",c:"#2b2140",k:"chrome",ink:"#ffd98a",fx:"plain",scene:"sunrise"},
   "RED COMP":{a:"mini",c:"#c4281f",k:"default",ink:"#ffffff",script:1,fx:"shadow",scene:"gauge"},
   "K COMP":{a:"mini",c:"#d9dde2",k:"default",ink:"#1b1b1b",metal:1,scene:"zen",fx:"plain"},
   "STUDIO COMP":{a:"big",c:"#2b3746",k:"chrome",ink:"#dfe6ee",fx:"silver",scene:"console",art:"meter",keepArt:1},
@@ -556,8 +558,8 @@ function pedalScene(kind,x,y,w,h,rx){
   return `<defs>${d}</defs><g clip-path="url(#${id})">${b}</g><path d="M${x} ${y} H${x+w}" stroke="#000" stroke-opacity=".45" stroke-width="1.2"/>`;
 }
 function artPedal(blockId, model, enabled){
-  const name=model?model.name:blockId;
-  const P=PEDALS[name]||{a:"mini",c:`hsl(${hueOf(name)} 45% 40%)`.replace(/.*/,"#4a5a6a"),k:"default",ink:"#fff"};
+  const drv=model&&model.drv!==undefined, name=drv?(model.slotName||"NAM DRIVE "+(model.drv+1)):model?model.name:blockId;
+  const P=PEDALS[drv?"NAM DRIVE":name]||{a:"mini",c:`hsl(${hueOf(name)} 45% 40%)`.replace(/.*/,"#4a5a6a"),k:"default",ink:"#fff"};
   const ks=sliders(model), W=320, H=190;
   let s=DEFS.replace("</defs>", pedalDefs(P.c)+"</defs>");
   const fill = P.wood?"url(#wood)": P.metal?"url(#hammer)":"url(#body)";
