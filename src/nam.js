@@ -142,15 +142,27 @@ const t3kKey=()=>T3K_KEY||store.get("t3k-key")||"";
 const t3kB64=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=/g,"");
 const ses={get(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v); } catch(e){} }};
 let t3kState=null, t3kPop=null, t3kRefresh=null;
-// Suggested tones: [tone, part of the capture's name, name on the pedal, what it is good for, cab in the pedal]. All are amp heads, so the CAB stays on.
-const NAM_PICKS=[
+// Suggested tones: [tone, part of the capture's name, name on the pedal, what it is good for, cab in the pedal]; a plain text starts a group.
+// OFF = the capture has a cab with real microphones in it. Chosen by downloads, comments and the error of the A2-Lite size, which the pedal plays.
+const NAM_PICKS=["CLEAN",
   [246,"Norm Bright","TWIN CLEAN","Fender Twin · clean, jazz, ambient","TWIN 212"],
   [127,"Ch1 Low","JC120 CLEAN","Roland JC-120 · clean for chorus","JAZZ 212"],
   [4658,"","TWO-ROCK","Two-Rock SSS · clean, blues","EVL 112"],
+  "CRUNCH",
+  [6289,"CRANCKED - Fender","DELUXE 65","Fender Deluxe Reverb 1965, cranked · blues, indie","BLACK 112"],
+  [90842,"","TWEED DELUXE","Fender Tweed Deluxe 1957 · warm, raw","OFF"],
+  [110434,"","HC-30","Matchless HC-30, AC30 family · edge of breakup, worship","OFF"],
+  [124373,"","JTM100","Marshall JTM-100 1967 · open plexi crunch, tight bass","OFF"],
+  [65578,"","PLEXI 69","Marshall JMP-50 Plexi 1969 · fat classic rock","OFF"],
+  [76690,"Smallbox","SMALLBOX","Friedman BE-100, plexi channel · crunch, rock","GREEN 412"],
+  "LEAD",
+  [98643,"","JMP 2203","Marshall JMP 2203 1975 (JCM800) with a boost · hard rock, solos","OFF"],
+  [121614,"","JUBILEE","Marshall Silver Jubilee 1987 · singing rock lead","OFF"],
+  [108393,"","SLO-100","Soldano SLO-100 · warm, smooth lead","OFF"],
+  [76690,"HBE","FRIEDMAN HBE","Friedman BE-100, HBE channel · modern lead","HBE 412"],
+  [41228,"Mark IIC+ Rock","MARK IIC+","Mesa Mark IIC+ · focused lead","CALI 112"],
   [30435,"OD_FORD_6_S","DUMBLE OD","Dumble ODS · singing low gain","EVL 112"],
-  [31267,"TB_V5_TC4_B1_T7_LOCUT","AC30 EDGE","Vox AC30 · edge of breakup","BLUE 212"],
-  [33505,"V8_FAT_P3","JTM45 CRUNCH","Marshall JTM45 · crunch","GREEN 412"],
-  [1071,"MV5 G7","JCM800","Marshall JCM800 · hard rock","T75 412"],
+  "HIGH GAIN",
   [2014,"RED - NORMAL - G5.0","6505 LEAD","Peavey 6505 · tight high gain","V30 412"],
   [45026,"RHYTHM #2","DUAL RECTO","Mesa Dual Rectifier · thick high gain","RECT 412"]];
 // Suggested pedals for the drive slots
@@ -269,8 +281,10 @@ function renderNam(i){
   if (namMsg) box.append(el("div",{class:"note"},namMsg));
   if (!namPick && !namSplash && t3kKey()){
     const d=el("details",{class:"nampicks"}, el("summary",{},drv?"Suggested pedals":"Suggested tones")); d.open=namPicksOpen; d.ontoggle=()=>{ namPicksOpen=d.open; };
-    for (const [id,model,name,what,cab] of drv?DRV_PICKS:NAM_PICKS){ const at=namSlots?namSlots.findIndex(x=>x&&x.tone===id):-1;
-      d.append(el("div",{class:"namrow"}, el("div",{}, el("b",{},name), el("span",{},what+(cab?" · CAB "+cab:"")+(at>=0?" · in "+slotTxt(at):""))), btn(at>=0?"Again":"Get",()=>{ if (store.get("t3k-tok")) t3kGetTone(id,{model,name}); else { namSplash={id,want:{model,name}}; refreshNam(""); } }))); }
+    const list=drv?DRV_PICKS:NAM_PICKS;
+    for (const pick of list){ if (typeof pick==="string"){ d.append(el("div",{class:"namgrp"},pick)); continue; }
+      const [id,model,name,what,cab]=pick, twin=list.filter(x=>x[0]===id).length>1, at=namSlots?namSlots.findIndex(x=>x&&x.tone===id&&(!twin||x.name===name)):-1;
+      d.append(el("div",{class:"namrow"}, el("div",{}, el("b",{},name), el("span",{},what+(cab==="OFF"?" · cab included, CAB OFF":cab?" · CAB "+cab:"")+(at>=0?" · in "+slotTxt(at):""))), btn(at>=0?"Again":"Get",()=>{ if (store.get("t3k-tok")) t3kGetTone(id,{model,name}); else { namSplash={id,want:{model,name}}; refreshNam(""); } }))); }
     box.append(d);
   }
   box.append(el("a",{class:"t3kfoot",href:T3K,target:"_blank",rel:"noopener"},"Powered by ",el("img",{src:T3K_LOGO,alt:"TONE3000"})));

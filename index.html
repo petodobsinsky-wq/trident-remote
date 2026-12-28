@@ -121,7 +121,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .namttl{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}
 .namimg{width:48px;height:48px;object-fit:cover;border-radius:8px;flex:none}.t3kmark{height:14px;flex:none}.t3kbtn{height:12px;vertical-align:-1px;margin-right:8px}
 .nampick{display:flex;flex-direction:column;gap:8px}.t3klogo{height:22px;align-self:flex-start;margin:4px 0}
-.nampicks{margin-top:4px}.nampicks summary{cursor:pointer;padding:8px 2px;font-weight:600;font-size:14px}
+.namgrp{font-size:11.5px;font-weight:800;letter-spacing:1px;color:var(--acc);padding:12px 0 4px}.nampicks{margin-top:4px}.nampicks summary{cursor:pointer;padding:8px 2px;font-weight:600;font-size:14px}
 .namrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid rgba(255,255,255,.08)}.namrow>div{flex:1;min-width:0}.namrow span{display:block;font-size:12px;color:var(--mute)}.namrow button{min-width:68px;padding:6px 10px}
 .t3kfoot{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:11px;color:var(--mute)!important;text-decoration:none;min-height:24px}.t3kfoot img{height:11px}
 .bsrc button{flex:1 1 140px;min-height:40px;font-size:13px}
@@ -257,6 +257,8 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
 .pl-lat{margin-top:10px;font-size:13.5px;color:#aeb4bf;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}.pl-lat b{color:#e9ecf1;font-size:15px}
 .pl-lat.more b{color:#ffb648}
 .plink .note{margin:8px 0 0}
+.lvbar{padding:4px 12px}.lvbar .ctl{display:flex;align-items:center;gap:12px;padding:0}.lvbar .cl{margin:0;gap:10px;flex:none;color:#cfd3da}.lvbar .cl .val{min-width:30px;text-align:right}.lvbar .row{flex:1;min-width:0}
+@media (max-width:560px){.lvbar{padding:8px 12px}.lvbar .ctl{flex-wrap:wrap;gap:4px 12px}.lvbar .cl{flex:1 1 100%;justify-content:space-between}}
 .lp-t{font-size:12px;font-weight:700;color:#aeb4bf;padding:4px 2px}
 .chpar{flex:none;display:flex;flex-direction:column;gap:3px;padding-left:5px;border-left:2px solid var(--acc)}
 .chpar .chip{min-height:26px;font-size:11px}
@@ -2311,15 +2313,27 @@ const t3kKey=()=>T3K_KEY||store.get("t3k-key")||"";
 const t3kB64=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=/g,"");
 const ses={get(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v); } catch(e){} }};
 let t3kState=null, t3kPop=null, t3kRefresh=null;
-// Suggested tones: [tone, part of the capture's name, name on the pedal, what it is good for, cab in the pedal]. All are amp heads, so the CAB stays on.
-const NAM_PICKS=[
+// Suggested tones: [tone, part of the capture's name, name on the pedal, what it is good for, cab in the pedal]; a plain text starts a group.
+// OFF = the capture has a cab with real microphones in it. Chosen by downloads, comments and the error of the A2-Lite size, which the pedal plays.
+const NAM_PICKS=["CLEAN",
   [246,"Norm Bright","TWIN CLEAN","Fender Twin · clean, jazz, ambient","TWIN 212"],
   [127,"Ch1 Low","JC120 CLEAN","Roland JC-120 · clean for chorus","JAZZ 212"],
   [4658,"","TWO-ROCK","Two-Rock SSS · clean, blues","EVL 112"],
+  "CRUNCH",
+  [6289,"CRANCKED - Fender","DELUXE 65","Fender Deluxe Reverb 1965, cranked · blues, indie","BLACK 112"],
+  [90842,"","TWEED DELUXE","Fender Tweed Deluxe 1957 · warm, raw","OFF"],
+  [110434,"","HC-30","Matchless HC-30, AC30 family · edge of breakup, worship","OFF"],
+  [124373,"","JTM100","Marshall JTM-100 1967 · open plexi crunch, tight bass","OFF"],
+  [65578,"","PLEXI 69","Marshall JMP-50 Plexi 1969 · fat classic rock","OFF"],
+  [76690,"Smallbox","SMALLBOX","Friedman BE-100, plexi channel · crunch, rock","GREEN 412"],
+  "LEAD",
+  [98643,"","JMP 2203","Marshall JMP 2203 1975 (JCM800) with a boost · hard rock, solos","OFF"],
+  [121614,"","JUBILEE","Marshall Silver Jubilee 1987 · singing rock lead","OFF"],
+  [108393,"","SLO-100","Soldano SLO-100 · warm, smooth lead","OFF"],
+  [76690,"HBE","FRIEDMAN HBE","Friedman BE-100, HBE channel · modern lead","HBE 412"],
+  [41228,"Mark IIC+ Rock","MARK IIC+","Mesa Mark IIC+ · focused lead","CALI 112"],
   [30435,"OD_FORD_6_S","DUMBLE OD","Dumble ODS · singing low gain","EVL 112"],
-  [31267,"TB_V5_TC4_B1_T7_LOCUT","AC30 EDGE","Vox AC30 · edge of breakup","BLUE 212"],
-  [33505,"V8_FAT_P3","JTM45 CRUNCH","Marshall JTM45 · crunch","GREEN 412"],
-  [1071,"MV5 G7","JCM800","Marshall JCM800 · hard rock","T75 412"],
+  "HIGH GAIN",
   [2014,"RED - NORMAL - G5.0","6505 LEAD","Peavey 6505 · tight high gain","V30 412"],
   [45026,"RHYTHM #2","DUAL RECTO","Mesa Dual Rectifier · thick high gain","RECT 412"]];
 // Suggested pedals for the drive slots
@@ -2438,8 +2452,10 @@ function renderNam(i){
   if (namMsg) box.append(el("div",{class:"note"},namMsg));
   if (!namPick && !namSplash && t3kKey()){
     const d=el("details",{class:"nampicks"}, el("summary",{},drv?"Suggested pedals":"Suggested tones")); d.open=namPicksOpen; d.ontoggle=()=>{ namPicksOpen=d.open; };
-    for (const [id,model,name,what,cab] of drv?DRV_PICKS:NAM_PICKS){ const at=namSlots?namSlots.findIndex(x=>x&&x.tone===id):-1;
-      d.append(el("div",{class:"namrow"}, el("div",{}, el("b",{},name), el("span",{},what+(cab?" · CAB "+cab:"")+(at>=0?" · in "+slotTxt(at):""))), btn(at>=0?"Again":"Get",()=>{ if (store.get("t3k-tok")) t3kGetTone(id,{model,name}); else { namSplash={id,want:{model,name}}; refreshNam(""); } }))); }
+    const list=drv?DRV_PICKS:NAM_PICKS;
+    for (const pick of list){ if (typeof pick==="string"){ d.append(el("div",{class:"namgrp"},pick)); continue; }
+      const [id,model,name,what,cab]=pick, twin=list.filter(x=>x[0]===id).length>1, at=namSlots?namSlots.findIndex(x=>x&&x.tone===id&&(!twin||x.name===name)):-1;
+      d.append(el("div",{class:"namrow"}, el("div",{}, el("b",{},name), el("span",{},what+(cab==="OFF"?" · cab included, CAB OFF":cab?" · CAB "+cab:"")+(at>=0?" · in "+slotTxt(at):""))), btn(at>=0?"Again":"Get",()=>{ if (store.get("t3k-tok")) t3kGetTone(id,{model,name}); else { namSplash={id,want:{model,name}}; refreshNam(""); } }))); }
     box.append(d);
   }
   box.append(el("a",{class:"t3kfoot",href:T3K,target:"_blank",rel:"noopener"},"Powered by ",el("img",{src:T3K_LOGO,alt:"TONE3000"})));
@@ -2617,6 +2633,7 @@ function render(slot){
   if (validChain(chain) && dr.par && !dr.near && !tpOk()) box.append(drWarning(dr)); // NEW LIGHT 19 plays them in series by itself
   if (validChain(chain) && !ac.near && (!cfw || (lp && lp.ver<25))) box.append(el("div",{class:"dr-warn"}, el("span",{},"AMP and CAB are apart. Firmware older than NEW LIGHT 25 does not play the blocks between them."), el("button",{type:"button",onclick:()=>setAmpLink(true)},"Move CAB behind AMP")));
   if (validChain(chain) && path28() && tpOk()) box.append(pathPanel(ids));
+  box.append(levelBar());
   if (view==="chain") box.append(renderChainView(ids));
   else ids.forEach((id,i)=>{
     const p=renderBlock(id);
@@ -2631,7 +2648,6 @@ function render(slot){
   });
   if (lp && cfw) box.append(renderLooper()); // below the chain
   box.append(renderExp());
-  box.append(renderGlobal());
   box.append(renderLevels());
   box.append(renderSettings());
   box.append(renderPatchFile());
@@ -3917,16 +3933,10 @@ function renderBackup(){
   }
   p.append(body); return p;
 }
-function renderGlobal(){
-  const p=pedalShell("PATCH","PATCH",["#2c3038","#1d2026"],true,[el("div",{class:"mname"},"Preset settings")]);
-  p.querySelector(".led").style.visibility="hidden";
-  const body=el("div",{class:"pb"}); const c={row:DATA.patchLevel.row,label:"PATCH LEVEL",min:0,max:100};
-  body.append(renderControl(c, blob[DATA.patchLevel.off], v=>sendRow(c.row,v,"Patch level = "+v,{off:DATA.patchLevel.off,expect:v})));
-  const R=DATA.routing, rc={row:R.row,label:"DELAY / REVERB",kind:"select",options:["PARALLEL","DLY → RVB","RVB → DLY"]};
-  const rt=renderControl(rc, blob[R.off], v=>sendRow(R.row,v,"Delay/Reverb = "+rc.options[v],{off:R.off,expect:v}));
-  if (validChain(chain) && !drPair(chainIds()).near){ rt.querySelector("option").disabled=true; rt.append(el("div",{class:"note"},"PARALLEL works only when DLY and RVB are next to each other in the chain."+(blob[R.off]===0&&tpOk()?" Now the pedal runs them in series.":""))); }
-  body.append(rt);
-  p.append(body); return p;
+// Level of the whole preset, a bar right above the chain. DLY / RVB in parallel or in series is chosen above those two blocks.
+function levelBar(){
+  const c={row:DATA.patchLevel.row,label:"PATCH LEVEL",min:0,max:100};
+  return el("div",{class:"plink lvbar"}, renderControl(c, blob[DATA.patchLevel.off], v=>sendRow(c.row,v,"Patch level = "+v,{off:DATA.patchLevel.off,expect:v})));
 }
 async function test(){
   $("diagBox").open=true; diag("— Connection test —");

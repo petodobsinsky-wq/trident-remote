@@ -121,7 +121,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .namttl{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}
 .namimg{width:48px;height:48px;object-fit:cover;border-radius:8px;flex:none}.t3kmark{height:14px;flex:none}.t3kbtn{height:12px;vertical-align:-1px;margin-right:8px}
 .nampick{display:flex;flex-direction:column;gap:8px}.t3klogo{height:22px;align-self:flex-start;margin:4px 0}
-.nampicks{margin-top:4px}.nampicks summary{cursor:pointer;padding:8px 2px;font-weight:600;font-size:14px}
+.namgrp{font-size:11.5px;font-weight:800;letter-spacing:1px;color:var(--acc);padding:12px 0 4px}.nampicks{margin-top:4px}.nampicks summary{cursor:pointer;padding:8px 2px;font-weight:600;font-size:14px}
 .namrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid rgba(255,255,255,.08)}.namrow>div{flex:1;min-width:0}.namrow span{display:block;font-size:12px;color:var(--mute)}.namrow button{min-width:68px;padding:6px 10px}
 .t3kfoot{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:11px;color:var(--mute)!important;text-decoration:none;min-height:24px}.t3kfoot img{height:11px}
 .bsrc button{flex:1 1 140px;min-height:40px;font-size:13px}
@@ -257,6 +257,8 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
 .pl-lat{margin-top:10px;font-size:13.5px;color:#aeb4bf;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}.pl-lat b{color:#e9ecf1;font-size:15px}
 .pl-lat.more b{color:#ffb648}
 .plink .note{margin:8px 0 0}
+.lvbar{padding:4px 12px}.lvbar .ctl{display:flex;align-items:center;gap:12px;padding:0}.lvbar .cl{margin:0;gap:10px;flex:none;color:#cfd3da}.lvbar .cl .val{min-width:30px;text-align:right}.lvbar .row{flex:1;min-width:0}
+@media (max-width:560px){.lvbar{padding:8px 12px}.lvbar .ctl{flex-wrap:wrap;gap:4px 12px}.lvbar .cl{flex:1 1 100%;justify-content:space-between}}
 .lp-t{font-size:12px;font-weight:700;color:#aeb4bf;padding:4px 2px}
 .chpar{flex:none;display:flex;flex-direction:column;gap:3px;padding-left:5px;border-left:2px solid var(--acc)}
 .chpar .chip{min-height:26px;font-size:11px}
@@ -805,6 +807,7 @@ function render(slot){
   if (validChain(chain) && dr.par && !dr.near && !tpOk()) box.append(drWarning(dr)); // NEW LIGHT 19 plays them in series by itself
   if (validChain(chain) && !ac.near && (!cfw || (lp && lp.ver<25))) box.append(el("div",{class:"dr-warn"}, el("span",{},"AMP and CAB are apart. Firmware older than NEW LIGHT 25 does not play the blocks between them."), el("button",{type:"button",onclick:()=>setAmpLink(true)},"Move CAB behind AMP")));
   if (validChain(chain) && path28() && tpOk()) box.append(pathPanel(ids));
+  box.append(levelBar());
   if (view==="chain") box.append(renderChainView(ids));
   else ids.forEach((id,i)=>{
     const p=renderBlock(id);
@@ -819,7 +822,6 @@ function render(slot){
   });
   if (lp && cfw) box.append(renderLooper()); // below the chain
   box.append(renderExp());
-  box.append(renderGlobal());
   box.append(renderLevels());
   box.append(renderSettings());
   box.append(renderPatchFile());
@@ -2105,16 +2107,10 @@ function renderBackup(){
   }
   p.append(body); return p;
 }
-function renderGlobal(){
-  const p=pedalShell("PATCH","PATCH",["#2c3038","#1d2026"],true,[el("div",{class:"mname"},"Preset settings")]);
-  p.querySelector(".led").style.visibility="hidden";
-  const body=el("div",{class:"pb"}); const c={row:DATA.patchLevel.row,label:"PATCH LEVEL",min:0,max:100};
-  body.append(renderControl(c, blob[DATA.patchLevel.off], v=>sendRow(c.row,v,"Patch level = "+v,{off:DATA.patchLevel.off,expect:v})));
-  const R=DATA.routing, rc={row:R.row,label:"DELAY / REVERB",kind:"select",options:["PARALLEL","DLY → RVB","RVB → DLY"]};
-  const rt=renderControl(rc, blob[R.off], v=>sendRow(R.row,v,"Delay/Reverb = "+rc.options[v],{off:R.off,expect:v}));
-  if (validChain(chain) && !drPair(chainIds()).near){ rt.querySelector("option").disabled=true; rt.append(el("div",{class:"note"},"PARALLEL works only when DLY and RVB are next to each other in the chain."+(blob[R.off]===0&&tpOk()?" Now the pedal runs them in series.":""))); }
-  body.append(rt);
-  p.append(body); return p;
+// Level of the whole preset, a bar right above the chain. DLY / RVB in parallel or in series is chosen above those two blocks.
+function levelBar(){
+  const c={row:DATA.patchLevel.row,label:"PATCH LEVEL",min:0,max:100};
+  return el("div",{class:"plink lvbar"}, renderControl(c, blob[DATA.patchLevel.off], v=>sendRow(c.row,v,"Patch level = "+v,{off:DATA.patchLevel.off,expect:v})));
 }
 async function test(){
   $("diagBox").open=true; diag("— Connection test —");
