@@ -251,6 +251,13 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
 .lpair .lp-h{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;letter-spacing:.8px;color:var(--mute)}
 .dr-warn{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#2a2016;color:#ffe9c8;border:1px solid rgba(240,160,48,.6);border-radius:11px;padding:9px 12px;margin:10px 0;font-size:13.5px;line-height:1.4}
 .dr-warn span{flex:1 1 210px}
+.plink{background:#1f2229;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;margin:10px 0}
+.pl-rs{display:flex;flex-wrap:wrap;gap:10px 22px}
+.pl-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pl-r>span{font-size:12px;font-weight:700;letter-spacing:.8px;color:#cfd3da}
+.pl-lat{margin-top:10px;font-size:13.5px;color:#aeb4bf;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}.pl-lat b{color:#e9ecf1;font-size:15px}
+.pl-lat.more b{color:#ffb648}
+.plink .note{margin:8px 0 0}
+.lp-t{font-size:12px;font-weight:700;color:#aeb4bf;padding:4px 2px}
 .chpar{flex:none;display:flex;flex-direction:column;gap:3px;padding-left:5px;border-left:2px solid var(--acc)}
 .chpar .chip{min-height:26px;font-size:11px}
 @media(max-width:600px){.chpar{flex-direction:row;border-right:2px solid var(--acc);padding-right:5px;border-radius:4px}.chpar .chip{min-height:34px;font-size:12px}}
@@ -378,7 +385,8 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
         <li><b class="new">Level match</b> – strum the same chord in several presets and the page evens out their loudness with AMP LEVEL or PATCH LEVEL, with +1 to +3 dB for solos or presets with the boost on (Chrome or Edge on a computer; on iPhone and iPad MIDIWeb 1.9 or newer, not tested yet).</li>
         <li><b class="new">NAM amps</b> (only with NEW LIGHT version 18) – nine slots at the end of the amp list for NAM A2 captures. Browse TONE3000 or open a .nam file, the capture goes straight into the pedal.</li>
         <li><b class="new">Tempo in sync</b> – the delay tempo is exact in BPM in both directions. With NEW LIGHT version 19 also one global tempo for all presets, modulation locked to the tempo, tap tempo in the looper and the load of both processors, and with version 21 a choice whether the tempo controls only the delay or the modulation too.</li>
-        <li><b class="new">NAM drives</b> (only with NEW LIGHT version 20) – six slots at the end of the BST list for NAM captures of pedals. From version 25 they play right in front of AMP and need no time of the effects processor.</li>
+        <li><b class="new">NAM drives</b> (only with NEW LIGHT version 20) – six slots at the end of the BST list for NAM captures of pedals. From version 25 they play right in front of AMP and need no time of the effects processor. From version 28 SEPARATE lets a drive play anywhere in the chain.</li>
+        <li><b class="new">Links and latency</b> (NEW LIGHT version 28) – above the chain, or GLOBAL SETTING → LINK LATENCY on the pedal: NAM drive with AMP and AMP with CAB, each LINKED or SEPARATE. A separate block sends the sound to the second processor once more; the pedal measures how long that takes and shows the total. The time of the analog converters is not in it.</li>
         <li><b class="new">AMP and CAB apart</b> (only with NEW LIGHT version 25) – choose SEPARATE above them, then use ✎ Order to put S/R, EQ, MOD, DLY or RVB between them. The choice comes back when they are next to each other again; LINKED moves both as one. CAB is mono.</li>
         <li><b class="new">5 or 6 presets under your feet</b> (NEW LIGHT version 25 and 27) – 5: BANK ▼ ▲ play A and B of the next bank. 6: REVERB, DELAY and MOD play A B C of the next bank, and BOOST and FX switch any blocks you choose, even several at once. Pedal settings → FOOTSWITCHES, or GLOBAL SETTING on the pedal.</li>
         <li><b class="new">Knobs on the display</b> (NEW LIGHT version 27) – turn a knob on the pedal and its page opens with the value moving; a small square marks the saved value. It can be switched off in Pedal settings or in GLOBAL SETTING → KNOB VIEW.</li>
@@ -467,12 +475,12 @@ const BST_INFO = {
   9:["boost/crunch","Custom firmware only (version 9). Modelled on the circuit of the Klon Centaur: germanium clipping with the clean signal always mixed in underneath, so the picking stays clear. Tip: GAIN 0-20 with a high LEVEL is the famous boost in front of a crunching amp, GAIN 40-60 is a warm overdrive on a clean amp, higher values push the mids forward for leads."],
   10:["drive/lead","Custom firmware only (version 9). Modelled on the ProCo RAT with its LM308 chip: from a gritty overdrive to a thick distortion close to a fuzz. TONE is brighter to the right (the FILTER knob of the original works the other way round). Tip: DRIVE 20-30 for rhythm, 50-60 for rock riffs, 80+ with TONE 30-40 for singing leads."],
   11:["high gain","Custom firmware only (version 20). A modern high-gain distortion with two gain stages: from crunch to tight metal, made to sound full even in front of a clean amp. TIGHT cuts the low end before the distortion, so palm mutes and low tunings stay clear; keep it low for thick leads. Tip: GAIN 25-40 for hard rock, 60-75 with TIGHT 40-60 for metalcore, GAIN 60 with TIGHT 10-20 and TONE 40 for singing leads."],
-  12:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It always plays right in front of AMP: effects between BST and AMP are heard before it. The sound processor computes it together with AMP and CAB, so watch the AMP load, above all with a NAM amp."],
-  13:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It always plays right in front of AMP: effects between BST and AMP are heard before it. The sound processor computes it together with AMP and CAB, so watch the AMP load, above all with a NAM amp."],
-  14:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It always plays right in front of AMP: effects between BST and AMP are heard before it. The sound processor computes it together with AMP and CAB, so watch the AMP load, above all with a NAM amp."],
-  15:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It always plays right in front of AMP: effects between BST and AMP are heard before it. The sound processor computes it together with AMP and CAB, so watch the AMP load, above all with a NAM amp."],
-  16:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It always plays right in front of AMP: effects between BST and AMP are heard before it. The sound processor computes it together with AMP and CAB, so watch the AMP load, above all with a NAM amp."],
-  17:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It always plays right in front of AMP: effects between BST and AMP are heard before it. The sound processor computes it together with AMP and CAB, so watch the AMP load, above all with a NAM amp."]
+  12:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It plays right in front of AMP: effects between BST and AMP are heard before it. From version 28 SEPARATE above the chain lets it play where BST stands, with about 1 ms more latency. The sound processor computes it together with AMP and CAB, so watch the AMP load, above all with a NAM amp."],
+  13:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It plays right in front of AMP: effects between BST and AMP are heard before it. From version 28 SEPARATE above the chain lets it play where BST stands, with about 1 ms more latency. The sound processor computes it together with AMP and CAB, so watch the AMP load, above all with a NAM amp."],
+  14:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It plays right in front of AMP: effects between BST and AMP are heard before it. From version 28 SEPARATE above the chain lets it play where BST stands, with about 1 ms more latency. The sound processor computes it together with AMP and CAB, so watch the AMP load, above all with a NAM amp."],
+  15:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It plays right in front of AMP: effects between BST and AMP are heard before it. From version 28 SEPARATE above the chain lets it play where BST stands, with about 1 ms more latency. The sound processor computes it together with AMP and CAB, so watch the AMP load, above all with a NAM amp."],
+  16:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It plays right in front of AMP: effects between BST and AMP are heard before it. From version 28 SEPARATE above the chain lets it play where BST stands, with about 1 ms more latency. The sound processor computes it together with AMP and CAB, so watch the AMP load, above all with a NAM amp."],
+  17:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It plays right in front of AMP: effects between BST and AMP are heard before it. From version 28 SEPARATE above the chain lets it play where BST stands, with about 1 ms more latency. The sound processor computes it together with AMP and CAB, so watch the AMP load, above all with a NAM amp."]
 };
 const FX_INFO = {
   11:"Custom firmware only (version 10). One-voice analog style synth played by the guitar. FILTER is the brightness, SWEEP how much each pick opens the filter (high values add bite), GLIDE slides from note to note, MIX 50 keeps the guitar next to the synth. Tip: play clean single notes and mute the other strings; put it before the drives, and use the neck pickup. Bass: SUB with OCTAVE -1. Lead: SYNC or DUAL with GLIDE 20.",
@@ -643,7 +651,7 @@ function sendOrder(c){
   const msg=[...HDR, CMD.ORDER, 0x01, ...c, 0xF7];
   noteUndo(); diag("→ "+hx(msg));
   try { output.send(msg); } catch(e){ toast("Send error: "+e.message,"bad"); return; }
-  orderVerify=c.slice(); chain=c.slice(); render(curSlot);
+  orderVerify=c.slice(); chain=c.slice(); render(curSlot); if (path28()) setTimeout(()=>tpSend(0),300);
   scheduleRead(350);
 }
 
@@ -720,6 +728,7 @@ async function applySnapshot(t, label){
       if (tc && t.blob[177]!==1 && (cur[177]===1 || T!==blobBpm(cur))) await send(tc.row, t.blob[tc.off]);
       if (!T) skip.push(178,179);
     } else skip.push(177,178,179);
+    if (t.blob[176]!==cur[176]){ if (path28() && tpOk()){ await sleep(40); tpSend(11,t.blob[176]===1?1:0); n++; } else skip.push(176); }
     if (tpOk() && t.blob[181]<=(tp.v21?11:10)){ await sleep(40); tpSend(3,t.blob[181]); n++; } else skip.push(181);
     diag("→ "+label+": "+n+" messages");
     verify={check:b=>{ const d=[]; for (let i=0;i<182;i++) if (b[i]!==t.blob[i] && !(i>=0x9F && i<0x9F+16) && !skip.includes(i)) d.push(i); if (d.length) diag(label+": differs at byte "+d.slice(0,12).join(",")); return !d.length; }, label, t:Date.now()};
@@ -2446,6 +2455,8 @@ function renderNam(i){
 // NEW LIGHT 25 adds the footswitch layout: 07 <0/1> turns the 5 switch mode on, the reply ends with that state and the bank A B C belong to.
 // NEW LIGHT 27: 08 <0 original, 1 five, 2 six>, 09 <switch*8 + bits 7-9> <bits 0-6> = blocks that BOOST (0) and FX (1) switch in the 6 switch mode,
 // 0A <0/1> = turning a knob opens its page on the pedal. The reply adds layout, both sets of blocks and that switch.
+// NEW LIGHT 28: 0B <0/1> = the NAM drive plays separately (preset byte 176). The reply adds flags (1 wanted, 2 separate, 4 on and separate, 8 CAB apart)
+// and the measured trip to the sound processor and back in samples at 48 kHz.
 const TP_REPLY=0x4D, TP_NOTES=["OFF","1/16","1/8 T","1/8","1/4 T","1/8 D","1/4","1/4 D","1/2","1 BAR","2 BARS","OFF","4 BARS","8 BARS"], TP_Q=[0,.25,1/3,.5,2/3,.75,1,1.5,2,4,8,0,16,32];
 // speed range of each modulation in Hz; outside of it the pedal doubles or halves the speed
 const TP_HZ={1:[.3029,3.3125],2:[.0998,10],3:[.0526,10.514],4:[.0998,10],5:[.3499,10.356],6:[.0624,10],8:[.303,3.3126],9:[.6394,10.929],10:[.9998,10],11:[.1262,9.9989],12:[.1262,9.9989],13:[.515,7.61]};
@@ -2457,12 +2468,13 @@ const ver20=d=>d[0]>=20 && d.length>12; // state of the NAM drive: 1 plays, 2 pa
 function tpReply(m){
   const d=m.slice(6,-1); if (d.length<12 || !cfw) return;
   const old=tp; tp={mode:d[1],bpm:d[2]*128+d[3],follow:d[4],note:d[5],amp:d[6],ampMax:d[7],fx:d[8],fxMax:d[9],win:d[10], drv:ver20(d)?d[12]:0, v21:d[0]>=21&&d.length>14, tap:d[13]||0, eff:d[14]||0, v25:d[0]>=25&&d.length>16, five:d[15]||0, base:d[16]||0,
-    v27:d[0]>=27&&d.length>22, lay:d.length>22?d[17]:d[15]?1:0, as:d.length>22?[d[18]<<7|d[19],d[20]<<7|d[21]]:[2,4], kv:d.length>22?d[22]:0};
+    v27:d[0]>=27&&d.length>22, lay:d.length>22?d[17]:d[15]?1:0, as:d.length>22?[d[18]<<7|d[19],d[20]<<7|d[21]]:[2,4], kv:d.length>22?d[22]:0,
+    trip:d[0]>=28&&d.length>25?d[24]<<7|d[25]:0, dApart:d.length>25&&!!(d[23]&4), cApart:d.length>25&&!!(d[23]&8)};
   if (old && blob && (old.tap!==tp.tap || (tp.tap && old.eff!==tp.eff)) && !isTouching() && !(document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type!=="range")) render(curSlot);
   if (old && old.drv!==tp.drv && typeof refreshNam==="function") refreshNam();
   if (!old && blob) render(curSlot);
   else if (old && (old.mode!==tp.mode || (tp.mode && (old.bpm!==tp.bpm || old.follow!==tp.follow)))){ if (blob && !isTouching() && !(document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type!=="range")) render(curSlot); scheduleRead(60); }
-  tpLoad(); swPaint();
+  tpLoad(); swPaint(); latPaint();
 }
 function tpLoad(){
   const e=$("dsp"); if (!e) return; e.hidden=!tpOk(); if (e.hidden) return;
@@ -2604,6 +2616,7 @@ function render(slot){
   const dr=drPair(ids), ac=ampPair(ids); let grp=null, agrp=null;
   if (validChain(chain) && dr.par && !dr.near && !tpOk()) box.append(drWarning(dr)); // NEW LIGHT 19 plays them in series by itself
   if (validChain(chain) && !ac.near && (!cfw || (lp && lp.ver<25))) box.append(el("div",{class:"dr-warn"}, el("span",{},"AMP and CAB are apart. Firmware older than NEW LIGHT 25 does not play the blocks between them."), el("button",{type:"button",onclick:()=>setAmpLink(true)},"Move CAB behind AMP")));
+  if (validChain(chain) && path28() && tpOk()) box.append(pathPanel(ids));
   if (view==="chain") box.append(renderChainView(ids));
   else ids.forEach((id,i)=>{
     const p=renderBlock(id);
@@ -2613,7 +2626,7 @@ function render(slot){
     const bn=el("button",{type:"button",onclick:()=>openBlock(next||ids[0])},(next?label(next):label(ids[0]))+" ▶");
     nav.append(bp,bn); p.append(nav);
     if (dr.near && i===dr.first){ grp=el("div",{class:"lpair"+(dr.par?" par":"")}, el("div",{class:"lp-h"}, drSwitch(dr))); box.append(grp); }
-    if (ac.can && ac.near && i===ac.first-(docked(ids)?1:0)){ agrp=el("div",{class:"lpair"+(ac.linked?" link":"")}, el("div",{class:"lp-h"}, ampSwitch(ac))); box.append(agrp); }
+    if (ac.can && ac.near && (!path28() || ac.linked || docked(ids)) && i===ac.first-(docked(ids)?1:0)){ agrp=el("div",{class:"lpair"+(ac.linked?" link":"")}, path28()?el("div",{class:"lp-h lp-t"},docked(ids)?(ac.linked?"DRIVE, AMP and CAB linked":"DRIVE and AMP linked"):ac.linked?"AMP and CAB linked":""):el("div",{class:"lp-h"}, ampSwitch(ac))); box.append(agrp); }
     (grp && i>=dr.first && i<=dr.first+1 ? grp : agrp && i<=ac.first+1 ? agrp : box).append(p);
   });
   if (lp && cfw) box.append(renderLooper()); // below the chain
@@ -2629,7 +2642,10 @@ function render(slot){
 }
 // From NEW LIGHT 25 a NAM drive is computed by the sound processor right in front of AMP, wherever BST stands in the pedal's chain.
 // The page shows BST there; the order in the pedal changes only when a block is moved.
-function driveDocked(){ return !!(cfw && lp && lp.ver>=25 && blob && validChain(chain) && drvIdx(blockState("BST").model)>=0); }
+// From NEW LIGHT 28 the preset decides (byte 176): 1 = separate, the drive plays where BST stands and the sound makes one more trip between the processors.
+const path28=()=>!!(cfw && lp && lp.ver>=28);
+const driveNam=()=>!!blob && drvIdx(blockState("BST").model)>=0;
+function driveDocked(){ return !!(cfw && lp && lp.ver>=25 && !(path28() && blob && blob[176]===1) && blob && validChain(chain) && drvIdx(blockState("BST").model)>=0); }
 function chainIds(){
   const ids=validChain(chain) ? chain.map(i=>BLOCK_ORDER[i]) : BLOCK_ORDER.slice(); if (!driveDocked()) return ids;
   const i=ids.indexOf("BST"), n=[ids[i-1],ids[i+1]]; if (n.includes("DLY") && n.includes("RVB")) return ids;
@@ -2672,6 +2688,39 @@ function setAmpLink(on){
   setAmpPref(on);
   if (on && !ampPair(chainIds()).near){ const cab=BLOCK_ORDER.indexOf("CAB"), c=chain.filter(b=>b!==cab); c.splice(c.indexOf(BLOCK_ORDER.indexOf("AMP"))+1,0,cab); sendOrder(c); return; }
   render(curSlot);
+}
+// Panel above the chain (NEW LIGHT 28): both links and the measured time the sound spends on the way through the processors
+function setDrvLink(on){
+  noteUndo("link"); const v=on?0:1; tpSend(11,v); blob[176]=v; verify={off:176,expect:v,label:"NAM drive "+(on?"linked":"separate"),t:Date.now()}; render(curSlot); scheduleRead(300); setTimeout(()=>tpSend(0),250);
+}
+function linkSwitch(name,on,set,tip){
+  const w=el("div",{class:"dr-sw",role:"group","aria-label":name});
+  for (const [v,t] of [[true,"LINKED"],[false,"SEPARATE"]]) w.append(el("button",{type:"button",title:tip[v?0:1],class:on===v?"act":"","aria-pressed":String(on===v),onclick:()=>{ if (on!==v) set(v); }},t));
+  return el("div",{class:"pl-r"}, el("span",{},name), w);
+}
+const ms28=n=>(n/48).toFixed(1);
+function latParts(){ // what the pedal really does now
+  const T=tp?tp.trip:0; if (!T) return null; const d=tp.dApart?T:0, c=tp.cApart?T:0; return { T, amp:T+16, d, c, sum:T+16+d+c };
+}
+function latText(){
+  const L=latParts(); if (!L) return ["Latency –","The pedal has not measured the link between its processors yet."];
+  const p=["AMP "+ms28(L.amp)]; if (L.d) p.push("DRIVE +"+ms28(L.d)); if (L.c) p.push("CAB +"+ms28(L.c));
+  return ["Latency "+ms28(L.sum)+" ms", L.d||L.c ? p.join(" · ")+" ms. Everything linked: "+ms28(L.amp)+" ms." : "Each separate block adds "+ms28(L.T)+" ms."];
+}
+function latPaint(e=$("latbox")){ if (!e || !path28()) return; const L=latParts(), t=latText(), k=t.join("|"); if (e.dataset.k===k) return; e.dataset.k=k;
+  e.className="pl-lat"+(L && (L.d||L.c)?" more":""); e.replaceChildren(el("b",{},t[0]), el("span",{},t[1])); }
+function pathPanel(ids){
+  const ac=ampPair(ids), dn=driveNam(), sep=blob[176]===1, near=ids.indexOf("BST")===ids.indexOf("AMP")-1, notes=[];
+  const box=el("div",{class:"plink"});
+  const rows=el("div",{class:"pl-rs"}); box.append(rows);
+  if (dn) rows.append(linkSwitch("NAM DRIVE + AMP",!sep,setDrvLink,["The NAM drive plays right in front of AMP, no extra latency","The NAM drive plays where BST stands in the chain"]));
+  rows.append(linkSwitch("AMP + CAB",ac.near && ac.linked,setAmpLink,["AMP and CAB stand together and move as one","AMP and CAB move on their own, other blocks can go between them"]));
+  const lat=el("div",{id:"latbox",class:"pl-lat"}); latPaint(lat); box.append(lat);
+  if (dn && sep && near) notes.push("The drive stands right in front of AMP, so it adds nothing. Move BST with ✎ Order.");
+  if (dn && sep && !near && !blockState("BST").enabled) notes.push("The drive adds its latency only while BST is on.");
+  if (ac.near && !ac.linked) notes.push("AMP and CAB are next to each other, so CAB adds nothing. Move it with ✎ Order.");
+  if (notes.length) box.append(el("div",{class:"note"},notes.join(" ")));
+  return box;
 }
 function ampSwitch(q){
   const w=el("div",{class:"dr-sw",role:"group","aria-label":"AMP and CAB in the chain"});
@@ -2799,12 +2848,12 @@ function renderChainView(ids){
   const cable=i=>{ const c=el("div",{class:"ccable"}); c.innerHTML=cableSvg(on(i-1)); return c; };
   const fork=(a,b,join)=>{ const c=el("div",{class:"cfork"}); c.innerHTML=forkSvg(a,b,join); return c; };
   const ac=ampPair(ids), dk=docked(ids);
-  if (q.near || (ac.near && ac.can)) strip.classList.add("haspair");
+  if (q.near || (ac.near && ac.can && !path28())) strip.classList.add("haspair");
   for (let i=0;i<ids.length;i++){
     if (i===(dk?ac.first-1:ac.first) && (dk || ac.near)){
       if (i && !(stacked && i===q.first+2)) strip.append(cable(i));
       const a=ac.first, join=k=>el("div",{class:"coupler"+(on(k)?" on":"")}, el("i")), t=(id,k,l,rt)=>{ const x=chainTile(id,k,ids,sel); if (l) x.classList.add("jl"); if (rt) x.classList.add("jr"); return x; };
-      const g=el("div",{class:"cpair"}, ac.near && ac.can?el("div",{class:"dr-w"},ampSwitch(ac)):[], dk?[t("BST",i,false,true),join(i)]:[], t("AMP",a,dk,ac.linked),
+      const g=el("div",{class:"cpair"}, ac.near && ac.can && !path28()?el("div",{class:"dr-w"},ampSwitch(ac)):[], dk?[t("BST",i,false,true),join(i)]:[], t("AMP",a,dk,ac.linked),
         ac.near?[ac.linked?join(a):cable(a+1), t("CAB",a+1,ac.linked,false)]:[]);
       strip.append(g); i=ac.near?a+1:a; continue;
     }

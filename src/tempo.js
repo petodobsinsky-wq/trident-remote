@@ -7,6 +7,8 @@
 // NEW LIGHT 25 adds the footswitch layout: 07 <0/1> turns the 5 switch mode on, the reply ends with that state and the bank A B C belong to.
 // NEW LIGHT 27: 08 <0 original, 1 five, 2 six>, 09 <switch*8 + bits 7-9> <bits 0-6> = blocks that BOOST (0) and FX (1) switch in the 6 switch mode,
 // 0A <0/1> = turning a knob opens its page on the pedal. The reply adds layout, both sets of blocks and that switch.
+// NEW LIGHT 28: 0B <0/1> = the NAM drive plays separately (preset byte 176). The reply adds flags (1 wanted, 2 separate, 4 on and separate, 8 CAB apart)
+// and the measured trip to the sound processor and back in samples at 48 kHz.
 const TP_REPLY=0x4D, TP_NOTES=["OFF","1/16","1/8 T","1/8","1/4 T","1/8 D","1/4","1/4 D","1/2","1 BAR","2 BARS","OFF","4 BARS","8 BARS"], TP_Q=[0,.25,1/3,.5,2/3,.75,1,1.5,2,4,8,0,16,32];
 // speed range of each modulation in Hz; outside of it the pedal doubles or halves the speed
 const TP_HZ={1:[.3029,3.3125],2:[.0998,10],3:[.0526,10.514],4:[.0998,10],5:[.3499,10.356],6:[.0624,10],8:[.303,3.3126],9:[.6394,10.929],10:[.9998,10],11:[.1262,9.9989],12:[.1262,9.9989],13:[.515,7.61]};
@@ -18,12 +20,13 @@ const ver20=d=>d[0]>=20 && d.length>12; // state of the NAM drive: 1 plays, 2 pa
 function tpReply(m){
   const d=m.slice(6,-1); if (d.length<12 || !cfw) return;
   const old=tp; tp={mode:d[1],bpm:d[2]*128+d[3],follow:d[4],note:d[5],amp:d[6],ampMax:d[7],fx:d[8],fxMax:d[9],win:d[10], drv:ver20(d)?d[12]:0, v21:d[0]>=21&&d.length>14, tap:d[13]||0, eff:d[14]||0, v25:d[0]>=25&&d.length>16, five:d[15]||0, base:d[16]||0,
-    v27:d[0]>=27&&d.length>22, lay:d.length>22?d[17]:d[15]?1:0, as:d.length>22?[d[18]<<7|d[19],d[20]<<7|d[21]]:[2,4], kv:d.length>22?d[22]:0};
+    v27:d[0]>=27&&d.length>22, lay:d.length>22?d[17]:d[15]?1:0, as:d.length>22?[d[18]<<7|d[19],d[20]<<7|d[21]]:[2,4], kv:d.length>22?d[22]:0,
+    trip:d[0]>=28&&d.length>25?d[24]<<7|d[25]:0, dApart:d.length>25&&!!(d[23]&4), cApart:d.length>25&&!!(d[23]&8)};
   if (old && blob && (old.tap!==tp.tap || (tp.tap && old.eff!==tp.eff)) && !isTouching() && !(document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type!=="range")) render(curSlot);
   if (old && old.drv!==tp.drv && typeof refreshNam==="function") refreshNam();
   if (!old && blob) render(curSlot);
   else if (old && (old.mode!==tp.mode || (tp.mode && (old.bpm!==tp.bpm || old.follow!==tp.follow)))){ if (blob && !isTouching() && !(document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type!=="range")) render(curSlot); scheduleRead(60); }
-  tpLoad(); swPaint();
+  tpLoad(); swPaint(); latPaint();
 }
 function tpLoad(){
   const e=$("dsp"); if (!e) return; e.hidden=!tpOk(); if (e.hidden) return;
