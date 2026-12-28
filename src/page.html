@@ -64,8 +64,6 @@ select{font:inherit;font-size:16px;color:var(--txt);background:rgba(0,0,0,.35);b
 .ctl:last-child{border-bottom:0}
 .cl{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;letter-spacing:.8px;color:#c9ccd3;font-weight:600;margin-bottom:4px}
 .cl .val{font-size:17px;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:0}
-.cl .new{display:inline-block;margin-left:8px;padding:1px 6px;border-radius:4px;background:var(--acc);color:#1c1408;font-size:10px;letter-spacing:.4px;font-weight:700;vertical-align:1px}
-.pedal[data-id="SETTINGS"] .cl span .new{background:#2a2418;color:#fdf5e6}
 .row{display:flex;align-items:center;gap:8px}
 .row button{min-width:44px;padding:6px 0;font-size:20px;line-height:1}
 input[type=range]{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:44px;background:transparent;margin:0}
@@ -1248,7 +1246,7 @@ function homeOf(c){
 function renderControl(c, value, commit){
   const wrap=el("div",{class:"ctl"});
   const valEl=el("span",{class:"val"}, fmt(c,value));
-  const lab=el("div",{class:"cl"}, el("span",{}, c.label, c.extra?el("span",{class:"new"},"NEW"):""), valEl);
+  const lab=el("div",{class:"cl"}, el("span",{}, c.label), valEl);
   wrap.append(lab);
   if (c.kind==="select"){
     const s=el("select"); c.options.forEach((o,i)=>s.append(el("option",{value:c.values?c.values[i]:i},o)));
