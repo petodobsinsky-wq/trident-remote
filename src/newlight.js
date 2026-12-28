@@ -20,13 +20,25 @@ const dawn=(()=>{
     breast:new Path2D("M30-36C34-24 33-15 27-8C19 0 5 0-4-4C10-9 17-20 18-31C20-39 28-41 30-36Z"),
     wing:new Path2D("M-8-34C3-31 6-20-4-13C-11-8-18-8-27-6C-22-17-17-26-8-34Z"), feathers:new Path2D("M0-24C-5-18-11-14-20-10"),
     beak:new Path2D("M30-44L41-39.500L30-35.500C31-38 31-41 30-44Z"), back:new Path2D("M30-44C26-55 15-58 5-54C-5-51-9-43-11-35C-19-30-23-22-22-14L-33-5"), eye:[20,-43] };
-  function bird(g,P,x,y,s,m,small){
+  // the little one in the sky, looking down at the family
+  const F={ body:new Path2D("M44 4C40-6 28-10 18-6C4-2-14 2-30 6L-60 0L-52 9L-60 19L-30 16C-10 26 22 24 36 14C41 11 44 8 44 4Z"), beak:new Path2D("M42 1L55 8L41 12Z"),
+    near:new Path2D("M20-4C10-30-14-54-50-62C-46-50-42-43-35-37C-39-37-42-36-45-35C-36-24-28-19-19-15C-22-14-25-13-28-11C-14 2 2 6 12 5Z"), far:new Path2D("M22-6C30-30 26-50 10-68C2-52-2-34 2-14Z"), lines:new Path2D("M10-2C-4-22-20-38-38-47M8 0C-6-14-20-24-32-29") };
+  function flyer(g,x,y,s,a,e){
+    soft(g,x,y-6*s,170*s,140*s,"255,236,196",.17+.1*e);
+    g.save(); g.translate(x,y); g.rotate(a); g.scale(s,s); let k;
+    g.fillStyle="#cdbfe0"; g.fill(F.far);
+    k=g.createLinearGradient(0,-10,0,24); k.addColorStop(0,"#fffaf0"); k.addColorStop(1,"#f3cfae"); g.fillStyle=k; g.fill(F.body);
+    k=g.createLinearGradient(-40,-60,14,4); k.addColorStop(0,"#ffffff"); k.addColorStop(1,"#e9ddec"); g.fillStyle=k; g.fill(F.near);
+    g.strokeStyle="rgba(150,120,170,.45)"; g.lineWidth=1.6; g.stroke(F.lines); g.fillStyle="#ffc56b"; g.fill(F.beak);
+    g.fillStyle="#170e2c"; g.beginPath(); g.arc(33,2.5,2.9,0,7); g.fill(); g.fillStyle="#fff"; g.beginPath(); g.arc(34,1.6,.9,0,7); g.fill(); g.restore();
+  }
+  function bird(g,P,x,y,s,m,small,dad){
     g.save(); g.translate(x,y); g.scale(s*m,s);
     g.strokeStyle="#c9824f"; g.lineWidth=2.4; g.lineCap="round"; g.beginPath(); for (const l of small?[-2,8]:[-2,9]){ g.moveTo(l,-9); g.lineTo(l+.6,2); } g.stroke();
     let k=g.createLinearGradient(-40,-90,30,0); k.addColorStop(0,small?"#8a63a8":"#6a4c97"); k.addColorStop(1,small?"#4a3271":"#35245c"); g.fillStyle=k; g.fill(P.body);
     k=g.createLinearGradient(10,-66,20,-6); k.addColorStop(0,"#ffd79a"); k.addColorStop(.55,"#f79c5e"); k.addColorStop(1,"#c65a5c"); g.fillStyle=k; g.fill(P.breast);
-    k=g.createLinearGradient(0,-56,-40,-10); k.addColorStop(0,small?"#6d4a90":"#4d3680"); k.addColorStop(1,"#241743"); g.fillStyle=k; g.fill(P.wing);
-    g.strokeStyle="rgba(255,205,150,.5)"; g.lineWidth=1.5; g.stroke(P.feathers);
+    k=g.createLinearGradient(0,-56,-40,-10); k.addColorStop(0,small?"#6d4a90":"#4d3680"); k.addColorStop(1,"#241743"); if (dad){ k=g.createLinearGradient(6,-54,-38,-12); k.addColorStop(0,"#fff3dc"); k.addColorStop(1,"#a78fb8"); } g.fillStyle=k; g.fill(P.wing);
+    g.strokeStyle=dad?"rgba(110,80,140,.6)":"rgba(255,205,150,.5)"; g.lineWidth=1.5; g.stroke(P.feathers);
     g.fillStyle="#ffc56b"; g.fill(P.beak);
     g.strokeStyle="rgba(255,226,180,.75)"; g.lineWidth=1.7; g.lineJoin="round"; g.stroke(P.back);
     const [ex,ey]=P.eye; g.fillStyle="#fff1d2"; g.beginPath(); g.arc(ex,ey,small?4.4:4,0,7); g.fill(); g.fillStyle="#170e2c"; g.beginPath(); g.arc(ex+.4,ey,small?3.4:3,0,7); g.fill(); g.fillStyle="#fff"; g.beginPath(); g.arc(ex+1.5,ey-1.2,1.05,0,7); g.fill();
@@ -44,7 +56,7 @@ const dawn=(()=>{
     const W=innerWidth, H=Math.max(innerHeight,480), dpr=Math.min(2,devicePixelRatio||1), wide=W>=1000, mid=W>=600;
     if (cv.width!==Math.round(W*dpr) || cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); cv.style.width=W+"px"; cv.style.height=H+"px"; }
     const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0);
-    const e=q*q*(3-2*q), hz=Math.round(H*(wide?.7:.62)), R=wide?74:mid?60:46, sx=W*(wide?.875:.74), cy=hz+R*1.15-(R*2.85)*q;
+    const e=q*q*(3-2*q), hz=Math.round(H*(wide?.7:mid?.62:.66)), R=wide?74:mid?60:46, sx=W*(wide?.875:.74), cy=hz+R*1.15-(R*2.85)*q;
     // sky
     let k=g.createLinearGradient(0,0,0,hz); for (const [p,a,b] of SKY) k.addColorStop(p,rgb(a,b,e)); g.fillStyle=k; g.fillRect(0,0,W,hz+1);
     for (let i=0;i<(wide?150:80);i++){ const y=rnd(i+.5)*hz*.66, a=(1-e*.8)*(.25+.65*rnd(i+9))*(1-y/(hz*.75)); g.fillStyle=`rgba(255,240,214,${a.toFixed(3)})`; g.beginPath(); g.arc(rnd(i)*W,y,.5+rnd(i+77)*.95,0,7); g.fill(); }
@@ -81,14 +93,14 @@ const dawn=(()=>{
     k=g.createLinearGradient(0,0,W,0); k.addColorStop(0,"rgba(255,214,160,.15)"); k.addColorStop(sx/W,"rgba(255,240,200,.95)"); k.addColorStop(1,"rgba(255,214,160,.3)"); g.fillStyle=k; g.fillRect(0,hz,W,1.3);
     g.restore();
     // branch with the bird family
-    const u=wide?Math.min(1.18,W/1366*1.08):mid?1:W/390*.86; g.save(); g.translate(0,wide?hz-H*.2:mid?hz-H*.24:hz-R*3.05); g.scale(u,u);
+    const u=wide?Math.min(1.18,W/1366*1.08):mid?1:W/390*.78; g.save(); g.translate(0,wide?hz-H*.2:mid?hz-H*.24:Math.max(hz-R*2.85,W*.5+110)); g.scale(u,u);
     soft(g,170,-30,250,110,"16,10,34",.28);
     k=g.createLinearGradient(0,-8,0,26); k.addColorStop(0,"#8a5468"); k.addColorStop(.35,"#4f3052"); k.addColorStop(1,"#22153a"); g.fillStyle=k;
     g.beginPath(); g.moveTo(-10,2); g.bezierCurveTo(60,-6,150,4,232,-3); g.bezierCurveTo(290,-8,330,-22,378,-46); g.bezierCurveTo(334,-14,296,3,236,9); g.bezierCurveTo(190,14,150,14,104,14); g.bezierCurveTo(84,16,72,28,58,40); g.bezierCurveTo(60,26,66,20,64,15); g.bezierCurveTo(40,14,10,18,-10,22); g.closePath(); g.fill();
     g.beginPath(); g.moveTo(296,-10); g.bezierCurveTo(312,-6,326,4,338,20); g.bezierCurveTo(322,8,306,0,288,-3); g.fill();
     g.strokeStyle="rgba(255,214,165,.6)"; g.lineWidth=1.3; g.beginPath(); g.moveTo(-10,2); g.bezierCurveTo(60,-6,150,4,232,-3); g.bezierCurveTo(290,-8,330,-22,378,-46); g.stroke();
-    leaf(g,374,-44,-.5,40,"#d8735c","#ffcf86"); leaf(g,350,-31,-1.35,34,"#b95566","#ffb56d"); leaf(g,336,18,.75,32,"#a34a66","#f79b62"); leaf(g,318,-20,-1.75,28,"#8f4268","#ee8a62"); leaf(g,60,36,1.35,28,"#8f4268","#e98262");
-    bird(g,B,86,0,.98,1); bird(g,C,143,2,.76,1,true); bird(g,C,211,1,.76,-1,true); bird(g,B,276,-7,.98,-1);
+    leaf(g,374,-44,-.5,40,"#d8735c","#ffcf86"); leaf(g,350,-31,-1.35,34,"#b95566","#ffb56d"); if (W>=360) leaf(g,336,18,.75,32,"#a34a66","#f79b62"); leaf(g,318,-20,-1.75,28,"#8f4268","#ee8a62"); leaf(g,60,36,1.35,28,"#8f4268","#e98262");
+    bird(g,B,86,0,.98,1); bird(g,C,143,2,.76,1,true); bird(g,C,211,1,.76,-1,true); bird(g,B,276,-7,.98,-1,false,true); flyer(g,mid?176:172,mid?-128:-92,mid?.62:.44,.33,e);
     g.restore();
   }
   function step(t){

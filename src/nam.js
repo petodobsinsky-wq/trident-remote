@@ -243,7 +243,7 @@ function renderNam(i){
   if (!slotOk(i)){ box.append(el("div",{class:"note"},"The "+(drv?"NAM drives":"NAM slots")+" need the NEW LIGHT firmware version "+(drv?20:18)+".")); return box; }
   box.append(el("div",{class:"cl"},el("span",{},drv?slotTxt(i):"NAM SLOT "+(i+1)), el("span",{class:"val"}, !s?"":s.empty?"empty":s.name)));
   if (s && !s.empty) box.append(namWho(s,(store.get("t3k-img")||{})[s.tone]));
-  if (drv && tp && tp.drv===2) box.append(el("div",{class:"note warn"},"⚠ Paused: the effects processor has no time left for this drive in the preset, so the guitar passes unchanged. Choose a lighter type in MOD, then switch BST off and on."));
+  if (drv && tp && tp.drv===2) box.append(el("div",{class:"note warn"},"⚠ Paused: "+(lp && lp.ver>=25?"the sound processor has no time left for this drive, so the guitar passes unchanged. Try it with an amp that is not a NAM amp, then switch BST off and on.":"the effects processor has no time left for this drive in the preset, so the guitar passes unchanged. Choose a lighter type in MOD, then switch BST off and on.")));
   if (drv && s && !s.empty && s.gear && s.gear!=="pedal" && s.gear!=="experimental") box.append(el("div",{class:"note"},"This is a capture of an amp. It plays here too, but it belongs in a NAM amp slot."));
   if (!drv && s && !s.empty && namCab(s) && blockState("CAB").enabled){ const b=btn(s.gear==="amp-cab"?"⚠ Full rig: the cab is already in this capture. Tap to turn the CAB off":"This capture may already contain a cab. If it sounds dull, tap to turn the CAB off",()=>sendRow(DATA.blocks.CAB.enableRow,0,"Cab off",{check:b=>!blockStateFrom("CAB",b).enabled})); box.append(b); }
   if (namPick){

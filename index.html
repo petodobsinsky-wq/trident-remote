@@ -234,8 +234,8 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
 .cpair.par .ct-ord button{min-width:32px;min-height:28px}
 .cpair.par .ct-art{height:78px;margin:auto 0}
 /* AMP and CAB linked: the two tiles touch and a small coupler joins them */
-.cpair.link>.ctile:not(:last-child){border-top-right-radius:5px;border-bottom-right-radius:5px}
-.cpair.link>.ctile:last-child{border-top-left-radius:5px;border-bottom-left-radius:5px}
+.ctile.jr{border-top-right-radius:5px;border-bottom-right-radius:5px}
+.ctile.jl{border-top-left-radius:5px;border-bottom-left-radius:5px}
 .coupler{flex:none;width:4px;align-self:center;position:relative;height:30px;z-index:2}
 .coupler i{position:absolute;left:50%;top:50%;width:26px;height:20px;margin:-10px 0 0 -13px;border-radius:6px;background:linear-gradient(180deg,#f1f3f6,#9aa1ac 55%,#c9ced6);border:1px solid #0c0d10;box-shadow:0 2px 6px rgba(0,0,0,.55)}
 .coupler i:after{content:"";position:absolute;left:4px;right:4px;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:#5a5f69}
@@ -243,8 +243,8 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
 .lpair.link{border-left-color:var(--acc)}
 .lpair.link>.pedal+.pedal{margin-top:-6px}
 .chlink{flex:none;display:flex}
-.chlink .chip:first-child{border-top-right-radius:2px;border-bottom-right-radius:2px;border-right:0}
-.chlink .chip:last-child{border-top-left-radius:2px;border-bottom-left-radius:2px;border-left:2px solid var(--acc)}
+.chlink .chip:not(:last-child){border-top-right-radius:2px;border-bottom-right-radius:2px;border-right:0}
+.chlink .chip:not(:first-child){border-top-left-radius:2px;border-bottom-left-radius:2px;border-left:2px solid var(--acc)}
 .cfork{flex:none;width:40px;margin:0 -4px;z-index:1;position:relative}
 .cfork svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .lpair{border-left:3px solid var(--line);border-radius:4px;padding-left:9px;margin:12px 0}
@@ -269,6 +269,12 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
 .setsec{margin:18px 0 4px;padding-top:12px;border-top:1px solid rgba(0,0,0,.12);font-size:12px;font-weight:800;letter-spacing:1.4px;color:#6e5d3a}
 .setsec:first-child{border-top:0;margin-top:4px;padding-top:0}
 .setart svg.art{max-width:460px}
+#swpic svg.art{max-width:560px}
+.swset{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.swset b{flex:0 0 58px;font-size:12px}
+.swset button{min-width:46px;min-height:38px;padding:4px 8px;font-size:12.5px;font-weight:700}
+.swset button.on{background:var(--acc);border-color:var(--acc);color:#171009}
+#swsets[hidden]{display:none}
 .setart svg.art-eq{max-width:380px}
 .setart svg.art-sm{max-width:240px}
 .setart svg.art-tile{max-width:380px}
@@ -373,8 +379,10 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
         <li><b class="new">Level match</b> – strum the same chord in several presets and the page evens out their loudness with AMP LEVEL or PATCH LEVEL, with +1 to +3 dB for solos or presets with the boost on (Chrome or Edge on a computer; on iPhone and iPad MIDIWeb 1.9 or newer, not tested yet).</li>
         <li><b class="new">NAM amps</b> (only with NEW LIGHT version 18) – nine slots at the end of the amp list for NAM A2 captures. Browse TONE3000 or open a .nam file, the capture goes straight into the pedal.</li>
         <li><b class="new">Tempo in sync</b> – the delay tempo is exact in BPM in both directions. With NEW LIGHT version 19 also one global tempo for all presets, modulation locked to the tempo, tap tempo in the looper and the load of both processors, and with version 21 a choice whether the tempo controls only the delay or the modulation too.</li>
-        <li><b class="new">NAM drives</b> (only with NEW LIGHT version 20) – six slots at the end of the BST list for NAM captures of pedals.</li>
-        <li><b class="new">AMP and CAB apart</b> (only with NEW LIGHT version 23) – choose SEPARATE above them, then use ✎ Order to put S/R, EQ, MOD, DLY or RVB between them. The choice comes back when they are next to each other again; LINKED moves both as one. CAB is mono.</li>
+        <li><b class="new">NAM drives</b> (only with NEW LIGHT version 20) – six slots at the end of the BST list for NAM captures of pedals. From version 25 they play right in front of AMP and need no time of the effects processor.</li>
+        <li><b class="new">AMP and CAB apart</b> (only with NEW LIGHT version 25) – choose SEPARATE above them, then use ✎ Order to put S/R, EQ, MOD, DLY or RVB between them. The choice comes back when they are next to each other again; LINKED moves both as one. CAB is mono.</li>
+        <li><b class="new">5 or 6 presets under your feet</b> (NEW LIGHT version 25 and 27) – 5: BANK ▼ ▲ play A and B of the next bank. 6: REVERB, DELAY and MOD play A B C of the next bank, and BOOST and FX switch any blocks you choose, even several at once. Pedal settings → FOOTSWITCHES, or GLOBAL SETTING on the pedal.</li>
+        <li><b class="new">Knobs on the display</b> (NEW LIGHT version 27) – turn a knob on the pedal and its page opens with the value moving; a small square marks the saved value. It can be switched off in Pedal settings or in GLOBAL SETTING → KNOB VIEW.</li>
         <li><b class="new">Search presets by name</b> – the 🔍 button next to the preset list.</li>
         <li><b class="new">Share a preset as a link</b> – see below.</li>
       </ul>
@@ -460,12 +468,12 @@ const BST_INFO = {
   9:["boost/crunch","Custom firmware only (version 9). Modelled on the circuit of the Klon Centaur: germanium clipping with the clean signal always mixed in underneath, so the picking stays clear. Tip: GAIN 0-20 with a high LEVEL is the famous boost in front of a crunching amp, GAIN 40-60 is a warm overdrive on a clean amp, higher values push the mids forward for leads."],
   10:["drive/lead","Custom firmware only (version 9). Modelled on the ProCo RAT with its LM308 chip: from a gritty overdrive to a thick distortion close to a fuzz. TONE is brighter to the right (the FILTER knob of the original works the other way round). Tip: DRIVE 20-30 for rhythm, 50-60 for rock riffs, 80+ with TONE 30-40 for singing leads."],
   11:["high gain","Custom firmware only (version 20). A modern high-gain distortion with two gain stages: from crunch to tight metal, made to sound full even in front of a clean amp. TIGHT cuts the low end before the distortion, so palm mutes and low tunings stay clear; keep it low for thick leads. Tip: GAIN 25-40 for hard rock, 60-75 with TIGHT 40-60 for metalcore, GAIN 60 with TIGHT 10-20 and TONE 40 for singing leads."],
-  12:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It needs about a third of the effects processor, so watch the FX load in presets with a synth or an octave in MOD."],
-  13:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It needs about a third of the effects processor, so watch the FX load in presets with a synth or an octave in MOD."],
-  14:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It needs about a third of the effects processor, so watch the FX load in presets with a synth or an octave in MOD."],
-  15:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It needs about a third of the effects processor, so watch the FX load in presets with a synth or an octave in MOD."],
-  16:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It needs about a third of the effects processor, so watch the FX load in presets with a synth or an octave in MOD."],
-  17:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It needs about a third of the effects processor, so watch the FX load in presets with a synth or an octave in MOD."]
+  12:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It always plays right in front of AMP: effects between BST and AMP are heard before it. The sound processor computes it together with AMP and CAB, so watch the AMP load, above all with a NAM amp."],
+  13:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It always plays right in front of AMP: effects between BST and AMP are heard before it. The sound processor computes it together with AMP and CAB, so watch the AMP load, above all with a NAM amp."],
+  14:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It always plays right in front of AMP: effects between BST and AMP are heard before it. The sound processor computes it together with AMP and CAB, so watch the AMP load, above all with a NAM amp."],
+  15:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It always plays right in front of AMP: effects between BST and AMP are heard before it. The sound processor computes it together with AMP and CAB, so watch the AMP load, above all with a NAM amp."],
+  16:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It always plays right in front of AMP: effects between BST and AMP are heard before it. The sound processor computes it together with AMP and CAB, so watch the AMP load, above all with a NAM amp."],
+  17:["","Custom firmware only (version 20). Plays a NAM capture of a real pedal, or of any other drive. LEVEL, GAIN, BASS and TREBLE at 50 leave the capture as it was made; GAIN changes how hard the guitar hits it. It always plays right in front of AMP: effects between BST and AMP are heard before it. The sound processor computes it together with AMP and CAB, so watch the AMP load, above all with a NAM amp."]
 };
 const FX_INFO = {
   11:"Custom firmware only (version 10). One-voice analog style synth played by the guitar. FILTER is the brightness, SWEEP how much each pick opens the filter (high values add bite), GLIDE slides from note to note, MIX 50 keeps the guitar next to the synth. Tip: play clean single notes and mute the other strings; put it before the drives, and use the neck pickup. Bass: SUB with OCTAVE -1. Lead: SYNC or DUAL with GLIDE 20.",
@@ -1765,13 +1773,25 @@ const dawn=(()=>{
     breast:new Path2D("M30-36C34-24 33-15 27-8C19 0 5 0-4-4C10-9 17-20 18-31C20-39 28-41 30-36Z"),
     wing:new Path2D("M-8-34C3-31 6-20-4-13C-11-8-18-8-27-6C-22-17-17-26-8-34Z"), feathers:new Path2D("M0-24C-5-18-11-14-20-10"),
     beak:new Path2D("M30-44L41-39.500L30-35.500C31-38 31-41 30-44Z"), back:new Path2D("M30-44C26-55 15-58 5-54C-5-51-9-43-11-35C-19-30-23-22-22-14L-33-5"), eye:[20,-43] };
-  function bird(g,P,x,y,s,m,small){
+  // the little one in the sky, looking down at the family
+  const F={ body:new Path2D("M44 4C40-6 28-10 18-6C4-2-14 2-30 6L-60 0L-52 9L-60 19L-30 16C-10 26 22 24 36 14C41 11 44 8 44 4Z"), beak:new Path2D("M42 1L55 8L41 12Z"),
+    near:new Path2D("M20-4C10-30-14-54-50-62C-46-50-42-43-35-37C-39-37-42-36-45-35C-36-24-28-19-19-15C-22-14-25-13-28-11C-14 2 2 6 12 5Z"), far:new Path2D("M22-6C30-30 26-50 10-68C2-52-2-34 2-14Z"), lines:new Path2D("M10-2C-4-22-20-38-38-47M8 0C-6-14-20-24-32-29") };
+  function flyer(g,x,y,s,a,e){
+    soft(g,x,y-6*s,170*s,140*s,"255,236,196",.17+.1*e);
+    g.save(); g.translate(x,y); g.rotate(a); g.scale(s,s); let k;
+    g.fillStyle="#cdbfe0"; g.fill(F.far);
+    k=g.createLinearGradient(0,-10,0,24); k.addColorStop(0,"#fffaf0"); k.addColorStop(1,"#f3cfae"); g.fillStyle=k; g.fill(F.body);
+    k=g.createLinearGradient(-40,-60,14,4); k.addColorStop(0,"#ffffff"); k.addColorStop(1,"#e9ddec"); g.fillStyle=k; g.fill(F.near);
+    g.strokeStyle="rgba(150,120,170,.45)"; g.lineWidth=1.6; g.stroke(F.lines); g.fillStyle="#ffc56b"; g.fill(F.beak);
+    g.fillStyle="#170e2c"; g.beginPath(); g.arc(33,2.5,2.9,0,7); g.fill(); g.fillStyle="#fff"; g.beginPath(); g.arc(34,1.6,.9,0,7); g.fill(); g.restore();
+  }
+  function bird(g,P,x,y,s,m,small,dad){
     g.save(); g.translate(x,y); g.scale(s*m,s);
     g.strokeStyle="#c9824f"; g.lineWidth=2.4; g.lineCap="round"; g.beginPath(); for (const l of small?[-2,8]:[-2,9]){ g.moveTo(l,-9); g.lineTo(l+.6,2); } g.stroke();
     let k=g.createLinearGradient(-40,-90,30,0); k.addColorStop(0,small?"#8a63a8":"#6a4c97"); k.addColorStop(1,small?"#4a3271":"#35245c"); g.fillStyle=k; g.fill(P.body);
     k=g.createLinearGradient(10,-66,20,-6); k.addColorStop(0,"#ffd79a"); k.addColorStop(.55,"#f79c5e"); k.addColorStop(1,"#c65a5c"); g.fillStyle=k; g.fill(P.breast);
-    k=g.createLinearGradient(0,-56,-40,-10); k.addColorStop(0,small?"#6d4a90":"#4d3680"); k.addColorStop(1,"#241743"); g.fillStyle=k; g.fill(P.wing);
-    g.strokeStyle="rgba(255,205,150,.5)"; g.lineWidth=1.5; g.stroke(P.feathers);
+    k=g.createLinearGradient(0,-56,-40,-10); k.addColorStop(0,small?"#6d4a90":"#4d3680"); k.addColorStop(1,"#241743"); if (dad){ k=g.createLinearGradient(6,-54,-38,-12); k.addColorStop(0,"#fff3dc"); k.addColorStop(1,"#a78fb8"); } g.fillStyle=k; g.fill(P.wing);
+    g.strokeStyle=dad?"rgba(110,80,140,.6)":"rgba(255,205,150,.5)"; g.lineWidth=1.5; g.stroke(P.feathers);
     g.fillStyle="#ffc56b"; g.fill(P.beak);
     g.strokeStyle="rgba(255,226,180,.75)"; g.lineWidth=1.7; g.lineJoin="round"; g.stroke(P.back);
     const [ex,ey]=P.eye; g.fillStyle="#fff1d2"; g.beginPath(); g.arc(ex,ey,small?4.4:4,0,7); g.fill(); g.fillStyle="#170e2c"; g.beginPath(); g.arc(ex+.4,ey,small?3.4:3,0,7); g.fill(); g.fillStyle="#fff"; g.beginPath(); g.arc(ex+1.5,ey-1.2,1.05,0,7); g.fill();
@@ -1789,7 +1809,7 @@ const dawn=(()=>{
     const W=innerWidth, H=Math.max(innerHeight,480), dpr=Math.min(2,devicePixelRatio||1), wide=W>=1000, mid=W>=600;
     if (cv.width!==Math.round(W*dpr) || cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); cv.style.width=W+"px"; cv.style.height=H+"px"; }
     const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0);
-    const e=q*q*(3-2*q), hz=Math.round(H*(wide?.7:.62)), R=wide?74:mid?60:46, sx=W*(wide?.875:.74), cy=hz+R*1.15-(R*2.85)*q;
+    const e=q*q*(3-2*q), hz=Math.round(H*(wide?.7:mid?.62:.66)), R=wide?74:mid?60:46, sx=W*(wide?.875:.74), cy=hz+R*1.15-(R*2.85)*q;
     // sky
     let k=g.createLinearGradient(0,0,0,hz); for (const [p,a,b] of SKY) k.addColorStop(p,rgb(a,b,e)); g.fillStyle=k; g.fillRect(0,0,W,hz+1);
     for (let i=0;i<(wide?150:80);i++){ const y=rnd(i+.5)*hz*.66, a=(1-e*.8)*(.25+.65*rnd(i+9))*(1-y/(hz*.75)); g.fillStyle=`rgba(255,240,214,${a.toFixed(3)})`; g.beginPath(); g.arc(rnd(i)*W,y,.5+rnd(i+77)*.95,0,7); g.fill(); }
@@ -1826,14 +1846,14 @@ const dawn=(()=>{
     k=g.createLinearGradient(0,0,W,0); k.addColorStop(0,"rgba(255,214,160,.15)"); k.addColorStop(sx/W,"rgba(255,240,200,.95)"); k.addColorStop(1,"rgba(255,214,160,.3)"); g.fillStyle=k; g.fillRect(0,hz,W,1.3);
     g.restore();
     // branch with the bird family
-    const u=wide?Math.min(1.18,W/1366*1.08):mid?1:W/390*.86; g.save(); g.translate(0,wide?hz-H*.2:mid?hz-H*.24:hz-R*3.05); g.scale(u,u);
+    const u=wide?Math.min(1.18,W/1366*1.08):mid?1:W/390*.78; g.save(); g.translate(0,wide?hz-H*.2:mid?hz-H*.24:Math.max(hz-R*2.85,W*.5+110)); g.scale(u,u);
     soft(g,170,-30,250,110,"16,10,34",.28);
     k=g.createLinearGradient(0,-8,0,26); k.addColorStop(0,"#8a5468"); k.addColorStop(.35,"#4f3052"); k.addColorStop(1,"#22153a"); g.fillStyle=k;
     g.beginPath(); g.moveTo(-10,2); g.bezierCurveTo(60,-6,150,4,232,-3); g.bezierCurveTo(290,-8,330,-22,378,-46); g.bezierCurveTo(334,-14,296,3,236,9); g.bezierCurveTo(190,14,150,14,104,14); g.bezierCurveTo(84,16,72,28,58,40); g.bezierCurveTo(60,26,66,20,64,15); g.bezierCurveTo(40,14,10,18,-10,22); g.closePath(); g.fill();
     g.beginPath(); g.moveTo(296,-10); g.bezierCurveTo(312,-6,326,4,338,20); g.bezierCurveTo(322,8,306,0,288,-3); g.fill();
     g.strokeStyle="rgba(255,214,165,.6)"; g.lineWidth=1.3; g.beginPath(); g.moveTo(-10,2); g.bezierCurveTo(60,-6,150,4,232,-3); g.bezierCurveTo(290,-8,330,-22,378,-46); g.stroke();
-    leaf(g,374,-44,-.5,40,"#d8735c","#ffcf86"); leaf(g,350,-31,-1.35,34,"#b95566","#ffb56d"); leaf(g,336,18,.75,32,"#a34a66","#f79b62"); leaf(g,318,-20,-1.75,28,"#8f4268","#ee8a62"); leaf(g,60,36,1.35,28,"#8f4268","#e98262");
-    bird(g,B,86,0,.98,1); bird(g,C,143,2,.76,1,true); bird(g,C,211,1,.76,-1,true); bird(g,B,276,-7,.98,-1);
+    leaf(g,374,-44,-.5,40,"#d8735c","#ffcf86"); leaf(g,350,-31,-1.35,34,"#b95566","#ffb56d"); if (W>=360) leaf(g,336,18,.75,32,"#a34a66","#f79b62"); leaf(g,318,-20,-1.75,28,"#8f4268","#ee8a62"); leaf(g,60,36,1.35,28,"#8f4268","#e98262");
+    bird(g,B,86,0,.98,1); bird(g,C,143,2,.76,1,true); bird(g,C,211,1,.76,-1,true); bird(g,B,276,-7,.98,-1,false,true); flyer(g,mid?176:172,mid?-128:-92,mid?.62:.44,.33,e);
     g.restore();
   }
   function step(t){
@@ -2384,7 +2404,7 @@ function renderNam(i){
   if (!slotOk(i)){ box.append(el("div",{class:"note"},"The "+(drv?"NAM drives":"NAM slots")+" need the NEW LIGHT firmware version "+(drv?20:18)+".")); return box; }
   box.append(el("div",{class:"cl"},el("span",{},drv?slotTxt(i):"NAM SLOT "+(i+1)), el("span",{class:"val"}, !s?"":s.empty?"empty":s.name)));
   if (s && !s.empty) box.append(namWho(s,(store.get("t3k-img")||{})[s.tone]));
-  if (drv && tp && tp.drv===2) box.append(el("div",{class:"note warn"},"⚠ Paused: the effects processor has no time left for this drive in the preset, so the guitar passes unchanged. Choose a lighter type in MOD, then switch BST off and on."));
+  if (drv && tp && tp.drv===2) box.append(el("div",{class:"note warn"},"⚠ Paused: "+(lp && lp.ver>=25?"the sound processor has no time left for this drive, so the guitar passes unchanged. Try it with an amp that is not a NAM amp, then switch BST off and on.":"the effects processor has no time left for this drive in the preset, so the guitar passes unchanged. Choose a lighter type in MOD, then switch BST off and on.")));
   if (drv && s && !s.empty && s.gear && s.gear!=="pedal" && s.gear!=="experimental") box.append(el("div",{class:"note"},"This is a capture of an amp. It plays here too, but it belongs in a NAM amp slot."));
   if (!drv && s && !s.empty && namCab(s) && blockState("CAB").enabled){ const b=btn(s.gear==="amp-cab"?"⚠ Full rig: the cab is already in this capture. Tap to turn the CAB off":"This capture may already contain a cab. If it sounds dull, tap to turn the CAB off",()=>sendRow(DATA.blocks.CAB.enableRow,0,"Cab off",{check:b=>!blockStateFrom("CAB",b).enabled})); box.append(b); }
   if (namPick){
@@ -2424,6 +2444,9 @@ function renderNam(i){
 // NEW LIGHT 19: "15 00 4C 04 <what> <a> <b> <token>" is answered by command 4D: version, mode (0 preset, 1 global), BPM, follow, note of
 // the modulation (preset byte 181), load of the sound processor and its maximum, of the effects processor and its maximum, tap window, token.
 // NEW LIGHT 21 adds what the tempo controls (only the delay, or the modulation too) and an automatic note: byte 181 is then 0 = AUTO, 1-10 = note, 11 = OFF.
+// NEW LIGHT 25 adds the footswitch layout: 07 <0/1> turns the 5 switch mode on, the reply ends with that state and the bank A B C belong to.
+// NEW LIGHT 27: 08 <0 original, 1 five, 2 six>, 09 <switch*8 + bits 7-9> <bits 0-6> = blocks that BOOST (0) and FX (1) switch in the 6 switch mode,
+// 0A <0/1> = turning a knob opens its page on the pedal. The reply adds layout, both sets of blocks and that switch.
 const TP_REPLY=0x4D, TP_NOTES=["OFF","1/16","1/8 T","1/8","1/4 T","1/8 D","1/4","1/4 D","1/2","1 BAR","2 BARS","OFF","4 BARS","8 BARS"], TP_Q=[0,.25,1/3,.5,2/3,.75,1,1.5,2,4,8,0,16,32];
 // speed range of each modulation in Hz; outside of it the pedal doubles or halves the speed
 const TP_HZ={1:[.3029,3.3125],2:[.0998,10],3:[.0526,10.514],4:[.0998,10],5:[.3499,10.356],6:[.0624,10],8:[.303,3.3126],9:[.6394,10.929],10:[.9998,10],11:[.1262,9.9989],12:[.1262,9.9989],13:[.515,7.61]};
@@ -2434,12 +2457,13 @@ function tpOff(){ tp=null; tpShown=""; const e=$("dsp"); if (e) e.hidden=true; }
 const ver20=d=>d[0]>=20 && d.length>12; // state of the NAM drive: 1 plays, 2 paused (no processor time), 3 empty slot
 function tpReply(m){
   const d=m.slice(6,-1); if (d.length<12 || !cfw) return;
-  const old=tp; tp={mode:d[1],bpm:d[2]*128+d[3],follow:d[4],note:d[5],amp:d[6],ampMax:d[7],fx:d[8],fxMax:d[9],win:d[10], drv:ver20(d)?d[12]:0, v21:d[0]>=21&&d.length>14, tap:d[13]||0, eff:d[14]||0};
+  const old=tp; tp={mode:d[1],bpm:d[2]*128+d[3],follow:d[4],note:d[5],amp:d[6],ampMax:d[7],fx:d[8],fxMax:d[9],win:d[10], drv:ver20(d)?d[12]:0, v21:d[0]>=21&&d.length>14, tap:d[13]||0, eff:d[14]||0, v25:d[0]>=25&&d.length>16, five:d[15]||0, base:d[16]||0,
+    v27:d[0]>=27&&d.length>22, lay:d.length>22?d[17]:d[15]?1:0, as:d.length>22?[d[18]<<7|d[19],d[20]<<7|d[21]]:[2,4], kv:d.length>22?d[22]:0};
   if (old && blob && (old.tap!==tp.tap || (tp.tap && old.eff!==tp.eff)) && !isTouching() && !(document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type!=="range")) render(curSlot);
   if (old && old.drv!==tp.drv && typeof refreshNam==="function") refreshNam();
   if (!old && blob) render(curSlot);
   else if (old && (old.mode!==tp.mode || (tp.mode && (old.bpm!==tp.bpm || old.follow!==tp.follow)))){ if (blob && !isTouching() && !(document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type!=="range")) render(curSlot); scheduleRead(60); }
-  tpLoad();
+  tpLoad(); swPaint();
 }
 function tpLoad(){
   const e=$("dsp"); if (!e) return; e.hidden=!tpOk(); if (e.hidden) return;
@@ -2512,6 +2536,51 @@ function tempoSettings(sec){
     el("div",{class:"note"},(tp.mode?"Now "+tp.bpm+" BPM. ":"")+"Global: delays, synced modulation, AUTO WAH and the drums share one tempo and the pedal remembers it. The tempo is set by tapping on the pedal, in the delay or in the looper."),
     sec("PROCESSOR LOAD"), el("div",{class:"note"},"The line under the presets shows how busy the two processors are: AMP runs the amp and cab, FX all other effects. The maximum matters: up to 80 % is fine, above 90 % the sound may crackle. Tap the line to clear the maximum"+(tp.v21?"; it also starts again when you change the preset.":"."))];
 }
+// ---------- Footswitch layout (NEW LIGHT 25, 27) ----------
+// 5 switches: A B C play the bank, BANK DOWN and BANK UP play A and B of the next one. 6 switches: REVERB DELAY MOD play A B C of the next bank,
+// BOOST and FX switch the blocks chosen here.
+const SW_BLK=["NG","BST","FX","S/R","AMP","CAB","EQ","MOD","DLY","RVB"];
+let swShown="";
+function swArt(){
+  const m=tp.lay, b=m?tp.base:Math.floor(curSlot/3), nx=(b+1)%32, W=500, two=x=>String(x+1).padStart(2,"0");
+  const esc=t=>String(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]), nm=i=>{ const t=names[i]||""; return esc(t.length>14?t.slice(0,13)+"…":t); };
+  const sw=(c,row,cap,p,t1,t2)=>{ const pr=p!=null, cur=pr&&p===curSlot, x=54+98*c, y=row?172:68, col=!pr?"#a9b0bd":cur?"#171009":"#ffd9a0";
+    if (pr){ t1=sn(p).replace(/(\d+)/,"$1-"); t2=nm(p); }
+    return `<g transform="translate(${x} ${y})"><rect x="-46" y="-55" width="92" height="35" rx="6" fill="${cur?"#ffb648":"#0c0e13"}" stroke="${cur?"#ffe0a8":pr?"#6b5a3c":"#343a46"}"/>`+
+      `<text y="${t2?-39:-33}" font-size="${pr?14.5:12.5}" font-weight="700" fill="${col}">${t1}</text>`+(t2?`<text y="-26" font-size="10" fill="${col}">${t2}</text>`:"")+
+      `<circle r="17" cy="4" fill="#05060a" opacity=".55"/><circle r="15.5" fill="url(#s5r)" stroke="#2a2d33"/><circle r="10" fill="url(#s5c)" stroke="#8d929b" stroke-width=".6"/>`+
+      `<text y="33" font-size="11.5" font-weight="700" fill="#cfd4dd" letter-spacing=".5">${cap}</text></g>`; };
+  const set=k=>{ const l=SW_BLK.filter((_,i)=>tp.as[k]>>i&1); return !l.length?["–","nothing"]:l.length>3?[l.length+" blocks",l.slice(0,3).join(" ")+" …"]:l.length>1?[l.length+" blocks",l.join(" ")]:[l[0],"on / off"]; };
+  const fx=n=>[n,"on / off"], P=(c,row,cap,p,t)=>sw(c,row,cap,p,...(t||[])), top=["REVERB","DELAY","MOD"];
+  return `<svg class="art" viewBox="0 0 ${W} 216" role="img" aria-label="Footswitch layout" text-anchor="middle" font-family="${FONT_SANS.replace(/"/g,"'")}"><defs>`+
+    `<linearGradient id="s5p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b303b"/><stop offset="1" stop-color="#171a21"/></linearGradient>`+
+    `<radialGradient id="s5r" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#e9ecf1"/><stop offset=".55" stop-color="#9aa0aa"/><stop offset="1" stop-color="#4c515a"/></radialGradient>`+
+    `<radialGradient id="s5c" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#a9aeb7"/></radialGradient></defs>`+
+    `<rect x="1" y="1" width="${W-2}" height="214" rx="14" fill="url(#s5p)" stroke="#3b4250"/>`+
+    P(0,0,"BANK ▲",m===1?nx*3+1:null,["BANK "+two((b+1)%32)])+P(0,1,"BANK ▼",m===1?nx*3:null,["BANK "+two((b+31)%32)])+
+    top.map((n,i)=>P(1+i,0,n,m===2?nx*3+i:null,fx(["RVB","DLY","MOD"][i]))).join("")+[0,1,2].map(i=>P(1+i,1,"ABC"[i],b*3+i)).join("")+
+    P(4,0,"FX",null,m===2?set(1):fx("FX"))+P(4,1,"BOOST",null,m===2?set(0):fx("BST"))+`</svg>`;
+}
+function swPaint(){ const e=$("swpic"); if (!e || !tpOk() || !tp.v25) return; const h=swArt(); if (h!==swShown){ swShown=h; e.innerHTML=h; }
+  document.querySelectorAll(".swset button").forEach(x=>x.classList.toggle("on",!!(tp.as[+x.dataset.k]>>+x.dataset.b&1))); const s=$("swsets"); if (s) s.hidden=tp.lay!==2; }
+const SW_NOTE=["The switches work as NUX made them.",
+  "A B C play the bank, BANK ▼ and ▲ play A and B of the next one. They react when you lift your foot, because a hold (0.6 s) changes the bank; A, B or C confirm it.",
+  "The bottom row plays the bank, REVERB, DELAY and MOD above it play A B C of the next one. BANK ▲ ▼ change the bank, any of the six switches confirms it. Holding BOOST still opens the tuner and holding FX the looper; in the looper the top row controls the loop. DELAY no longer taps the tempo in this mode."];
+function swSettings(sec){
+  if (!tpOk() || !tp.v25) return [];
+  const pic=el("div",{class:"artbox setart",id:"swpic"}); pic.innerHTML=swShown=swArt();
+  const note=el("div",{class:"note"},SW_NOTE[tp.lay]), again=()=>setTimeout(()=>tpSend(0),150);
+  const out=[sec("FOOTSWITCHES"), pic, renderControl({label:"LAYOUT",kind:"select",extra:tp.v27,options:["ORIGINAL","5 PRESETS",...(tp.v27?["6 PRESETS"]:[])]},tp.lay,v=>{
+    tp.lay=v; note.textContent=SW_NOTE[v]; swPaint(); if (tp.v27) tpSend(8,v); else tpSend(7,v?1:0); again(); }), note];
+  if (!tp.v27) return out;
+  const row=(k,n)=>el("div",{class:"swset"}, el("b",{},n), ...SW_BLK.map((t,i)=>{ const x=el("button",{type:"button","data-k":k,"data-b":i,class:tp.as[k]>>i&1?"on":""},t);
+    x.onclick=()=>{ tp.as[k]^=1<<i; swPaint(); tpSend(9,k<<3|tp.as[k]>>7,tp.as[k]&127); again(); }; return x; }));
+  const sets=el("div",{id:"swsets"}, el("div",{class:"cl"},el("span",{},"WHAT BOOST AND FX SWITCH")), row(0,"BOOST"), row(1,"FX"),
+    el("div",{class:"note"},"Choose one block or more for each switch. The first press turns all of them on, the next one turns them off. The light is on when all of them are on. The choice is the same for all presets."));
+  sets.hidden=tp.lay!==2;
+  return [...out, sets, sec("KNOBS ON THE PEDAL"), renderControl({label:"TURNING A KNOB OPENS ITS PAGE",kind:"toggle",extra:true,min:0,max:1},tp.kv?1:0,v=>{ tp.kv=v?1:0; tpSend(10,tp.kv); again(); }),
+    el("div",{class:"note"},"Turn a knob of AMP, FX, MOD, DELAY or REVERB and the pedal shows that page with the value moving. After 5 seconds it goes back by itself; a preset switch closes it at once. The small square on a knob marks the saved value.")];
+}
 
 // ---------- UI ----------
 function el(tag, attrs={}, ...kids){ const e=document.createElement(tag); for (const [k,v] of Object.entries(attrs)){ if (k.startsWith("on")) e.addEventListener(k.slice(2),v); else if (k==="style") e.style.cssText=v; else e.setAttribute(k,v); } kids.flat().forEach(k=>e.append(k)); return e; }
@@ -2535,7 +2604,7 @@ function render(slot){
   box.append(viewSwitch());
   const dr=drPair(ids), ac=ampPair(ids); let grp=null, agrp=null;
   if (validChain(chain) && dr.par && !dr.near && !tpOk()) box.append(drWarning(dr)); // NEW LIGHT 19 plays them in series by itself
-  if (validChain(chain) && !ac.near && (!cfw || (lp && lp.ver<22))) box.append(el("div",{class:"dr-warn"}, el("span",{},"AMP and CAB are apart. Firmware older than NEW LIGHT 23 does not play the blocks between them."), el("button",{type:"button",onclick:()=>setAmpLink(true)},"Move CAB behind AMP")));
+  if (validChain(chain) && !ac.near && (!cfw || (lp && lp.ver<25))) box.append(el("div",{class:"dr-warn"}, el("span",{},"AMP and CAB are apart. Firmware older than NEW LIGHT 25 does not play the blocks between them."), el("button",{type:"button",onclick:()=>setAmpLink(true)},"Move CAB behind AMP")));
   if (view==="chain") box.append(renderChainView(ids));
   else ids.forEach((id,i)=>{
     const p=renderBlock(id);
@@ -2545,8 +2614,8 @@ function render(slot){
     const bn=el("button",{type:"button",onclick:()=>openBlock(next||ids[0])},(next?label(next):label(ids[0]))+" ▶");
     nav.append(bp,bn); p.append(nav);
     if (dr.near && i===dr.first){ grp=el("div",{class:"lpair"+(dr.par?" par":"")}, el("div",{class:"lp-h"}, drSwitch(dr))); box.append(grp); }
-    if (ac.can && ac.near && i===ac.first){ agrp=el("div",{class:"lpair"+(ac.linked?" link":"")}, el("div",{class:"lp-h"}, ampSwitch(ac))); box.append(agrp); }
-    (grp && i>=dr.first && i<=dr.first+1 ? grp : agrp && (i===ac.first || i===ac.first+1) ? agrp : box).append(p);
+    if (ac.can && ac.near && i===ac.first-(docked(ids)?1:0)){ agrp=el("div",{class:"lpair"+(ac.linked?" link":"")}, el("div",{class:"lp-h"}, ampSwitch(ac))); box.append(agrp); }
+    (grp && i>=dr.first && i<=dr.first+1 ? grp : agrp && i<=ac.first+1 ? agrp : box).append(p);
   });
   if (lp && cfw) box.append(renderLooper()); // below the chain
   box.append(renderExp());
@@ -2559,7 +2628,15 @@ function render(slot){
   if (!$("sheet").hidden) renderSaveSheet();
   applyOpen(false);
 }
-function chainIds(){ return validChain(chain) ? chain.map(i=>BLOCK_ORDER[i]) : BLOCK_ORDER.slice(); }
+// From NEW LIGHT 25 a NAM drive is computed by the sound processor right in front of AMP, wherever BST stands in the pedal's chain.
+// The page shows BST there; the order in the pedal changes only when a block is moved.
+function driveDocked(){ return !!(cfw && lp && lp.ver>=25 && blob && validChain(chain) && drvIdx(blockState("BST").model)>=0); }
+function chainIds(){
+  const ids=validChain(chain) ? chain.map(i=>BLOCK_ORDER[i]) : BLOCK_ORDER.slice(); if (!driveDocked()) return ids;
+  const i=ids.indexOf("BST"), n=[ids[i-1],ids[i+1]]; if (n.includes("DLY") && n.includes("RVB")) return ids;
+  ids.splice(i,1); ids.splice(ids.indexOf("AMP"),0,"BST"); return ids;
+}
+const docked=ids=>driveDocked() && ids.indexOf("BST")===ids.indexOf("AMP")-1;
 function label(id){ return id==="SR"?"S/R":id; }
 // DLY / RVB routing (blob value 0 = parallel, 1 = DLY → RVB, 2 = RVB → DLY). The firmware runs the block that follows DLY or RVB
 // in parallel, whatever it is, so parallel only means DLY + RVB while the two are neighbours; it refuses PARALLEL when they are not.
@@ -2585,10 +2662,10 @@ function drWarning(q){
     el("button",{type:"button",onclick:()=>setRouting(q.serial)},"Set to serial"));
 }
 // AMP and CAB next to each other: linked, they stand together and move as one; separate, each has its own place in the chain. Being linked is only a matter
-// of this page, the pedal stores just the order. Firmware older than NEW LIGHT 22 cannot play blocks between them, so there they stay linked.
+// of this page, the pedal stores just the order. Firmware older than NEW LIGHT 25 cannot play blocks between them, so there they stay linked.
 let ampLinked=true; try { ampLinked=localStorage.getItem("tr-ampcab")!=="separate"; } catch(e){}
 function ampPair(ids){
-  const a=ids.indexOf("AMP"), near=validChain(chain) && ids.indexOf("CAB")===a+1, can=!!(cfw && lp && lp.ver>=22);
+  const a=ids.indexOf("AMP"), near=validChain(chain) && ids.indexOf("CAB")===a+1, can=!!(cfw && lp && lp.ver>=25);
   return { first:a, near, can, linked:near && (!can || ampLinked) };
 }
 function setAmpPref(on){ if (ampLinked!==on){ ampLinked=on; try { localStorage.setItem("tr-ampcab",on?"linked":"separate"); } catch(e){} } }
@@ -2607,19 +2684,22 @@ function ampSwitch(q){
 // Steps for the order arrows: a parallel DLY + RVB pair and a linked AMP + CAB move as one and other blocks jump over them.
 function orderUnits(){
   const ids=chainIds(), q=drPair(ids), ac=ampPair(ids), u=[];
-  for (let i=0;i<ids.length;i++){ if ((q.near && q.par && i===q.first) || (ac.linked && i===ac.first)){ u.push([chain[i],chain[i+1]]); i++; } else u.push([chain[i]]); }
+  const dk=docked(ids), b=i=>BLOCK_ORDER.indexOf(ids[i]);
+  for (let i=0;i<ids.length;i++){
+    if (dk && ids[i]==="BST"){ u.push(ac.linked?[b(i),b(i+1),b(i+2)]:[b(i),b(i+1)]); i+=ac.linked?2:1; }
+    else if ((q.near && q.par && i===q.first) || (ac.linked && i===ac.first)){ u.push([b(i),b(i+1)]); i++; } else u.push([b(i)]); }
   return { u, at:id=>u.findIndex(x=>x.some(b=>BLOCK_ORDER[b]===id)) };
 }
 function renderChain(){
   $("chainbar").hidden=false;
   const c=$("chain"); c.innerHTML="";
   const ids=chainIds(), q=drPair(ids), box=q.near && q.par ? el("div",{class:"chpar",title:"DLY and RVB in parallel"}) : null;
-  const ac=ampPair(ids), lk=ac.linked ? el("div",{class:"chlink",title:"AMP and CAB linked"}) : null;
+  const ac=ampPair(ids), dk=docked(ids), l0=dk?ac.first-1:ac.first, l1=ac.linked?ac.first+1:ac.first, lk=l1>l0 ? el("div",{class:"chlink",title:dk?"The NAM drive plays right in front of AMP":"AMP and CAB linked"}) : null;
   for (const [i,id] of ids.entries()){
     const st=blockState(id), col=BLOCK_COLOR[id];
     if (box && i===q.first) c.append(box);
-    if (lk && i===ac.first) c.append(lk);
-    (box && (i===q.first || i===q.first+1) ? box : lk && (i===ac.first || i===ac.first+1) ? lk : c).append(el("button",{type:"button",class:"chip"+(st.enabled?" on":"")+(openId===id?" act":""),"data-id":id,style:`--pc:${col[0]};--pc2:${col[1]}`,onclick:e=>blockTap(e,id)}, el("i"), label(id)));
+    if (lk && i===l0) c.append(lk);
+    (box && (i===q.first || i===q.first+1) ? box : lk && i>=l0 && i<=l1 ? lk : c).append(el("button",{type:"button",class:"chip"+(st.enabled?" on":"")+(openId===id?" act":""),"data-id":id,style:`--pc:${col[0]};--pc2:${col[1]}`,onclick:e=>blockTap(e,id)}, el("i"), label(id)));
   }
   $("btnOrder").classList.toggle("act",orderEdit);
   $("btnOrder").textContent = orderEdit ? "✓ Done" : "✎ Order";
@@ -2719,14 +2799,15 @@ function renderChainView(ids){
   const q=drPair(ids), on=i=>blockState(ids[i]).enabled, stacked=q.near && q.par;
   const cable=i=>{ const c=el("div",{class:"ccable"}); c.innerHTML=cableSvg(on(i-1)); return c; };
   const fork=(a,b,join)=>{ const c=el("div",{class:"cfork"}); c.innerHTML=forkSvg(a,b,join); return c; };
-  const ac=ampPair(ids);
+  const ac=ampPair(ids), dk=docked(ids);
   if (q.near || (ac.near && ac.can)) strip.classList.add("haspair");
   for (let i=0;i<ids.length;i++){
-    if (ac.near && i===ac.first){
+    if (i===(dk?ac.first-1:ac.first) && (dk || ac.near)){
       if (i && !(stacked && i===q.first+2)) strip.append(cable(i));
-      const g=el("div",{class:"cpair"+(ac.linked?" link":"")}, ac.can?el("div",{class:"dr-w"},ampSwitch(ac)):[], chainTile("AMP",i,ids,sel),
-        ac.linked?el("div",{class:"coupler"+(on(i)?" on":"")}, el("i")):cable(i+1), chainTile("CAB",i+1,ids,sel));
-      strip.append(g); i++; continue;
+      const a=ac.first, join=k=>el("div",{class:"coupler"+(on(k)?" on":"")}, el("i")), t=(id,k,l,rt)=>{ const x=chainTile(id,k,ids,sel); if (l) x.classList.add("jl"); if (rt) x.classList.add("jr"); return x; };
+      const g=el("div",{class:"cpair"}, ac.near && ac.can?el("div",{class:"dr-w"},ampSwitch(ac)):[], dk?[t("BST",i,false,true),join(i)]:[], t("AMP",a,dk,ac.linked),
+        ac.near?[ac.linked?join(a):cable(a+1), t("CAB",a+1,ac.linked,false)]:[]);
+      strip.append(g); i=ac.near?a+1:a; continue;
     }
     if (!q.near || i!==q.first){ if (i && !(stacked && i===q.first+2)) strip.append(cable(i)); strip.append(chainTile(ids[i],i,ids,sel)); continue; }
     const tiles=[i,i+1].map(k=>chainTile(ids[k],k,ids,sel,q.par)), g=el("div",{class:"cpair"+(q.par?" par":"")}, el("div",{class:"dr-w"},drSwitch(q)));
@@ -3431,7 +3512,7 @@ function renderSettings(){
   const customSection=()=>{
     body.append(el("div",{class:"setsec"},el("span",{},"CUSTOM FIRMWARE")));
     body.append(renderControl({label:"NEW LIGHT (IZ 43, 19)",kind:"toggle",min:0,max:1}, cfw?1:0, v=>setFirmware(v)));
-    body.append(el("div",{class:"note"}, cfw ? "Added: BIG FUZZ in BST, POLY OCT in MOD, SHIMMER+ and DUAL SHIMMER in RVB (firmware version 2 or newer), PING PONG (version 3) and REVERSE (version 4) in DLY, AUTO SWELL and AUTO WAH in FX and POLY SYNTH in MOD (version 5), CLOUD in RVB and the drum machine in the looper (version 7), the LOOPER card on this page (version 8), KLON CENTAUR and RAT in BST and OCTA FUZZ in FX (version 9), MONO SYNTH in FX (version 10), PIANO SYNTH in MOD (version 16), NAM amps (version 18), global tempo, modulation synced to the tempo, tap tempo in the looper and the processor load (version 19), JERICHO and six NAM drives in BST (version 20), a choice of what the tempo controls (version 21), AMP and CAB as two separate blocks in the chain (version 23), and a button that stores these settings in the pedal. With DUAL SHIMMER the reverb is always on and the REVERB switch only turns the shimmer on and off. POLY SYNTH: 50 on TONE, SWEEP, ATTACK and MOTION is the chosen SOUND as designed. PIANO SYNTH: every pick strikes a key; LEVEL is the volume of the whole effect, DECAY above 50 works like a sustain pedal, and MOTION is the tremolo of RHODES, the wah of CLAVINET and the detuning of GRAND. AUTO WAH: SPEED 0 follows your picking, above 70 it follows the tapped tempo."
+    body.append(el("div",{class:"note"}, cfw ? "Added: BIG FUZZ in BST, POLY OCT in MOD, SHIMMER+ and DUAL SHIMMER in RVB (firmware version 2 or newer), PING PONG (version 3) and REVERSE (version 4) in DLY, AUTO SWELL and AUTO WAH in FX and POLY SYNTH in MOD (version 5), CLOUD in RVB and the drum machine in the looper (version 7), the LOOPER card on this page (version 8), KLON CENTAUR and RAT in BST and OCTA FUZZ in FX (version 9), MONO SYNTH in FX (version 10), PIANO SYNTH in MOD (version 16), NAM amps (version 18), global tempo, modulation synced to the tempo, tap tempo in the looper and the processor load (version 19), JERICHO and six NAM drives in BST (version 20), a choice of what the tempo controls (version 21), AMP and CAB as two separate blocks in the chain (version 25), and a button that stores these settings in the pedal. With DUAL SHIMMER the reverb is always on and the REVERB switch only turns the shimmer on and off. POLY SYNTH: 50 on TONE, SWEEP, ATTACK and MOTION is the chosen SOUND as designed. PIANO SYNTH: every pick strikes a key; LEVEL is the volume of the whole effect, DECAY above 50 works like a sustain pedal, and MOTION is the tremolo of RHODES, the wah of CLAVINET and the detuning of GRAND. AUTO WAH: SPEED 0 follows your picking, above 70 it follows the tapped tempo."
       : "Leave this off with the original NUX firmware. Turn it on only if your pedal runs the custom firmware NEW LIGHT (IZ 43, 19)."));
   };
   if (!gset){
@@ -3445,7 +3526,7 @@ function renderSettings(){
     const sv=el("button",{type:"button",class:"pri",id:"btnStoreSet"},"Store settings in pedal"); sv.onclick=saveGlobal; if (gsetBusy) sv.disabled=true; body.append(sv);
   } else
     body.append(el("div",{class:"note setwarn"},el("b",{},"Changes here work right away but are lost when the pedal is switched off. "),"To keep one: on the pedal open SETTINGS, go to that item (it already shows the new value) and confirm it. The pedal stores only the item you confirm and then leaves SETTINGS – open it again for the next item."));
-  const secT=t=>el("div",{class:"setsec"},el("span",{},t)); body.append(...tempoSettings(secT));
+  const secT=t=>el("div",{class:"setsec"},el("span",{},t)); body.append(...swSettings(secT), ...tempoSettings(secT));
   const A=artSettings(gset), pic=(svgTxt)=>{ const d=el("div",{class:"artbox setart"}); d.innerHTML=svgTxt; return d; };
   const sec=t=>el("div",{class:"setsec"},el("span",{},t));
   const tg=(i,label)=>{ const c={label,kind:"toggle",min:0,max:1}; return renderControl(c, gset[i]?1:0, v=>writeGlobal(i,v,label+" = "+(v?"ON":"OFF"))); };

@@ -4,6 +4,9 @@
 // NEW LIGHT 19: "15 00 4C 04 <what> <a> <b> <token>" is answered by command 4D: version, mode (0 preset, 1 global), BPM, follow, note of
 // the modulation (preset byte 181), load of the sound processor and its maximum, of the effects processor and its maximum, tap window, token.
 // NEW LIGHT 21 adds what the tempo controls (only the delay, or the modulation too) and an automatic note: byte 181 is then 0 = AUTO, 1-10 = note, 11 = OFF.
+// NEW LIGHT 25 adds the footswitch layout: 07 <0/1> turns the 5 switch mode on, the reply ends with that state and the bank A B C belong to.
+// NEW LIGHT 27: 08 <0 original, 1 five, 2 six>, 09 <switch*8 + bits 7-9> <bits 0-6> = blocks that BOOST (0) and FX (1) switch in the 6 switch mode,
+// 0A <0/1> = turning a knob opens its page on the pedal. The reply adds layout, both sets of blocks and that switch.
 const TP_REPLY=0x4D, TP_NOTES=["OFF","1/16","1/8 T","1/8","1/4 T","1/8 D","1/4","1/4 D","1/2","1 BAR","2 BARS","OFF","4 BARS","8 BARS"], TP_Q=[0,.25,1/3,.5,2/3,.75,1,1.5,2,4,8,0,16,32];
 // speed range of each modulation in Hz; outside of it the pedal doubles or halves the speed
 const TP_HZ={1:[.3029,3.3125],2:[.0998,10],3:[.0526,10.514],4:[.0998,10],5:[.3499,10.356],6:[.0624,10],8:[.303,3.3126],9:[.6394,10.929],10:[.9998,10],11:[.1262,9.9989],12:[.1262,9.9989],13:[.515,7.61]};
@@ -14,12 +17,13 @@ function tpOff(){ tp=null; tpShown=""; const e=$("dsp"); if (e) e.hidden=true; }
 const ver20=d=>d[0]>=20 && d.length>12; // state of the NAM drive: 1 plays, 2 paused (no processor time), 3 empty slot
 function tpReply(m){
   const d=m.slice(6,-1); if (d.length<12 || !cfw) return;
-  const old=tp; tp={mode:d[1],bpm:d[2]*128+d[3],follow:d[4],note:d[5],amp:d[6],ampMax:d[7],fx:d[8],fxMax:d[9],win:d[10], drv:ver20(d)?d[12]:0, v21:d[0]>=21&&d.length>14, tap:d[13]||0, eff:d[14]||0};
+  const old=tp; tp={mode:d[1],bpm:d[2]*128+d[3],follow:d[4],note:d[5],amp:d[6],ampMax:d[7],fx:d[8],fxMax:d[9],win:d[10], drv:ver20(d)?d[12]:0, v21:d[0]>=21&&d.length>14, tap:d[13]||0, eff:d[14]||0, v25:d[0]>=25&&d.length>16, five:d[15]||0, base:d[16]||0,
+    v27:d[0]>=27&&d.length>22, lay:d.length>22?d[17]:d[15]?1:0, as:d.length>22?[d[18]<<7|d[19],d[20]<<7|d[21]]:[2,4], kv:d.length>22?d[22]:0};
   if (old && blob && (old.tap!==tp.tap || (tp.tap && old.eff!==tp.eff)) && !isTouching() && !(document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type!=="range")) render(curSlot);
   if (old && old.drv!==tp.drv && typeof refreshNam==="function") refreshNam();
   if (!old && blob) render(curSlot);
   else if (old && (old.mode!==tp.mode || (tp.mode && (old.bpm!==tp.bpm || old.follow!==tp.follow)))){ if (blob && !isTouching() && !(document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type!=="range")) render(curSlot); scheduleRead(60); }
-  tpLoad();
+  tpLoad(); swPaint();
 }
 function tpLoad(){
   const e=$("dsp"); if (!e) return; e.hidden=!tpOk(); if (e.hidden) return;
@@ -91,4 +95,49 @@ function tempoSettings(sec){
     el("div",{class:"note"},"It works with both kinds of tempo. PRESET: a tap changes the delay, or the delay and the modulation, of the current preset only. GLOBAL: the same in every preset. A single preset can be left out with SYNC TO TEMPO = OFF in its modulation.")]:[]),
     el("div",{class:"note"},(tp.mode?"Now "+tp.bpm+" BPM. ":"")+"Global: delays, synced modulation, AUTO WAH and the drums share one tempo and the pedal remembers it. The tempo is set by tapping on the pedal, in the delay or in the looper."),
     sec("PROCESSOR LOAD"), el("div",{class:"note"},"The line under the presets shows how busy the two processors are: AMP runs the amp and cab, FX all other effects. The maximum matters: up to 80 % is fine, above 90 % the sound may crackle. Tap the line to clear the maximum"+(tp.v21?"; it also starts again when you change the preset.":"."))];
+}
+// ---------- Footswitch layout (NEW LIGHT 25, 27) ----------
+// 5 switches: A B C play the bank, BANK DOWN and BANK UP play A and B of the next one. 6 switches: REVERB DELAY MOD play A B C of the next bank,
+// BOOST and FX switch the blocks chosen here.
+const SW_BLK=["NG","BST","FX","S/R","AMP","CAB","EQ","MOD","DLY","RVB"];
+let swShown="";
+function swArt(){
+  const m=tp.lay, b=m?tp.base:Math.floor(curSlot/3), nx=(b+1)%32, W=500, two=x=>String(x+1).padStart(2,"0");
+  const esc=t=>String(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]), nm=i=>{ const t=names[i]||""; return esc(t.length>14?t.slice(0,13)+"…":t); };
+  const sw=(c,row,cap,p,t1,t2)=>{ const pr=p!=null, cur=pr&&p===curSlot, x=54+98*c, y=row?172:68, col=!pr?"#a9b0bd":cur?"#171009":"#ffd9a0";
+    if (pr){ t1=sn(p).replace(/(\d+)/,"$1-"); t2=nm(p); }
+    return `<g transform="translate(${x} ${y})"><rect x="-46" y="-55" width="92" height="35" rx="6" fill="${cur?"#ffb648":"#0c0e13"}" stroke="${cur?"#ffe0a8":pr?"#6b5a3c":"#343a46"}"/>`+
+      `<text y="${t2?-39:-33}" font-size="${pr?14.5:12.5}" font-weight="700" fill="${col}">${t1}</text>`+(t2?`<text y="-26" font-size="10" fill="${col}">${t2}</text>`:"")+
+      `<circle r="17" cy="4" fill="#05060a" opacity=".55"/><circle r="15.5" fill="url(#s5r)" stroke="#2a2d33"/><circle r="10" fill="url(#s5c)" stroke="#8d929b" stroke-width=".6"/>`+
+      `<text y="33" font-size="11.5" font-weight="700" fill="#cfd4dd" letter-spacing=".5">${cap}</text></g>`; };
+  const set=k=>{ const l=SW_BLK.filter((_,i)=>tp.as[k]>>i&1); return !l.length?["–","nothing"]:l.length>3?[l.length+" blocks",l.slice(0,3).join(" ")+" …"]:l.length>1?[l.length+" blocks",l.join(" ")]:[l[0],"on / off"]; };
+  const fx=n=>[n,"on / off"], P=(c,row,cap,p,t)=>sw(c,row,cap,p,...(t||[])), top=["REVERB","DELAY","MOD"];
+  return `<svg class="art" viewBox="0 0 ${W} 216" role="img" aria-label="Footswitch layout" text-anchor="middle" font-family="${FONT_SANS.replace(/"/g,"'")}"><defs>`+
+    `<linearGradient id="s5p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b303b"/><stop offset="1" stop-color="#171a21"/></linearGradient>`+
+    `<radialGradient id="s5r" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#e9ecf1"/><stop offset=".55" stop-color="#9aa0aa"/><stop offset="1" stop-color="#4c515a"/></radialGradient>`+
+    `<radialGradient id="s5c" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#a9aeb7"/></radialGradient></defs>`+
+    `<rect x="1" y="1" width="${W-2}" height="214" rx="14" fill="url(#s5p)" stroke="#3b4250"/>`+
+    P(0,0,"BANK ▲",m===1?nx*3+1:null,["BANK "+two((b+1)%32)])+P(0,1,"BANK ▼",m===1?nx*3:null,["BANK "+two((b+31)%32)])+
+    top.map((n,i)=>P(1+i,0,n,m===2?nx*3+i:null,fx(["RVB","DLY","MOD"][i]))).join("")+[0,1,2].map(i=>P(1+i,1,"ABC"[i],b*3+i)).join("")+
+    P(4,0,"FX",null,m===2?set(1):fx("FX"))+P(4,1,"BOOST",null,m===2?set(0):fx("BST"))+`</svg>`;
+}
+function swPaint(){ const e=$("swpic"); if (!e || !tpOk() || !tp.v25) return; const h=swArt(); if (h!==swShown){ swShown=h; e.innerHTML=h; }
+  document.querySelectorAll(".swset button").forEach(x=>x.classList.toggle("on",!!(tp.as[+x.dataset.k]>>+x.dataset.b&1))); const s=$("swsets"); if (s) s.hidden=tp.lay!==2; }
+const SW_NOTE=["The switches work as NUX made them.",
+  "A B C play the bank, BANK ▼ and ▲ play A and B of the next one. They react when you lift your foot, because a hold (0.6 s) changes the bank; A, B or C confirm it.",
+  "The bottom row plays the bank, REVERB, DELAY and MOD above it play A B C of the next one. BANK ▲ ▼ change the bank, any of the six switches confirms it. Holding BOOST still opens the tuner and holding FX the looper; in the looper the top row controls the loop. DELAY no longer taps the tempo in this mode."];
+function swSettings(sec){
+  if (!tpOk() || !tp.v25) return [];
+  const pic=el("div",{class:"artbox setart",id:"swpic"}); pic.innerHTML=swShown=swArt();
+  const note=el("div",{class:"note"},SW_NOTE[tp.lay]), again=()=>setTimeout(()=>tpSend(0),150);
+  const out=[sec("FOOTSWITCHES"), pic, renderControl({label:"LAYOUT",kind:"select",extra:tp.v27,options:["ORIGINAL","5 PRESETS",...(tp.v27?["6 PRESETS"]:[])]},tp.lay,v=>{
+    tp.lay=v; note.textContent=SW_NOTE[v]; swPaint(); if (tp.v27) tpSend(8,v); else tpSend(7,v?1:0); again(); }), note];
+  if (!tp.v27) return out;
+  const row=(k,n)=>el("div",{class:"swset"}, el("b",{},n), ...SW_BLK.map((t,i)=>{ const x=el("button",{type:"button","data-k":k,"data-b":i,class:tp.as[k]>>i&1?"on":""},t);
+    x.onclick=()=>{ tp.as[k]^=1<<i; swPaint(); tpSend(9,k<<3|tp.as[k]>>7,tp.as[k]&127); again(); }; return x; }));
+  const sets=el("div",{id:"swsets"}, el("div",{class:"cl"},el("span",{},"WHAT BOOST AND FX SWITCH")), row(0,"BOOST"), row(1,"FX"),
+    el("div",{class:"note"},"Choose one block or more for each switch. The first press turns all of them on, the next one turns them off. The light is on when all of them are on. The choice is the same for all presets."));
+  sets.hidden=tp.lay!==2;
+  return [...out, sets, sec("KNOBS ON THE PEDAL"), renderControl({label:"TURNING A KNOB OPENS ITS PAGE",kind:"toggle",extra:true,min:0,max:1},tp.kv?1:0,v=>{ tp.kv=v?1:0; tpSend(10,tp.kv); again(); }),
+    el("div",{class:"note"},"Turn a knob of AMP, FX, MOD, DELAY or REVERB and the pedal shows that page with the value moving. After 5 seconds it goes back by itself; a preset switch closes it at once. The small square on a knob marks the saved value.")];
 }
