@@ -233,6 +233,18 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
 .cpair.par .ct-ord{margin-left:8px}
 .cpair.par .ct-ord button{min-width:32px;min-height:28px}
 .cpair.par .ct-art{height:78px;margin:auto 0}
+/* AMP and CAB linked: the two tiles touch and a small coupler joins them */
+.cpair.link>.ctile:not(:last-child){border-top-right-radius:5px;border-bottom-right-radius:5px}
+.cpair.link>.ctile:last-child{border-top-left-radius:5px;border-bottom-left-radius:5px}
+.coupler{flex:none;width:4px;align-self:center;position:relative;height:30px;z-index:2}
+.coupler i{position:absolute;left:50%;top:50%;width:26px;height:20px;margin:-10px 0 0 -13px;border-radius:6px;background:linear-gradient(180deg,#f1f3f6,#9aa1ac 55%,#c9ced6);border:1px solid #0c0d10;box-shadow:0 2px 6px rgba(0,0,0,.55)}
+.coupler i:after{content:"";position:absolute;left:4px;right:4px;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:#5a5f69}
+.coupler.on i:after{background:#f0a030;box-shadow:0 0 6px #f0a030}
+.lpair.link{border-left-color:var(--acc)}
+.lpair.link>.pedal+.pedal{margin-top:-6px}
+.chlink{flex:none;display:flex}
+.chlink .chip:first-child{border-top-right-radius:2px;border-bottom-right-radius:2px;border-right:0}
+.chlink .chip:last-child{border-top-left-radius:2px;border-bottom-left-radius:2px;border-left:2px solid var(--acc)}
 .cfork{flex:none;width:40px;margin:0 -4px;z-index:1;position:relative}
 .cfork svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .lpair{border-left:3px solid var(--line);border-radius:4px;padding-left:9px;margin:12px 0}
@@ -362,7 +374,7 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
         <li><b class="new">NAM amps</b> (only with NEW LIGHT version 18) – nine slots at the end of the amp list for NAM A2 captures. Browse TONE3000 or open a .nam file, the capture goes straight into the pedal.</li>
         <li><b class="new">Tempo in sync</b> – the delay tempo is exact in BPM in both directions. With NEW LIGHT version 19 also one global tempo for all presets, modulation locked to the tempo, tap tempo in the looper and the load of both processors, and with version 21 a choice whether the tempo controls only the delay or the modulation too.</li>
         <li><b class="new">NAM drives</b> (only with NEW LIGHT version 20) – six slots at the end of the BST list for NAM captures of pedals.</li>
-        <li><b class="new">AMP and CAB apart</b> (only with NEW LIGHT version 23) – use ✎ Order to put S/R, EQ, MOD, DLY or RVB between them. CAB is mono.</li>
+        <li><b class="new">AMP and CAB apart</b> (only with NEW LIGHT version 23) – choose SEPARATE above them, then use ✎ Order to put S/R, EQ, MOD, DLY or RVB between them. The choice comes back when they are next to each other again; LINKED moves both as one. CAB is mono.</li>
         <li><b class="new">Search presets by name</b> – the 🔍 button next to the preset list.</li>
         <li><b class="new">Share a preset as a link</b> – see below.</li>
       </ul>
@@ -2521,9 +2533,9 @@ function render(slot){
   const ii=document.getElementById("incIntro"); if (ii) ii.remove();
   const inc=renderIncoming(); if (inc) box.append(inc);
   box.append(viewSwitch());
-  const dr=drPair(ids); let grp=null;
+  const dr=drPair(ids), ac=ampPair(ids); let grp=null, agrp=null;
   if (validChain(chain) && dr.par && !dr.near && !tpOk()) box.append(drWarning(dr)); // NEW LIGHT 19 plays them in series by itself
-  if (validChain(chain) && ids.indexOf("CAB")!==ids.indexOf("AMP")+1 && (!cfw || (lp && lp.ver<22))) box.append(el("div",{class:"dr-warn"}, el("span",{},"AMP and CAB are apart. Firmware older than NEW LIGHT 23 does not play the blocks between them. Move CAB right behind AMP.")));
+  if (validChain(chain) && !ac.near && (!cfw || (lp && lp.ver<22))) box.append(el("div",{class:"dr-warn"}, el("span",{},"AMP and CAB are apart. Firmware older than NEW LIGHT 23 does not play the blocks between them."), el("button",{type:"button",onclick:()=>setAmpLink(true)},"Move CAB behind AMP")));
   if (view==="chain") box.append(renderChainView(ids));
   else ids.forEach((id,i)=>{
     const p=renderBlock(id);
@@ -2533,7 +2545,8 @@ function render(slot){
     const bn=el("button",{type:"button",onclick:()=>openBlock(next||ids[0])},(next?label(next):label(ids[0]))+" ▶");
     nav.append(bp,bn); p.append(nav);
     if (dr.near && i===dr.first){ grp=el("div",{class:"lpair"+(dr.par?" par":"")}, el("div",{class:"lp-h"}, drSwitch(dr))); box.append(grp); }
-    (grp && i<=dr.first+1 ? grp : box).append(p);
+    if (ac.can && ac.near && i===ac.first){ agrp=el("div",{class:"lpair"+(ac.linked?" link":"")}, el("div",{class:"lp-h"}, ampSwitch(ac))); box.append(agrp); }
+    (grp && i>=dr.first && i<=dr.first+1 ? grp : agrp && (i===ac.first || i===ac.first+1) ? agrp : box).append(p);
   });
   if (lp && cfw) box.append(renderLooper()); // below the chain
   box.append(renderExp());
@@ -2571,20 +2584,42 @@ function drWarning(q){
   return el("div",{class:"dr-warn"}, el("span",{},"DLY and RVB are set to PARALLEL but are not next to each other, so the pedal runs the wrong blocks in parallel. Move them together or switch to serial."),
     el("button",{type:"button",onclick:()=>setRouting(q.serial)},"Set to serial"));
 }
-// Steps for the order arrows: a parallel DLY + RVB pair moves as one and other blocks jump over it.
+// AMP and CAB next to each other: linked, they stand together and move as one; separate, each has its own place in the chain. Being linked is only a matter
+// of this page, the pedal stores just the order. Firmware older than NEW LIGHT 22 cannot play blocks between them, so there they stay linked.
+let ampLinked=true; try { ampLinked=localStorage.getItem("tr-ampcab")!=="separate"; } catch(e){}
+function ampPair(ids){
+  const a=ids.indexOf("AMP"), near=validChain(chain) && ids.indexOf("CAB")===a+1, can=!!(cfw && lp && lp.ver>=22);
+  return { first:a, near, can, linked:near && (!can || ampLinked) };
+}
+function setAmpPref(on){ if (ampLinked!==on){ ampLinked=on; try { localStorage.setItem("tr-ampcab",on?"linked":"separate"); } catch(e){} } }
+function setAmpLink(on){
+  setAmpPref(on);
+  if (on && !ampPair(chainIds()).near){ const cab=BLOCK_ORDER.indexOf("CAB"), c=chain.filter(b=>b!==cab); c.splice(c.indexOf(BLOCK_ORDER.indexOf("AMP"))+1,0,cab); sendOrder(c); return; }
+  render(curSlot);
+}
+function ampSwitch(q){
+  const w=el("div",{class:"dr-sw",role:"group","aria-label":"AMP and CAB in the chain"});
+  for (const [on,t,h] of [[true,"LINKED","AMP and CAB stand together and move as one"],[false,"SEPARATE","AMP and CAB move on their own, other blocks can go between them"]])
+    w.append(el("button",{type:"button",title:h,class:q.linked===on?"act":"","aria-pressed":String(q.linked===on),onclick:e=>{ e.stopPropagation(); if (q.linked!==on) setAmpLink(on); }},t));
+  w.addEventListener("pointerdown",e=>e.stopPropagation());
+  return w;
+}
+// Steps for the order arrows: a parallel DLY + RVB pair and a linked AMP + CAB move as one and other blocks jump over them.
 function orderUnits(){
-  const ids=chainIds(), q=drPair(ids), u=[];
-  for (let i=0;i<ids.length;i++){ if (q.near && q.par && i===q.first){ u.push([chain[i],chain[i+1]]); i++; } else u.push([chain[i]]); }
+  const ids=chainIds(), q=drPair(ids), ac=ampPair(ids), u=[];
+  for (let i=0;i<ids.length;i++){ if ((q.near && q.par && i===q.first) || (ac.linked && i===ac.first)){ u.push([chain[i],chain[i+1]]); i++; } else u.push([chain[i]]); }
   return { u, at:id=>u.findIndex(x=>x.some(b=>BLOCK_ORDER[b]===id)) };
 }
 function renderChain(){
   $("chainbar").hidden=false;
   const c=$("chain"); c.innerHTML="";
   const ids=chainIds(), q=drPair(ids), box=q.near && q.par ? el("div",{class:"chpar",title:"DLY and RVB in parallel"}) : null;
+  const ac=ampPair(ids), lk=ac.linked ? el("div",{class:"chlink",title:"AMP and CAB linked"}) : null;
   for (const [i,id] of ids.entries()){
     const st=blockState(id), col=BLOCK_COLOR[id];
     if (box && i===q.first) c.append(box);
-    (box && (i===q.first || i===q.first+1) ? box : c).append(el("button",{type:"button",class:"chip"+(st.enabled?" on":"")+(openId===id?" act":""),"data-id":id,style:`--pc:${col[0]};--pc2:${col[1]}`,onclick:e=>blockTap(e,id)}, el("i"), label(id)));
+    if (lk && i===ac.first) c.append(lk);
+    (box && (i===q.first || i===q.first+1) ? box : lk && (i===ac.first || i===ac.first+1) ? lk : c).append(el("button",{type:"button",class:"chip"+(st.enabled?" on":"")+(openId===id?" act":""),"data-id":id,style:`--pc:${col[0]};--pc2:${col[1]}`,onclick:e=>blockTap(e,id)}, el("i"), label(id)));
   }
   $("btnOrder").classList.toggle("act",orderEdit);
   $("btnOrder").textContent = orderEdit ? "✓ Done" : "✎ Order";
@@ -2644,7 +2679,8 @@ function chainNavUpdate(){ const strip=document.querySelector(".cstrip"); if (!s
 window.addEventListener("resize",chainNavUpdate);
 window.addEventListener("pointermove",e=>{ if (!cDrag) return; const dx=e.clientX-cDrag.x; if (Math.abs(dx)>4) cDrag.moved=true; cDrag.s.scrollLeft=cDrag.l-dx; });
 window.addEventListener("pointerup",()=>{ if (cDrag && cDrag.moved){ const s=cDrag.s; s.dataset.dragged="1"; setTimeout(()=>{ delete s.dataset.dragged; },50); } cDrag=null; });
-function moveInChain(id,d){ if (!validChain(chain)) return; const {u,at}=orderUnits(), i=at(id); if (i<0||i+d<0||i+d>=u.length) return; [u[i],u[i+d]]=[u[i+d],u[i]]; sendOrder(u.flat()); }
+function moveInChain(id,d){ if (!validChain(chain)) return; if (!ampPair(chainIds()).near) setAmpPref(false); // when they meet again they stay separate until LINKED is chosen
+  const {u,at}=orderUnits(), i=at(id); if (i<0||i+d<0||i+d>=u.length) return; [u[i],u[i+d]]=[u[i+d],u[i]]; sendOrder(u.flat()); }
 function cableSvg(on){
   return `<svg viewBox="0 0 40 24" class="cab-svg"><rect x="0" y="9" width="7" height="6" rx="1.5" fill="#c9ced6"/><rect x="33" y="9" width="7" height="6" rx="1.5" fill="#c9ced6"/>
 <path d="M6 12 C14 22 26 2 34 12" fill="none" stroke="#0c0d10" stroke-width="4.5" stroke-linecap="round"/><path d="M6 12 C14 22 26 2 34 12" fill="none" stroke="${on?"#f0a030":"#5a5f69"}" stroke-width="1.6" stroke-linecap="round" class="${on?"cflow":""}"/></svg>`;
@@ -2683,8 +2719,15 @@ function renderChainView(ids){
   const q=drPair(ids), on=i=>blockState(ids[i]).enabled, stacked=q.near && q.par;
   const cable=i=>{ const c=el("div",{class:"ccable"}); c.innerHTML=cableSvg(on(i-1)); return c; };
   const fork=(a,b,join)=>{ const c=el("div",{class:"cfork"}); c.innerHTML=forkSvg(a,b,join); return c; };
-  if (q.near) strip.classList.add("haspair");
+  const ac=ampPair(ids);
+  if (q.near || (ac.near && ac.can)) strip.classList.add("haspair");
   for (let i=0;i<ids.length;i++){
+    if (ac.near && i===ac.first){
+      if (i && !(stacked && i===q.first+2)) strip.append(cable(i));
+      const g=el("div",{class:"cpair"+(ac.linked?" link":"")}, ac.can?el("div",{class:"dr-w"},ampSwitch(ac)):[], chainTile("AMP",i,ids,sel),
+        ac.linked?el("div",{class:"coupler"+(on(i)?" on":"")}, el("i")):cable(i+1), chainTile("CAB",i+1,ids,sel));
+      strip.append(g); i++; continue;
+    }
     if (!q.near || i!==q.first){ if (i && !(stacked && i===q.first+2)) strip.append(cable(i)); strip.append(chainTile(ids[i],i,ids,sel)); continue; }
     const tiles=[i,i+1].map(k=>chainTile(ids[k],k,ids,sel,q.par)), g=el("div",{class:"cpair"+(q.par?" par":"")}, el("div",{class:"dr-w"},drSwitch(q)));
     if (!q.par){ if (i) strip.append(cable(i)); g.append(tiles[0],cable(i+1),tiles[1]); }
