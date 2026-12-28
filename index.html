@@ -360,7 +360,9 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
         <li><b class="new">Looper &amp; drums</b> (only with the custom firmware NEW LIGHT version 8) – record, play, stop, undo and clear the loop from the page and set the drum machine; changes made on the pedal show up here too.</li>
         <li><b class="new">Level match</b> – strum the same chord in several presets and the page evens out their loudness with AMP LEVEL or PATCH LEVEL, with +1 to +3 dB for solos or presets with the boost on (Chrome or Edge on a computer; on iPhone and iPad MIDIWeb 1.9 or newer, not tested yet).</li>
         <li><b class="new">NAM amps</b> (only with NEW LIGHT version 18) – nine slots at the end of the amp list for NAM A2 captures. Browse TONE3000 or open a .nam file, the capture goes straight into the pedal.</li>
-        <li><b class="new">Tempo in sync</b> – the delay tempo is exact in BPM in both directions. With NEW LIGHT version 19 also one global tempo for all presets, modulation locked to the tempo, tap tempo in the looper and the load of both processors.</li>
+        <li><b class="new">Tempo in sync</b> – the delay tempo is exact in BPM in both directions. With NEW LIGHT version 19 also one global tempo for all presets, modulation locked to the tempo, tap tempo in the looper and the load of both processors, and with version 21 a choice whether the tempo controls only the delay or the modulation too.</li>
+        <li><b class="new">NAM drives</b> (only with NEW LIGHT version 20) – six slots at the end of the BST list for NAM captures of pedals.</li>
+        <li><b class="new">AMP and CAB apart</b> (only with NEW LIGHT version 23) – use ✎ Order to put S/R, EQ, MOD, DLY or RVB between them. CAB is mono.</li>
         <li><b class="new">Search presets by name</b> – the 🔍 button next to the preset list.</li>
         <li><b class="new">Share a preset as a link</b> – see below.</li>
       </ul>
@@ -2521,6 +2523,7 @@ function render(slot){
   box.append(viewSwitch());
   const dr=drPair(ids); let grp=null;
   if (validChain(chain) && dr.par && !dr.near && !tpOk()) box.append(drWarning(dr)); // NEW LIGHT 19 plays them in series by itself
+  if (validChain(chain) && ids.indexOf("CAB")!==ids.indexOf("AMP")+1 && (!cfw || (lp && lp.ver<22))) box.append(el("div",{class:"dr-warn"}, el("span",{},"AMP and CAB are apart. Firmware older than NEW LIGHT 23 does not play the blocks between them. Move CAB right behind AMP.")));
   if (view==="chain") box.append(renderChainView(ids));
   else ids.forEach((id,i)=>{
     const p=renderBlock(id);
@@ -3385,7 +3388,7 @@ function renderSettings(){
   const customSection=()=>{
     body.append(el("div",{class:"setsec"},el("span",{},"CUSTOM FIRMWARE")));
     body.append(renderControl({label:"NEW LIGHT (IZ 43, 19)",kind:"toggle",min:0,max:1}, cfw?1:0, v=>setFirmware(v)));
-    body.append(el("div",{class:"note"}, cfw ? "Added: BIG FUZZ in BST, POLY OCT in MOD, SHIMMER+ and DUAL SHIMMER in RVB (firmware version 2 or newer), PING PONG (version 3) and REVERSE (version 4) in DLY, AUTO SWELL and AUTO WAH in FX and POLY SYNTH in MOD (version 5), CLOUD in RVB and the drum machine in the looper (version 7), the LOOPER card on this page (version 8), KLON CENTAUR and RAT in BST and OCTA FUZZ in FX (version 9), MONO SYNTH in FX (version 10), PIANO SYNTH in MOD (version 16), NAM amps (version 18), global tempo, modulation synced to the tempo, tap tempo in the looper and the processor load (version 19), JERICHO and six NAM drives in BST (version 20), and a button that stores these settings in the pedal. With DUAL SHIMMER the reverb is always on and the REVERB switch only turns the shimmer on and off. POLY SYNTH: 50 on TONE, SWEEP, ATTACK and MOTION is the chosen SOUND as designed. PIANO SYNTH: every pick strikes a key; LEVEL is the volume of the whole effect, DECAY above 50 works like a sustain pedal, and MOTION is the tremolo of RHODES, the wah of CLAVINET and the detuning of GRAND. AUTO WAH: SPEED 0 follows your picking, above 70 it follows the tapped tempo."
+    body.append(el("div",{class:"note"}, cfw ? "Added: BIG FUZZ in BST, POLY OCT in MOD, SHIMMER+ and DUAL SHIMMER in RVB (firmware version 2 or newer), PING PONG (version 3) and REVERSE (version 4) in DLY, AUTO SWELL and AUTO WAH in FX and POLY SYNTH in MOD (version 5), CLOUD in RVB and the drum machine in the looper (version 7), the LOOPER card on this page (version 8), KLON CENTAUR and RAT in BST and OCTA FUZZ in FX (version 9), MONO SYNTH in FX (version 10), PIANO SYNTH in MOD (version 16), NAM amps (version 18), global tempo, modulation synced to the tempo, tap tempo in the looper and the processor load (version 19), JERICHO and six NAM drives in BST (version 20), a choice of what the tempo controls (version 21), AMP and CAB as two separate blocks in the chain (version 23), and a button that stores these settings in the pedal. With DUAL SHIMMER the reverb is always on and the REVERB switch only turns the shimmer on and off. POLY SYNTH: 50 on TONE, SWEEP, ATTACK and MOTION is the chosen SOUND as designed. PIANO SYNTH: every pick strikes a key; LEVEL is the volume of the whole effect, DECAY above 50 works like a sustain pedal, and MOTION is the tremolo of RHODES, the wah of CLAVINET and the detuning of GRAND. AUTO WAH: SPEED 0 follows your picking, above 70 it follows the tapped tempo."
       : "Leave this off with the original NUX firmware. Turn it on only if your pedal runs the custom firmware NEW LIGHT (IZ 43, 19)."));
   };
   if (!gset){
