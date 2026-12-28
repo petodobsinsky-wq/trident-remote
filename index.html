@@ -699,7 +699,7 @@ async function applySnapshot(t, label){
       if (tc && t.blob[177]!==1 && (cur[177]===1 || T!==blobBpm(cur))) await send(tc.row, t.blob[tc.off]);
       if (!T) skip.push(178,179);
     } else skip.push(177,178,179);
-    if (tpOk() && t.blob[181]<=10){ await sleep(40); tpSend(3,t.blob[181]); n++; } else skip.push(181);
+    if (tpOk() && t.blob[181]<=(tp.v21?11:10)){ await sleep(40); tpSend(3,t.blob[181]); n++; } else skip.push(181);
     diag("→ "+label+": "+n+" messages");
     verify={check:b=>{ const d=[]; for (let i=0;i<182;i++) if (b[i]!==t.blob[i] && !(i>=0x9F && i<0x9F+16) && !skip.includes(i)) d.push(i); if (d.length) diag(label+": differs at byte "+d.slice(0,12).join(",")); return !d.length; }, label, t:Date.now()};
   } catch(e){ toast("✗ "+label+": "+e.message,"bad"); }
@@ -2409,7 +2409,8 @@ function renderNam(i){
 // clears byte 177. "03 01 <hi> <lo>" sets it from here with any firmware; the pedal reports taps with a 7E notification.
 // NEW LIGHT 19: "15 00 4C 04 <what> <a> <b> <token>" is answered by command 4D: version, mode (0 preset, 1 global), BPM, follow, note of
 // the modulation (preset byte 181), load of the sound processor and its maximum, of the effects processor and its maximum, tap window, token.
-const TP_REPLY=0x4D, TP_NOTES=["OFF","1/16","1/8 T","1/8","1/4 T","1/8 D","1/4","1/4 D","1/2","1 BAR","2 BARS"], TP_Q=[0,.25,1/3,.5,2/3,.75,1,1.5,2,4,8];
+// NEW LIGHT 21 adds what the tempo controls (only the delay, or the modulation too) and an automatic note: byte 181 is then 0 = AUTO, 1-10 = note, 11 = OFF.
+const TP_REPLY=0x4D, TP_NOTES=["OFF","1/16","1/8 T","1/8","1/4 T","1/8 D","1/4","1/4 D","1/2","1 BAR","2 BARS","OFF","4 BARS","8 BARS"], TP_Q=[0,.25,1/3,.5,2/3,.75,1,1.5,2,4,8,0,16,32];
 // speed range of each modulation in Hz; outside of it the pedal doubles or halves the speed
 const TP_HZ={1:[.3029,3.3125],2:[.0998,10],3:[.0526,10.514],4:[.0998,10],5:[.3499,10.356],6:[.0624,10],8:[.303,3.3126],9:[.6394,10.929],10:[.9998,10],11:[.1262,9.9989],12:[.1262,9.9989],13:[.515,7.61]};
 let tp=null, tpShown="";
@@ -2419,7 +2420,8 @@ function tpOff(){ tp=null; tpShown=""; const e=$("dsp"); if (e) e.hidden=true; }
 const ver20=d=>d[0]>=20 && d.length>12; // state of the NAM drive: 1 plays, 2 paused (no processor time), 3 empty slot
 function tpReply(m){
   const d=m.slice(6,-1); if (d.length<12 || !cfw) return;
-  const old=tp; tp={mode:d[1],bpm:d[2]*128+d[3],follow:d[4],note:d[5],amp:d[6],ampMax:d[7],fx:d[8],fxMax:d[9],win:d[10], drv:ver20(d)?d[12]:0};
+  const old=tp; tp={mode:d[1],bpm:d[2]*128+d[3],follow:d[4],note:d[5],amp:d[6],ampMax:d[7],fx:d[8],fxMax:d[9],win:d[10], drv:ver20(d)?d[12]:0, v21:d[0]>=21&&d.length>14, tap:d[13]||0, eff:d[14]||0};
+  if (old && blob && (old.tap!==tp.tap || (tp.tap && old.eff!==tp.eff)) && !isTouching() && !(document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type!=="range")) render(curSlot);
   if (old && old.drv!==tp.drv && typeof refreshNam==="function") refreshNam();
   if (!old && blob) render(curSlot);
   else if (old && (old.mode!==tp.mode || (tp.mode && (old.bpm!==tp.bpm || old.follow!==tp.follow)))){ if (blob && !isTouching() && !(document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type!=="range")) render(curSlot); scheduleRead(60); }
@@ -2469,18 +2471,32 @@ function tempoRow(model){
 // Modulation card: speed locked to the tempo (NEW LIGHT 19)
 function modSync(model){
   const r=TP_HZ[model.id]; if (!tpOk() || !r) return [];
-  const n=blob[181]<=10?blob[181]:0, c={label:"SYNC TO TEMPO",kind:"select",extra:true,options:TP_NOTES,min:0,max:10};
+  if (tp.v21) return modSync21(model,r);
+  const n=blob[181]<=10?blob[181]:0, c={label:"SYNC TO TEMPO",kind:"select",extra:true,options:TP_NOTES.slice(0,11),min:0,max:10};
   const out=[renderControl(c,n,v=>{ noteUndo("sync"); tpSend(3,v); verify={off:181,expect:v,label:model.name+" sync = "+TP_NOTES[v],t:Date.now()}; scheduleRead(300); })];
   if (n){ let f=curBpm()/60/TP_Q[n]; while (f>r[1]) f/=2; while (f<r[0]) f*=2; f=Math.min(f,r[1]);
     out.push(el("div",{class:"note"},"One cycle every "+TP_NOTES[n]+" at "+curBpm()+" BPM = "+f.toFixed(2)+" Hz. Move "+model.controls[0].label+" to switch the sync off.")); }
   return out;
 }
+function modSync21(model,r){
+  if (!tp.tap) return [el("div",{class:"note"},"The tempo controls only the delay, "+model.controls[0].label+" sets the speed here. To let it control the modulation too, open Pedal settings → TEMPO.")];
+  const VAL=[11,0,1,2,3,4,5,6,7,8,9,10], n=blob[181]<=11?blob[181]:0, on=tp.mode===1||!!blob[177], e=n===11?0:n||(on?tp.eff:0);
+  const c={label:"SYNC TO TEMPO",kind:"select",extra:true,options:VAL.map(v=>v===11?"OFF":v?TP_NOTES[v]:"AUTO"+(!n&&e?" · "+TP_NOTES[e]:"")),min:0,max:11};
+  const out=[renderControl(c,VAL.indexOf(n),i=>{ const v=VAL[i]; noteUndo("sync"); tpSend(3,v); verify={off:181,expect:v,label:model.name+" sync = "+(v===11?"OFF":v?TP_NOTES[v]:"AUTO"),t:Date.now()}; scheduleRead(300); })];
+  const L=model.controls[0].label;
+  if (e){ let f=curBpm()/60/TP_Q[e]; while (f>r[1]) f/=2; while (f<r[0]) f*=2; f=Math.min(f,r[1]);
+    out.push(el("div",{class:"note"},"One cycle every "+TP_NOTES[e]+" at "+curBpm()+" BPM = "+f.toFixed(2)+" Hz. "+(n?"Moving "+L+" switches to AUTO.":"AUTO takes the note closest to "+L+"; turn "+L+" to move to another one."))); }
+  else if (!n) out.push(el("div",{class:"note"},"This preset has no tapped tempo yet, so "+L+" sets the speed. Tap a tempo and the modulation locks to the closest note."));
+  return out;
+}
 function tempoSettings(sec){
   if (!tpOk()) return [];
   const c={label:"TEMPO",kind:"select",options:["PRESET – every preset has its own","GLOBAL – one tempo for all presets"]};
-  return [sec("TEMPO"), renderControl(c,tp.mode,v=>{ tpSend(1,v); tpSend(0); scheduleRead(300); }),
+  const t={label:"TEMPO CONTROLS",kind:"select",options:["DLY – only the delay","DLY + MOD – the modulation too"]};
+  return [sec("TEMPO"), renderControl(c,tp.mode,v=>{ tpSend(1,v); tpSend(0); scheduleRead(300); }), ...(tp.v21?[renderControl(t,tp.tap,v=>{ tpSend(6,v); tpSend(0); scheduleRead(300); }),
+    el("div",{class:"note"},"It works with both kinds of tempo. PRESET: a tap changes the delay, or the delay and the modulation, of the current preset only. GLOBAL: the same in every preset. A single preset can be left out with SYNC TO TEMPO = OFF in its modulation.")]:[]),
     el("div",{class:"note"},(tp.mode?"Now "+tp.bpm+" BPM. ":"")+"Global: delays, synced modulation, AUTO WAH and the drums share one tempo and the pedal remembers it. The tempo is set by tapping on the pedal, in the delay or in the looper."),
-    sec("PROCESSOR LOAD"), el("div",{class:"note"},"The line under the presets shows how busy the two processors are: AMP runs the amp and cab, FX all other effects. The maximum matters: up to 80 % is fine, above 90 % the sound may crackle. Tap the line to clear the maximum.")];
+    sec("PROCESSOR LOAD"), el("div",{class:"note"},"The line under the presets shows how busy the two processors are: AMP runs the amp and cab, FX all other effects. The maximum matters: up to 80 % is fine, above 90 % the sound may crackle. Tap the line to clear the maximum"+(tp.v21?"; it also starts again when you change the preset.":"."))];
 }
 
 // ---------- UI ----------

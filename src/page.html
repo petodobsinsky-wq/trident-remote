@@ -699,7 +699,7 @@ async function applySnapshot(t, label){
       if (tc && t.blob[177]!==1 && (cur[177]===1 || T!==blobBpm(cur))) await send(tc.row, t.blob[tc.off]);
       if (!T) skip.push(178,179);
     } else skip.push(177,178,179);
-    if (tpOk() && t.blob[181]<=10){ await sleep(40); tpSend(3,t.blob[181]); n++; } else skip.push(181);
+    if (tpOk() && t.blob[181]<=(tp.v21?11:10)){ await sleep(40); tpSend(3,t.blob[181]); n++; } else skip.push(181);
     diag("→ "+label+": "+n+" messages");
     verify={check:b=>{ const d=[]; for (let i=0;i<182;i++) if (b[i]!==t.blob[i] && !(i>=0x9F && i<0x9F+16) && !skip.includes(i)) d.push(i); if (d.length) diag(label+": differs at byte "+d.slice(0,12).join(",")); return !d.length; }, label, t:Date.now()};
   } catch(e){ toast("✗ "+label+": "+e.message,"bad"); }
