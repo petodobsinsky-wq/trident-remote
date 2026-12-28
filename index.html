@@ -64,7 +64,8 @@ select{font:inherit;font-size:16px;color:var(--txt);background:rgba(0,0,0,.35);b
 .ctl:last-child{border-bottom:0}
 .cl{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;letter-spacing:.8px;color:#c9ccd3;font-weight:600;margin-bottom:4px}
 .cl .val{font-size:17px;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:0}
-.cl .new{color:var(--acc);font-size:11px;letter-spacing:.3px;font-weight:600}
+.cl .new{display:inline-block;margin-left:8px;padding:1px 6px;border-radius:4px;background:var(--acc);color:#1c1408;font-size:10px;letter-spacing:.4px;font-weight:700;vertical-align:1px}
+.pedal[data-id="SETTINGS"] .cl span .new{background:#2a2418;color:#fdf5e6}
 .row{display:flex;align-items:center;gap:8px}
 .row button{min-width:44px;padding:6px 0;font-size:20px;line-height:1}
 input[type=range]{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:44px;background:transparent;margin:0}
@@ -2578,7 +2579,7 @@ function swSettings(sec){
   const sets=el("div",{id:"swsets"}, el("div",{class:"cl"},el("span",{},"EFFECTS TURNED ON AND OFF BY BOOST AND FX")), row(0,"BOOST"), row(1,"FX"),
     el("div",{class:"note"},"Choose one block or more for each switch. The first press turns all of them on, the next one turns them off. The light is on when all of them are on. The choice is the same for all presets."));
   sets.hidden=tp.lay!==2;
-  return [...out, sets, sec("KNOBS ON THE PEDAL"), renderControl({label:"TURNING A KNOB OPENS ITS PAGE",kind:"toggle",extra:true,min:0,max:1},tp.kv?1:0,v=>{ tp.kv=v?1:0; tpSend(10,tp.kv); again(); }),
+  return [...out, sets, sec("KNOBS ON THE PEDAL"), renderControl({label:"KNOB VIEW",kind:"toggle",extra:true,min:0,max:1},tp.kv?1:0,v=>{ tp.kv=v?1:0; tpSend(10,tp.kv); again(); }),
     el("div",{class:"note"},"Turn a knob of AMP, FX, MOD, DELAY or REVERB and the pedal shows that page with the value moving. After 5 seconds it goes back by itself; a preset switch closes it at once. The small square on a knob marks the saved value.")];
 }
 
@@ -3056,7 +3057,7 @@ function homeOf(c){
 function renderControl(c, value, commit){
   const wrap=el("div",{class:"ctl"});
   const valEl=el("span",{class:"val"}, fmt(c,value));
-  const lab=el("div",{class:"cl"}, el("span",{}, c.label, c.extra?el("span",{class:"new"},"  NEW"):""), valEl);
+  const lab=el("div",{class:"cl"}, el("span",{}, c.label, c.extra?el("span",{class:"new"},"NEW"):""), valEl);
   wrap.append(lab);
   if (c.kind==="select"){
     const s=el("select"); c.options.forEach((o,i)=>s.append(el("option",{value:c.values?c.values[i]:i},o)));

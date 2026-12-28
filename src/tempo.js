@@ -138,6 +138,6 @@ function swSettings(sec){
   const sets=el("div",{id:"swsets"}, el("div",{class:"cl"},el("span",{},"EFFECTS TURNED ON AND OFF BY BOOST AND FX")), row(0,"BOOST"), row(1,"FX"),
     el("div",{class:"note"},"Choose one block or more for each switch. The first press turns all of them on, the next one turns them off. The light is on when all of them are on. The choice is the same for all presets."));
   sets.hidden=tp.lay!==2;
-  return [...out, sets, sec("KNOBS ON THE PEDAL"), renderControl({label:"TURNING A KNOB OPENS ITS PAGE",kind:"toggle",extra:true,min:0,max:1},tp.kv?1:0,v=>{ tp.kv=v?1:0; tpSend(10,tp.kv); again(); }),
+  return [...out, sets, sec("KNOBS ON THE PEDAL"), renderControl({label:"KNOB VIEW",kind:"toggle",extra:true,min:0,max:1},tp.kv?1:0,v=>{ tp.kv=v?1:0; tpSend(10,tp.kv); again(); }),
     el("div",{class:"note"},"Turn a knob of AMP, FX, MOD, DELAY or REVERB and the pedal shows that page with the value moving. After 5 seconds it goes back by itself; a preset switch closes it at once. The small square on a knob marks the saved value.")];
 }
