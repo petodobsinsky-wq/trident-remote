@@ -135,7 +135,7 @@ function swSettings(sec){
   if (!tp.v27) return out;
   const row=(k,n)=>el("div",{class:"swset"}, el("b",{},n), ...SW_BLK.map((t,i)=>{ const x=el("button",{type:"button","data-k":k,"data-b":i,class:tp.as[k]>>i&1?"on":""},t);
     x.onclick=()=>{ tp.as[k]^=1<<i; swPaint(); tpSend(9,k<<3|tp.as[k]>>7,tp.as[k]&127); again(); }; return x; }));
-  const sets=el("div",{id:"swsets"}, el("div",{class:"cl"},el("span",{},"WHAT BOOST AND FX SWITCH")), row(0,"BOOST"), row(1,"FX"),
+  const sets=el("div",{id:"swsets"}, el("div",{class:"cl"},el("span",{},"EFFECTS TURNED ON AND OFF BY BOOST AND FX")), row(0,"BOOST"), row(1,"FX"),
     el("div",{class:"note"},"Choose one block or more for each switch. The first press turns all of them on, the next one turns them off. The light is on when all of them are on. The choice is the same for all presets."));
   sets.hidden=tp.lay!==2;
   return [...out, sets, sec("KNOBS ON THE PEDAL"), renderControl({label:"TURNING A KNOB OPENS ITS PAGE",kind:"toggle",extra:true,min:0,max:1},tp.kv?1:0,v=>{ tp.kv=v?1:0; tpSend(10,tp.kv); again(); }),
