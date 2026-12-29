@@ -2473,6 +2473,7 @@ function renderNam(i){
 // 0A <0/1> = turning a knob opens its page on the pedal. The reply adds layout, both sets of blocks and that switch.
 // NEW LIGHT 28: 0B <0/1> = the NAM drive plays separately (preset byte 176). The reply adds flags (1 wanted, 2 separate, 4 on and separate, 8 CAB apart)
 // and the measured trip to the sound processor and back in samples at 48 kHz.
+// NEW LIGHT 29: with 5 switches the lights A B C tell the preset: A or B of the next bank = A+B or A+B+C.
 const TP_REPLY=0x4D, TP_NOTES=["OFF","1/16","1/8 T","1/8","1/4 T","1/8 D","1/4","1/4 D","1/2","1 BAR","2 BARS","OFF","4 BARS","8 BARS"], TP_Q=[0,.25,1/3,.5,2/3,.75,1,1.5,2,4,8,0,16,32];
 // speed range of each modulation in Hz; outside of it the pedal doubles or halves the speed
 const TP_HZ={1:[.3029,3.3125],2:[.0998,10],3:[.0526,10.514],4:[.0998,10],5:[.3499,10.356],6:[.0624,10],8:[.303,3.3126],9:[.6394,10.929],10:[.9998,10],11:[.1262,9.9989],12:[.1262,9.9989],13:[.515,7.61]};
@@ -2485,7 +2486,7 @@ function tpReply(m){
   const d=m.slice(6,-1); if (d.length<12 || !cfw) return;
   const old=tp; tp={mode:d[1],bpm:d[2]*128+d[3],follow:d[4],note:d[5],amp:d[6],ampMax:d[7],fx:d[8],fxMax:d[9],win:d[10], drv:ver20(d)?d[12]:0, v21:d[0]>=21&&d.length>14, tap:d[13]||0, eff:d[14]||0, v25:d[0]>=25&&d.length>16, five:d[15]||0, base:d[16]||0,
     v27:d[0]>=27&&d.length>22, lay:d.length>22?d[17]:d[15]?1:0, as:d.length>22?[d[18]<<7|d[19],d[20]<<7|d[21]]:[2,4], kv:d.length>22?d[22]:0,
-    trip:d[0]>=28&&d.length>25?d[24]<<7|d[25]:0, dApart:d.length>25&&!!(d[23]&4), cApart:d.length>25&&!!(d[23]&8)};
+    v29:d[0]>=29, trip:d[0]>=28&&d.length>25?d[24]<<7|d[25]:0, dApart:d.length>25&&!!(d[23]&4), cApart:d.length>25&&!!(d[23]&8)};
   if (old && blob && (old.tap!==tp.tap || (tp.tap && old.eff!==tp.eff)) && !isTouching() && !(document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type!=="range")) render(curSlot);
   if (old && old.drv!==tp.drv && typeof refreshNam==="function") refreshNam();
   if (!old && blob) render(curSlot);
@@ -2571,11 +2572,12 @@ let swShown="";
 function swArt(){
   const m=tp.lay, b=m?tp.base:Math.floor(curSlot/3), nx=(b+1)%32, W=500, two=x=>String(x+1).padStart(2,"0");
   const esc=t=>String(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]), nm=i=>{ const t=names[i]||""; return esc(t.length>14?t.slice(0,13)+"…":t); };
+  const lit=tp.v29&&m===1 ? (curSlot===nx*3?"AB":curSlot===nx*3+1?"ABC":Math.floor(curSlot/3)===b?"ABC"[curSlot%3]:"") : null; // lights over A B C
   const sw=(c,row,cap,p,t1,t2)=>{ const pr=p!=null, cur=pr&&p===curSlot, x=54+98*c, y=row?172:68, col=!pr?"#a9b0bd":cur?"#171009":"#ffd9a0";
     if (pr){ t1=sn(p).replace(/(\d+)/,"$1-"); t2=nm(p); }
     return `<g transform="translate(${x} ${y})"><rect x="-46" y="-55" width="92" height="35" rx="6" fill="${cur?"#ffb648":"#0c0e13"}" stroke="${cur?"#ffe0a8":pr?"#6b5a3c":"#343a46"}"/>`+
       `<text y="${t2?-39:-33}" font-size="${pr?14.5:12.5}" font-weight="700" fill="${col}">${t1}</text>`+(t2?`<text y="-26" font-size="10" fill="${col}">${t2}</text>`:"")+
-      `<circle r="17" cy="4" fill="#05060a" opacity=".55"/><circle r="15.5" fill="url(#s5r)" stroke="#2a2d33"/><circle r="10" fill="url(#s5c)" stroke="#8d929b" stroke-width=".6"/>`+
+      `<circle r="17" cy="4" fill="#05060a" opacity=".55"/><circle r="15.5" fill="url(#s5r)" stroke="#2a2d33"/><circle r="10" fill="url(#s5c)" stroke="#8d929b" stroke-width=".6"/>`+(lit!==null&&"ABC".includes(cap)?`<circle class="led${lit.includes(cap)?" on":""}" cx="27" cy="-8" r="5" fill="${lit.includes(cap)?"#ff4a3d":"#3a1c1c"}" stroke="${lit.includes(cap)?"#ffb3ab":"#5a3a3a"}"/>`:"")+
       `<text y="33" font-size="11.5" font-weight="700" fill="#cfd4dd" letter-spacing=".5">${cap}</text></g>`; };
   const set=k=>{ const l=SW_BLK.filter((_,i)=>tp.as[k]>>i&1); return !l.length?["–","nothing"]:l.length>3?[l.length+" blocks",l.slice(0,3).join(" ")+" …"]:l.length>1?[l.length+" blocks",l.join(" ")]:[l[0],"on / off"]; };
   const fx=n=>[n,"on / off"], P=(c,row,cap,p,t)=>sw(c,row,cap,p,...(t||[])), top=["REVERB","DELAY","MOD"];
@@ -2596,9 +2598,10 @@ const SW_NOTE=["The switches work as NUX made them.",
 function swSettings(sec){
   if (!tpOk() || !tp.v25) return [];
   const pic=el("div",{class:"artbox setart",id:"swpic"}); pic.innerHTML=swShown=swArt();
-  const note=el("div",{class:"note"},SW_NOTE[tp.lay]), again=()=>setTimeout(()=>tpSend(0),150);
+  const txt=v=>SW_NOTE[v]+(v===1&&tp.v29?" The lights tell the preset: one light = A, B or C of the bank, A and B together = BANK ▼, all three = BANK ▲.":"");
+  const note=el("div",{class:"note"},txt(tp.lay)), again=()=>setTimeout(()=>tpSend(0),150);
   const out=[sec("FOOTSWITCHES"), pic, renderControl({label:"LAYOUT",kind:"select",extra:tp.v27,options:["ORIGINAL","5 PRESETS",...(tp.v27?["6 PRESETS"]:[])]},tp.lay,v=>{
-    tp.lay=v; note.textContent=SW_NOTE[v]; swPaint(); if (tp.v27) tpSend(8,v); else tpSend(7,v?1:0); again(); }), note];
+    tp.lay=v; note.textContent=txt(v); swPaint(); if (tp.v27) tpSend(8,v); else tpSend(7,v?1:0); again(); }), note];
   if (!tp.v27) return out;
   const row=(k,n)=>el("div",{class:"swset"}, el("b",{},n), ...SW_BLK.map((t,i)=>{ const x=el("button",{type:"button","data-k":k,"data-b":i,class:tp.as[k]>>i&1?"on":""},t);
     x.onclick=()=>{ tp.as[k]^=1<<i; swPaint(); tpSend(9,k<<3|tp.as[k]>>7,tp.as[k]&127); again(); }; return x; }));
