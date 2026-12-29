@@ -1522,7 +1522,8 @@ function renderSaveSheet(){
 }
 // ---------- IR import ----------
 // From Trident.exe: the file is converted to 48 kHz mono (0x4418f4), 2048 samples are read and stored reversed
-// (0x441cb0), the level is set by 10^(-0.5*(log10|X|max + log10|X|min)) over bins 136..1023 (0x441ac0), then
+// (0x441cb0), the level is set by 10^(-0.5*(log10|X|max + log10|X|min)) over bins 136..1023 of a 16384-point FFT = 400 Hz to 3 kHz
+// (0x441ac0, sizes 0x800 and 0x4000 at 0x43d028), then
 // 64 frames "10 01" each carry slot, offset and 32 float32 samples, every pair of bytes packed into 3 bytes
 // (0x441f10); the pedal answers each with "10 03" (03 in byte 6 = error). Last, "09 01 <slot>" sends flag 1
 // and the 32-byte IR name packed the same way (0x441160).
@@ -1576,16 +1577,30 @@ function fftMag2(x){
         re[v]=re[u]-tr; im[v]=im[u]-ti; re[u]+=tr; im[u]+=ti; const t=cr*wr-ci*wi; ci=cr*wi+ci*wr; cr=t; } } }
   return k=>re[k]*re[k]+im[k]*im[k];
 }
+// Gain that brings an IR to the level of the original editor; 1 = it is there already
+function irGain(buf){
+  const x=new Float64Array(16384); x.set(buf); const P=fftMag2(x); let mx=0, mn=Infinity;
+  for (let k=136;k<1024;k++){ const v=P(k); if (v>mx) mx=v; if (v<mn) mn=v; }
+  return Math.pow(Math.max(mx,1e-12)*Math.max(mn,1e-12), -0.25);
+}
+// IRs uploaded with this page before 29 Dec 2026 were 15 to 30 dB too loud (the level was taken from the wrong frequencies).
+const irFloats=fb=>new Float32Array(new Uint8Array(fb).buffer.slice(0,IR_N*4));
+function irLoud(fb){ try { const b=irFloats(fb); return b.length===IR_N && b.some(v=>v) ? -20*Math.log10(irGain(b)) : 0; } catch(e){ return 0; } }
+function irLevelled(fb){ const b=irFloats(fb), g=irGain(b); for (let i=0;i<IR_N;i++) b[i]*=g; return new Uint8Array(b.buffer); }
+async function irFixLevel(){
+  const c=irStoreCache[curSlot], slot=curSlot; if (!c || irBusy || !slotKnown) return;
+  irBusy=true; refreshIr("Sending the IR again…");
+  try { await waitIdle(); const fb=irLevelled(c.fb); await irSendData(slot, fb, false, p=>refreshIr("Sending the IR again… "+p+" %")); await irSendName(slot, c.name, false); await irStorePut(slot, c.name, fb);
+    irBusy=false; diag("IR \""+c.name+"\" in preset "+sn(slot)+" sent again at the right level"); toast("✓ IR level corrected","ok"); }
+  catch(e){ irBusy=false; toast("✗ IR: "+e.message,"bad"); diag("IR level: "+e.message); }
+  refreshIr("");
+}
 async function irPrepare(file){
   const ctx=new OfflineAudioContext(1, 1, 48000);
   const ab=await ctx.decodeAudioData(await file.arrayBuffer());
-  const len=Math.min(ab.length, IR_N), buf=new Float32Array(IR_N);
-  for (let c=0;c<ab.numberOfChannels;c++){ const d=ab.getChannelData(c); for (let i=0;i<len;i++) buf[IR_N-1-i]+=d[i]/ab.numberOfChannels; }
-  const P=fftMag2(buf); let mx=-1e10, mn=1e10;
-  for (let k=136;k<1024;k++){ const v=P(k); if (v>mx) mx=v; if (v<mn) mn=v; }
-  mn=Math.max(mn,1e-12); mx=Math.max(mx,1e-12);
-  const g=Math.pow(10, -0.5*(Math.log10(Math.sqrt(mx))+Math.log10(Math.sqrt(mn))));
-  for (let i=0;i<IR_N;i++) buf[i]*=g;
+  const len=Math.min(ab.length, IR_N), buf=new Float32Array(IR_N), d=ab.getChannelData(0); // a stereo file: the left channel, like the original
+  for (let i=0;i<len;i++) buf[IR_N-1-i]=d[i];
+  const g=irGain(buf); for (let i=0;i<IR_N;i++) buf[i]*=g;
   return {buf, rate:ab.sampleRate, len:ab.length, gain:g};
 }
 function irName(file){ return (file.name.replace(/\.[^.]*$/,"").replace(/[^\x20-\x7E]/g,"_")).slice(0,31); }
@@ -1660,6 +1675,9 @@ function renderIr(model){
     box.append(go);
   }
   if (irProg) box.append(el("div",{class:"note"},irProg));
+  const kept=slotKnown?irStoreCache[curSlot]:null, loud=kept?irLoud(kept.fb):0;
+  if (loud>3 && !irBusy) box.append(el("div",{class:"note warn"},"⚠ The IR \""+kept.name+"\" was uploaded to this preset about "+Math.round(loud)+" dB too loud by an older version of this page, so it can distort."),
+    confirmButton("Correct the IR level","Tap again: send the IR again", irFixLevel));
   const so=el("button",{type:"button"}, irSendOpen?"Hide preset list":"Send this preset's IR to other presets…");
   so.onclick=()=>{ irSendOpen=!irSendOpen; refreshIr(""); };
   box.append(el("div",{class:"cl"},el("span",{},"SEND TO")), so);
@@ -1867,6 +1885,7 @@ function pfBuild(slot, data, ir){
 }
 async function pfWrite(rec, dest, prog){
   if (rec.ir){
+    if (irLoud(rec.ir.fb)>3){ diag("IR \""+rec.ir.name+"\" in the file is too loud, level corrected"); rec={...rec, ir:{...rec.ir, fb:irLevelled(rec.ir.fb)}}; }
     prog("IR „"+rec.ir.name+"“…");
     await waitIdle();
     await irSendName(dest, rec.ir.name, false);
