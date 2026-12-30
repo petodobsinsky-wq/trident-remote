@@ -11,6 +11,7 @@
 // and the measured trip to the sound processor and back in samples at 48 kHz.
 // NEW LIGHT 29: with 5 switches the lights A B C tell the preset: A or B of the next bank = A+B or A+B+C.
 // NEW LIGHT 30: 08 3 = 6 + 4 (BANK UP and DOWN switch blocks too, held they change the bank), 09 takes switches 2 and 3 for them,
+// NEW LIGHT 32: layout 4 = OPEN and split outputs, see open.js. The reply ends with outputs (0-3) and 4 = other wiring.
 // 0C <0/1> = old delays and reverbs ring out after a preset switch. The reply adds both sets and flags (1 tails on, 2 ringing out now).
 const TP_REPLY=0x4D, TP_NOTES=["OFF","1/16","1/8 T","1/8","1/4 T","1/8 D","1/4","1/4 D","1/2","1 BAR","2 BARS","OFF","4 BARS","8 BARS"], TP_Q=[0,.25,1/3,.5,2/3,.75,1,1.5,2,4,8,0,16,32];
 // speed range of each modulation in Hz; outside of it the pedal doubles or halves the speed
@@ -21,14 +22,15 @@ function tpSend(what,a=0,b=0){ if (output) try { output.send([...HDR,CMD.STATE,O
 function tpOff(){ tp=null; tpShown=""; const e=$("dsp"); if (e) e.hidden=true; }
 const ver20=d=>d[0]>=20 && d.length>12; // state of the NAM drive: 1 plays, 2 paused (no processor time), 3 empty slot
 function tpReply(m){
-  const d=m.slice(6,-1); if (d.length<12 || !cfw) return;
+  const d=m.slice(6,-1); if (d.length<12 || !cfw) return; if (d.length>=62 && m[5]===3){ opReply(d); return; }
   const old=tp; tp={mode:d[1],bpm:d[2]*128+d[3],follow:d[4],note:d[5],amp:d[6],ampMax:d[7],fx:d[8],fxMax:d[9],win:d[10], drv:ver20(d)?d[12]:0, v21:d[0]>=21&&d.length>14, tap:d[13]||0, eff:d[14]||0, v25:d[0]>=25&&d.length>16, five:d[15]||0, base:d[16]||0,
-    v27:d[0]>=27&&d.length>22, lay:d.length>22?d[17]:d[15]?1:0, as:[...(d.length>22?[d[18]<<7|d[19],d[20]<<7|d[21]]:[2,4]),...(d.length>30?[d[26]<<7|d[27],d[28]<<7|d[29]]:[256,512])], v30:d[0]>=30&&d.length>30, tails:d.length>30&&!!(d[30]&1), kv:d.length>22?d[22]:0,
+    v27:d[0]>=27&&d.length>22, lay:d.length>22?d[17]:d[15]?1:0, as:[...(d.length>22?[d[18]<<7|d[19],d[20]<<7|d[21]]:[2,4]),...(d.length>30?[d[26]<<7|d[27],d[28]<<7|d[29]]:[256,512])], v30:d[0]>=30&&d.length>30, tails:d.length>30&&!!(d[30]&1), kv:d.length>22?d[22]:0, v32:d[0]>=32&&d.length>31, out:d.length>31?d[31]&3:0, outsw:d.length>31?d[31]>>2&1:0,
     v29:d[0]>=29, trip:d[0]>=28&&d.length>25?d[24]<<7|d[25]:0, dApart:d.length>25&&!!(d[23]&4), cApart:d.length>25&&!!(d[23]&8)};
   if (old && blob && (old.tap!==tp.tap || (tp.tap && old.eff!==tp.eff)) && !isTouching() && !(document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type!=="range")) render(curSlot);
   if (old && old.drv!==tp.drv && typeof refreshNam==="function") refreshNam();
   if (!old && blob) render(curSlot);
   else if (old && (old.mode!==tp.mode || (tp.mode && (old.bpm!==tp.bpm || old.follow!==tp.follow)))){ if (blob && !isTouching() && !(document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type!=="range")) render(curSlot); scheduleRead(60); }
+  if (old && old.base!==tp.base) opPaint();
   tpLoad(); swPaint(); latPaint();
 }
 function tpLoad(){
@@ -128,27 +130,29 @@ function swArt(){
     top.map((n,i)=>P(1+i,0,n,m>1?nx*3+i:null,fx(["RVB","DLY","MOD"][i]))).join("")+[0,1,2].map(i=>P(1+i,1,"ABC"[i],b*3+i)).join("")+
     P(4,0,"FX",null,m>1?set(1):fx("FX"))+P(4,1,"BOOST",null,m>1?set(0):fx("BST"))+`</svg>`;
 }
-function swPaint(){ const e=$("swpic"); if (!e || !tpOk() || !tp.v25) return; const h=swArt(); if (h!==swShown){ swShown=h; e.innerHTML=h; }
-  document.querySelectorAll(".swset button").forEach(x=>x.classList.toggle("on",!!(tp.as[+x.dataset.k]>>+x.dataset.b&1))); const s=$("swsets"); if (s) s.hidden=tp.lay<2; document.querySelectorAll(".swset.bank").forEach(x=>{ x.hidden=tp.lay!==3; }); }
+function swPaint(){ const e=$("swpic"); if (!e || !tpOk() || !tp.v25) return; e.hidden=tp.lay===4; const ob=$("opbox"); if (ob && ob.hidden!==(tp.lay!==4)){ ob.hidden=tp.lay!==4; if (tp.lay===4) opSend(14,0,0); }
+  const h=tp.lay===4?"":swArt(); if (h!==swShown){ swShown=h; e.innerHTML=h; }
+  document.querySelectorAll(".swset button").forEach(x=>x.classList.toggle("on",!!(tp.as[+x.dataset.k]>>+x.dataset.b&1))); const s=$("swsets"); if (s) s.hidden=tp.lay<2||tp.lay>3; document.querySelectorAll(".swset.bank").forEach(x=>{ x.hidden=tp.lay!==3; }); }
 const SW_NOTE=["The switches work as NUX made them.",
   "A B C play the bank, BANK ▼ and ▲ play A and B of the next one. They react when you lift your foot, because a hold (0.6 s) changes the bank; A, B or C confirm it.",
   "The bottom row plays the bank, REVERB, DELAY and MOD above it play A B C of the next one. BANK ▲ ▼ change the bank, any of the six switches confirms it. Holding BOOST still opens the tuner and holding FX the looper; in the looper the top row controls the loop. DELAY no longer taps the tempo in this mode.",
-  "Presets as with 6: A B C and above them REVERB, DELAY and MOD = A B C of the next bank. BOOST, FX, BANK ▲ and BANK ▼ switch the effects you choose below. Hold BANK (0.6 s) to change the bank, any of the six preset switches confirms it. A tap on BANK works when you lift your foot."];
+  "Presets as with 6: A B C and above them REVERB, DELAY and MOD = A B C of the next bank. BOOST, FX, BANK ▲ and BANK ▼ switch the effects you choose below. Hold BANK (0.6 s) to change the bank, any of the six preset switches confirms it. A tap on BANK works when you lift your foot.",
+  "Your own layout. Tap a switch in the picture and choose what it does when pressed, when held, and which lights belong to it. With HOLD off it reacts at once."];
 function swSettings(sec){
   if (!tpOk() || !tp.v25) return [];
-  const pic=el("div",{class:"artbox setart",id:"swpic"}); pic.innerHTML=swShown=swArt();
-  const txt=v=>SW_NOTE[v]+(!v?"":tp.v30?" The lights A B C tell the preset: one light = this bank; next bank: A and B = A, B and C = B, all three = C. The other lights show the effects.":v===1&&tp.v29?" The lights tell the preset: one light = A, B or C of the bank, A and B together = BANK ▼, all three = BANK ▲.":"");
+  const pic=el("div",{class:"artbox setart",id:"swpic"}); pic.innerHTML=swShown=tp.lay===4?"":swArt(); pic.hidden=tp.lay===4;
+  const txt=v=>SW_NOTE[v]+(!v||v===4?"":tp.v30?" The lights A B C tell the preset: one light = this bank; next bank: A and B = A, B and C = B, all three = C. The other lights show the effects.":v===1&&tp.v29?" The lights tell the preset: one light = A, B or C of the bank, A and B together = BANK ▼, all three = BANK ▲.":"");
   const note=el("div",{class:"note"},txt(tp.lay)), again=()=>setTimeout(()=>tpSend(0),150);
-  const out=[sec("FOOTSWITCHES"), pic, renderControl({label:"LAYOUT",kind:"select",extra:tp.v27,options:["ORIGINAL","5 PRESETS",...(tp.v27?["6 PRESETS"]:[]),...(tp.v30?["6 PRESETS + 4 EFFECTS"]:[])]},tp.lay,v=>{
+  const out=[sec("FOOTSWITCHES"), pic, renderControl({label:"LAYOUT",kind:"select",extra:tp.v27,options:["ORIGINAL","5 PRESETS",...(tp.v27?["6 PRESETS"]:[]),...(tp.v30?["6 PRESETS + 4 EFFECTS"]:[]),...(tp.v32?["OPEN (your own)"]:[])]},tp.lay,v=>{
     tp.lay=v; note.textContent=txt(v); swPaint(); if (tp.v27) tpSend(8,v); else tpSend(7,v?1:0); again(); }), note];
   if (!tp.v27) return out;
   const row=(k,n)=>el("div",{class:"swset"+(k>1?" bank":"")}, el("b",{},n), ...SW_BLK.map((t,i)=>{ const x=el("button",{type:"button","data-k":k,"data-b":i,class:tp.as[k]>>i&1?"on":""},t);
     x.onclick=()=>{ tp.as[k]^=1<<i; swPaint(); tpSend(9,k<<3|tp.as[k]>>7,tp.as[k]&127); again(); }; return x; }));
   const sets=el("div",{id:"swsets"}, el("div",{class:"cl"},el("span",{},"EFFECTS TURNED ON AND OFF BY EACH SWITCH")), row(0,"BOOST"), row(1,"FX"), ...(tp.v30?[row(2,"BANK ▲"),row(3,"BANK ▼")]:[]),
     el("div",{class:"note"},"Choose one block or more for each switch. The first press turns all of them on, the next one turns them off. The light is on when all of them are on. The choice is the same for all presets."));
-  sets.hidden=tp.lay<2; sets.querySelectorAll(".swset.bank").forEach(x=>{ x.hidden=tp.lay!==3; });
+  sets.hidden=tp.lay<2||tp.lay>3; sets.querySelectorAll(".swset.bank").forEach(x=>{ x.hidden=tp.lay!==3; });
   const tl=tp.v30?[sec("PRESET TAILS"), renderControl({label:"PRESET TAILS",kind:"toggle",min:0,max:1},tp.tails?1:0,v=>{ tp.tails=!!v; tpSend(12,v?1:0); again(); }),
     el("div",{class:"note"},"On: after a preset switch the old delay and reverb ring out with their own sound while the new preset already plays. Off: they are cut. Repeats that would never end fade out after 12 seconds, and if the processor runs out of time the tail is shortened.")]:[];
-  return [...out, sets, ...tl, sec("KNOBS ON THE PEDAL"), renderControl({label:"KNOB VIEW",kind:"toggle",extra:true,min:0,max:1},tp.kv?1:0,v=>{ tp.kv=v?1:0; tpSend(10,tp.kv); again(); }),
+  return [...out, sets, ...(tp.v32?[opSettings()]:[]), ...tl, ...outSettings(sec), sec("KNOBS ON THE PEDAL"), renderControl({label:"KNOB VIEW",kind:"toggle",extra:true,min:0,max:1},tp.kv?1:0,v=>{ tp.kv=v?1:0; tpSend(10,tp.kv); again(); }),
     el("div",{class:"note"},"Turn a knob of AMP, FX, MOD, DELAY or REVERB and the pedal shows that page with the value moving. After 5 seconds it goes back by itself; a preset switch closes it at once. The small square on a knob marks the saved value.")];
 }
