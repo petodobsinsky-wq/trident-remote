@@ -28,7 +28,7 @@ const DEFS=`<defs>
 // ----- knobs -----
 function knobAngle(v,min,max){ return -135+270*((v-min)/((max-min)||1)); }
 function knob(x,y,r,c,style){
-  const v=blob[c.off], min=c.min??0, max=c.max??100, a=knobAngle(v,min,max);
+  const v=offVal(c.off), min=c.min??0, max=c.max??100, a=knobAngle(v,min,max);
   let body="", ind="";
   switch(style){
     case "chicken": body=`<circle r="${r*.7}" fill="url(#creamR)"/><path d="M0 ${-r*1.15} L${r*.42} ${r*.35} Q0 ${r*.7} ${-r*.42} ${r*.35} Z" fill="#f3ecdc" stroke="#8a7e66" stroke-width=".6"/>`; ind=`<line x1="0" y1="${-r*.2}" x2="0" y2="${-r*1.05}" stroke="#222" stroke-width="1.3"/>`; break;
@@ -648,7 +648,7 @@ function rockerInner(color, ink, label, angleDeg, scene){
 }
 function artRocker(name, model){
   const P=PEDALS[name]||{c:"#222222",ink:"#dddddd"};
-  const c=sliders(model)[0]; const v=c?blob[c.off]:50, min=c?.min??0, max=c?.max??100;
+  const c=sliders(model)[0]; const v=c?offVal(c.off):50, min=c?.min??0, max=c?.max??100;
   return svg(320,170,rockerInner(P.c,P.ink,name,-(4+12*((v-min)/((max-min)||1))),P.scene),"art art-rocker");
 }
 

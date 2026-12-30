@@ -14,7 +14,8 @@ const LIC_TXT={t3k:"T3K license",cco:"CC0"}, LIC_URL={"cc-by":"by","cc-by-sa":"b
 let namSlots=null, namBusy=false, namMsg="", namPick=null, namSplash=false, namWaitPop=false, namName=null;
 const store={get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }, set(k,v){ try { v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v)); } catch(e){} }};
 function namNames(){ DATA.blocks.AMP.models.forEach(m=>{ if (m.nam===undefined) return; const s=namSlots&&namSlots[m.nam]; m.slotName=s&&!s.empty?s.name:""; m.name="NAM "+(m.nam+1)+(m.slotName?" · "+m.slotName:s?" · empty":""); });
-  DATA.blocks.BST.models.forEach(m=>{ if (m.drv===undefined) return; const s=namSlots&&namSlots[DRV_SLOT+m.drv]; m.slotName=s&&!s.empty?s.name:""; m.name="NAM DRIVE "+(m.drv+1)+(m.slotName?" · "+m.slotName:s?" · empty":""); }); }
+  DATA.blocks.BST.models.forEach(m=>{ if (m.drv===undefined) return; const s=namSlots&&namSlots[DRV_SLOT+m.drv]; m.slotName=s&&!s.empty?s.name:""; m.name="NAM DRIVE "+(m.drv+1)+(m.slotName?" · "+m.slotName:s?" · empty":""); });
+  if (DATA.blocks.NAM) DATA.blocks.NAM.models.forEach(m=>{ const x=DATA.blocks.BST.models.find(b=>b.drv===m.drv); m.slotName=x.slotName; m.name=x.name; }); }
 const namOk=()=>cfw && lp && lp.ver>=18, drvOk=()=>cfw && lp && lp.ver>=20;
 const slotOk=s=>s<DRV_SLOT?namOk():drvOk(), slotTxt=s=>s<DRV_SLOT?"NAM "+(s+1):"NAM DRIVE "+(s-DRV_SLOT+1);
 const drvIdx=model=>model>=DRV_FIRST && model<DRV_FIRST+DRV_N ? model-DRV_FIRST+DRV_SLOT : -1;
@@ -249,13 +250,13 @@ function namWho(o, img){ // where the capture comes from: picture, title, type, 
   const ttl=o.title||o.name;
   return el("div",{class:"namwho"}, img&&/^https:/.test(img)?el("img",{src:img,alt:"",loading:"lazy",class:"namimg"}):[], el("div",{}, t3?el("a",{class:"namttl",href:T3K+"/tones/"+o.tone,target:"_blank",rel:"noopener"},ttl):el("b",{class:"namttl"},ttl), sub), t3?el("img",{src:T3K_MARK,alt:"TONE3000",class:"t3kmark"}):[]);
 }
-function refreshNam(msg){ if (msg!==undefined) namMsg=msg; if (blob) document.querySelectorAll(".nambox").forEach(o=>{ const d=+o.dataset.slot>=DRV_SLOT, i=d?drvIdx(blockState("BST").model):namIdx(blockState("AMP").model); if (i>=0) o.replaceWith(renderNam(i)); }); }
-function renderNam(i){
-  const drv=i>=DRV_SLOT, box=el("div",{class:"irbox nambox","data-slot":i}), s=namSlots&&namSlots[i], btn=(t,f,c)=>{ const b=el("button",{type:"button",class:c||""},t); b.onclick=f; if (namBusy) b.disabled=true; return b; };
+function refreshNam(msg){ if (msg!==undefined) namMsg=msg; if (blob) document.querySelectorAll(".nambox").forEach(o=>{ const w=o.dataset.own, i=w==="NAM"?(nb?DRV_SLOT+nb.slot:-1):w==="BST"?drvIdx(blockState("BST").model):namIdx(blockState("AMP").model); if (i>=0) o.replaceWith(renderNam(i,w)); }); }
+function renderNam(i, own){
+  const drv=i>=DRV_SLOT, box=el("div",{class:"irbox nambox","data-slot":i,"data-own":own||(drv?"BST":"AMP")}), s=namSlots&&namSlots[i], btn=(t,f,c)=>{ const b=el("button",{type:"button",class:c||""},t); b.onclick=f; if (namBusy) b.disabled=true; return b; };
   if (!slotOk(i)){ box.append(el("div",{class:"note"},"The "+(drv?"NAM drives":"NAM slots")+" need the NEW LIGHT firmware version "+(drv?20:18)+".")); return box; }
   box.append(el("div",{class:"cl"},el("span",{},drv?slotTxt(i):"NAM SLOT "+(i+1)), el("span",{class:"val"}, !s?"":s.empty?"empty":s.name)));
   if (s && !s.empty) box.append(namWho(s,(store.get("t3k-img")||{})[s.tone]));
-  if (drv && tp && tp.drv===2) box.append(el("div",{class:"note warn"},"⚠ Paused: "+(lp && lp.ver>=25?"the sound processor has no time left for this drive, so the guitar passes unchanged. Try it with an amp that is not a NAM amp, then switch BST off and on.":"the effects processor has no time left for this drive in the preset, so the guitar passes unchanged. Choose a lighter type in MOD, then switch BST off and on.")));
+  if (drv && tp && tp.drv===2) box.append(el("div",{class:"note warn"},"⚠ Paused: "+(lp && lp.ver>=25?"the sound processor has no time left for this drive, so the guitar passes unchanged. Try it with an amp that is not a NAM amp, then switch "+(own||"BST")+" off and on.":"the effects processor has no time left for this drive in the preset, so the guitar passes unchanged. Choose a lighter type in MOD, then switch BST off and on.")));
   if (drv && s && !s.empty && s.gear && s.gear!=="pedal" && s.gear!=="experimental") box.append(el("div",{class:"note"},"This is a capture of an amp. It plays here too, but it belongs in a NAM amp slot."));
   if (!drv && s && !s.empty && namCab(s) && blockState("CAB").enabled){ const b=btn(s.gear==="amp-cab"?"⚠ Full rig: the cab is already in this capture. Tap to turn the CAB off":"This capture may already contain a cab. If it sounds dull, tap to turn the CAB off",()=>sendRow(DATA.blocks.CAB.enableRow,0,"Cab off",{check:b=>!blockStateFrom("CAB",b).enabled})); box.append(b); }
   if (namPick){

@@ -575,9 +575,9 @@ function request(cmd, op=OP_READ, payload=[], timeout=1500){
 function onMidi(ev){
   const m = Array.from(ev.data);
   if (m.length===1) return;
+  if (isTrident(m) && m[4]===TP_REPLY){ tpReply(m); return; } // its byte 5 tells the kind of answer (2 state, 3 switches, 4 and 5 NAM block)
   if (isTrident(m) && (m[5]===OP_REPLY || (m[5]===0x03 && (m[4]===CMD.HANDSHAKE || m[4]===IR_DATA || m[4]===IR_NAME || m[4]===IRLIB_DATA || m[4]===IRLIB_NAME || m[4]===NAM_CMD)))){
     if (m[4]===LP_REPLY){ lpReply(m); return; }
-    if (m[4]===TP_REPLY){ tpReply(m); return; }
     const i = pending.findIndex(p=>p.cmd===m[4] && (p.slot===undefined || (p.slot===m[6] && m.length>=190)));
     if (i>=0){ const p=pending.splice(i,1)[0]; clearTimeout(p.timer); p.resolve(m); return; }
   }
@@ -666,7 +666,7 @@ async function readPreset(first){
   const orderChanged = await readOrder();
   const typing = document.activeElement && document.activeElement.classList.contains("name");
   const slotChanged = slot!==curSlot;
-  if (slotChanged || !snapA) { curSlot=slot; resetHistory(); }
+  if (slotChanged || !snapA) { curSlot=slot; resetHistory(); if (nbOk()) nbAsk(); }
   if ((changed || orderChanged || slotChanged) && !isTouching() && !typing && !document.querySelector("button.warn")) render(slot);
   updateTools();
 }
@@ -687,17 +687,19 @@ async function readOrder(){
   }
   return changed;
 }
-function sendOrder(c){
+function sendOrder(c, nam=null){ // nam = new place of the NAM block, or null when it stays
   if (!output || !validChain(c)) return;
+  if (nam!==null && c.join()===chain.join()){ noteUndo(); nbSet(2,nam); render(curSlot); setTimeout(()=>tpSend(0),300); return; }
   const msg=[...HDR, CMD.ORDER, 0x01, ...c, 0xF7];
   noteUndo(); diag("→ "+hx(msg));
   try { output.send(msg); } catch(e){ toast("Send error: "+e.message,"bad"); return; }
-  orderVerify=c.slice(); chain=c.slice(); render(curSlot); if (path28()) setTimeout(()=>tpSend(0),300);
+  orderVerify=c.slice(); chain=c.slice(); if (nam!==null) nbSet(2,nam); render(curSlot); if (path28()) setTimeout(()=>tpSend(0),300);
   scheduleRead(350);
 }
 
 // ---------- Preset model (offsets from Trident.exe) ----------
 function blockState(id){
+  if (id==="NAM") return { hOff:-1, header:0, model:nb?nb.slot:0, enabled:!!(nb && nb.on && !nb.inBst) };
   const B=DATA.blocks[id];
   const sel = B.selOff!=null ? Math.min(2,blob[B.selOff]) : 0;
   const hOff = B.headers[sel];
@@ -718,7 +720,7 @@ function selectorFor(id, modelId){ const m=modelOf(id,modelId); return m?m.sel:0
 // The pedal has no command that writes the edit buffer without storing it (Trident.exe writes presets only
 // with "0B 01 <slot>"), so going back re-sends the parameters that differ, as CCs, the way the sliders do.
 let undoStack=[], snapA=null, snapB=null, abSide="A", applying=false, lastUndoT=0, lastUndoKey="";
-function snap(){ return {blob:blob.slice(), chain:chain.slice()}; }
+function snap(){ return {blob:blob.slice(), chain:chain.slice(), nam:nbSnap()}; }
 function noteUndo(key){
   if (applying || !blob) return;
   const now=Date.now(); if (key && key===lastUndoKey && now-lastUndoT<1500){ lastUndoT=now; return; }
@@ -731,7 +733,7 @@ function resetHistory(){ undoStack=[]; snapA=blob?snap():null; snapB=null; abSid
 function updateTools(){
   const t=$("tools"); if (!t) return; t.hidden=!blob;
   $("btnUndo").disabled=!undoStack.length || applying;
-  const differs = snapA && blob && hx(snapA.blob)!==hx(blob);
+  const differs = snapA && blob && (hx(snapA.blob)!==hx(blob) || nbDiffers(snapA));
   $("btnA").classList.toggle("on",abSide==="A"); $("btnB").classList.toggle("on",abSide==="B");
   $("btnB").disabled = !(snapB || (abSide==="A" && differs));
   $("btnA").disabled = applying; 
@@ -757,6 +759,7 @@ async function applySnapshot(t, label){
       const m=modelOf(id,sT.model); if (!m) continue;
       for (const c of m.controls) if (newModel || t.blob[c.off]!==cur[c.off]) await send(c.row, t.blob[c.off]);
     }
+    n+=await nbApply(t);
     const o=DATA.exp.off;
     if (t.blob[o]!==cur[o]) await send(11, t.blob[o]);
     for (let i=1;i<5;i++) if (t.blob[o]!==cur[o] || t.blob[o+i]!==cur[o+i]) await send(11+i, t.blob[o+i]);
@@ -781,7 +784,7 @@ $("btnUndo").onclick=()=>{ const t=undoStack.pop(); if (t){ if (abSide==="B") sn
 $("btnA").onclick=()=>{ if (abSide==="A" || !snapA) return; snapB=snap(); abSide="A"; applySnapshot(snapA,"A – saved preset"); };
 $("btnB").onclick=()=>{
   if (abSide==="B") return;
-  if (!snapB){ if (!snapA || hx(snapA.blob)===hx(blob)) return; snapB=snap(); abSide="B"; updateTools(); toast("This is B – your edits. Tap A for the saved sound.","ok"); return; }
+  if (!snapB){ if (!snapA || (hx(snapA.blob)===hx(blob) && !nbDiffers(snapA))) return; snapB=snap(); abSide="B"; updateTools(); toast("This is B – your edits. Tap A for the saved sound.","ok"); return; }
   abSide="B"; applySnapshot(snapB,"B – your edits");
 };
 // ---------- Presets ----------
@@ -876,9 +879,9 @@ const path28=()=>!!(cfw && lp && lp.ver>=28);
 const driveNam=()=>!!blob && drvIdx(blockState("BST").model)>=0;
 function driveDocked(){ return !!(cfw && lp && lp.ver>=25 && !(path28() && blob && blob[176]===1) && blob && validChain(chain) && drvIdx(blockState("BST").model)>=0); }
 function chainIds(){
-  const ids=validChain(chain) ? chain.map(i=>BLOCK_ORDER[i]) : BLOCK_ORDER.slice(); if (!driveDocked()) return ids;
+  const ids=validChain(chain) ? fullChain().map(i=>BLOCK11[i]) : BLOCK_ORDER.slice(); if (!driveDocked()) return ids;
   const i=ids.indexOf("BST"), n=[ids[i-1],ids[i+1]]; if (n.includes("DLY") && n.includes("RVB")) return ids;
-  ids.splice(i,1); ids.splice(ids.indexOf("AMP"),0,"BST"); return ids;
+  ids.splice(i,1); const a=ids.indexOf("AMP"); ids.splice(a,0,"BST"); return ids;
 }
 const docked=ids=>driveDocked() && ids.indexOf("BST")===ids.indexOf("AMP")-1;
 function label(id){ return id==="SR"?"S/R":id; }
@@ -915,7 +918,7 @@ function ampPair(ids){
 function setAmpPref(on){ if (ampLinked!==on){ ampLinked=on; try { localStorage.setItem("tr-ampcab",on?"linked":"separate"); } catch(e){} } }
 function setAmpLink(on){
   setAmpPref(on);
-  if (on && !ampPair(chainIds()).near){ const cab=BLOCK_ORDER.indexOf("CAB"), c=chain.filter(b=>b!==cab); c.splice(c.indexOf(BLOCK_ORDER.indexOf("AMP"))+1,0,cab); sendOrder(c); return; }
+  if (on && !ampPair(chainIds()).near){ const cab=BLOCK_ORDER.indexOf("CAB"), c=fullChain().filter(b=>b!==cab); c.splice(c.indexOf(BLOCK_ORDER.indexOf("AMP"))+1,0,cab); sendFull(c); return; }
   render(curSlot);
 }
 // Panel above the chain (NEW LIGHT 28): both links and the measured time the sound spends on the way through the processors
@@ -949,6 +952,7 @@ function pathPanel(ids){
   if (dn && sep && near) notes.push("The drive stands right in front of AMP, so it adds nothing. Move BST with ✎ Order.");
   if (dn && sep && !near && !blockState("BST").enabled) notes.push("The drive adds its latency only while BST is on.");
   if (ac.near && !ac.linked) notes.push("AMP and CAB are next to each other, so CAB adds nothing. Move it with ✎ Order.");
+  if (nbOk() && nb.on && !dn) notes.push(ids[ids.indexOf("NAM")+1]==="AMP" ? "NAM stands right in front of AMP, so it adds nothing." : "NAM adds its latency because it does not stand right in front of AMP.");
   if (notes.length) box.append(el("div",{class:"note"},notes.join(" ")));
   return box;
 }
@@ -962,11 +966,11 @@ function ampSwitch(q){
 // Steps for the order arrows: a parallel DLY + RVB pair and a linked AMP + CAB move as one and other blocks jump over them.
 function orderUnits(){
   const ids=chainIds(), q=drPair(ids), ac=ampPair(ids), u=[];
-  const dk=docked(ids), b=i=>BLOCK_ORDER.indexOf(ids[i]);
+  const dk=docked(ids), b=i=>BLOCK11.indexOf(ids[i]);
   for (let i=0;i<ids.length;i++){
     if (dk && ids[i]==="BST"){ u.push(ac.linked?[b(i),b(i+1),b(i+2)]:[b(i),b(i+1)]); i+=ac.linked?2:1; }
     else if ((q.near && q.par && i===q.first) || (ac.linked && i===ac.first)){ u.push([b(i),b(i+1)]); i++; } else u.push([b(i)]); }
-  return { u, at:id=>u.findIndex(x=>x.some(b=>BLOCK_ORDER[b]===id)) };
+  return { u, at:id=>u.findIndex(x=>x.some(b=>BLOCK11[b]===id)) };
 }
 function renderChain(){
   $("chainbar").hidden=false;
@@ -1038,7 +1042,7 @@ window.addEventListener("resize",chainNavUpdate);
 window.addEventListener("pointermove",e=>{ if (!cDrag) return; const dx=e.clientX-cDrag.x; if (Math.abs(dx)>4) cDrag.moved=true; cDrag.s.scrollLeft=cDrag.l-dx; });
 window.addEventListener("pointerup",()=>{ if (cDrag && cDrag.moved){ const s=cDrag.s; s.dataset.dragged="1"; setTimeout(()=>{ delete s.dataset.dragged; },50); } cDrag=null; });
 function moveInChain(id,d){ if (!validChain(chain)) return; if (!ampPair(chainIds()).near) setAmpPref(false); // when they meet again they stay separate until LINKED is chosen
-  const {u,at}=orderUnits(), i=at(id); if (i<0||i+d<0||i+d>=u.length) return; [u[i],u[i+d]]=[u[i+d],u[i]]; sendOrder(u.flat()); }
+  const {u,at}=orderUnits(), i=at(id); if (i<0||i+d<0||i+d>=u.length) return; [u[i],u[i+d]]=[u[i+d],u[i]]; sendFull(nbTidy(u.flat(),id==="NAM"?d:-1)); }
 function cableSvg(on){
   return `<svg viewBox="0 0 40 24" class="cab-svg"><rect x="0" y="9" width="7" height="6" rx="1.5" fill="#c9ced6"/><rect x="33" y="9" width="7" height="6" rx="1.5" fill="#c9ced6"/>
 <path d="M6 12 C14 22 26 2 34 12" fill="none" stroke="#0c0d10" stroke-width="4.5" stroke-linecap="round"/><path d="M6 12 C14 22 26 2 34 12" fill="none" stroke="${on?"#f0a030":"#5a5f69"}" stroke-width="1.6" stroke-linecap="round" class="${on?"cflow":""}"/></svg>`;
@@ -1148,6 +1152,7 @@ function pedalShell(id, title, colors, enabled, headExtra){
   p.append(head); return p;
 }
 function renderBlock(id){
+  if (id==="NAM") return renderNamBlock();
   const B=DATA.blocks[id], st=blockState(id), model=modelOf(id,st.model);
   const sw=el("label",{class:"sw"}); const cb=el("input",{type:"checkbox"}); cb.checked=st.enabled; sw.append(cb, el("span"));
   cb.addEventListener("change", ()=>{
@@ -1514,6 +1519,7 @@ async function savePreset(dest){
     if (cur===null) throw new Error("could not get the current preset number");
     if (cur!==curSlot) throw new Error("the preset changed meanwhile, try again");
     const m = await request(CMD.CURRENT);
+    if (nbOk()){ nbAsk(); await sleep(150); } const nam=nbSnap();
     const b = m.slice(7,-1);
     if (b.length!==182) throw new Error("preset has "+b.length+" B");
     const nm = cleanName(nameDraft!==null ? nameDraft : presetName(b));
@@ -1528,6 +1534,7 @@ async function savePreset(dest){
     const r = await request(CMD.PRESET, OP_READ, [dest,0,0,0,0,0,0,0], 1500);
     const rb = r.slice(7,-1);
     const diff=[]; for (let i=0;i<182;i++) if (rb[i]!==b[i]) diff.push(i);
+    if (nam!==undefined && !await nbWrite(dest,nam)) diff.push("NAM");
     if (!diff.length){ names[dest]=nm; nameDraft=null; if (dest===cur) resetHistory(); $("sheet").hidden=true; toast("✓ Saved to "+sn(dest)+" "+nm,"ok"); }
     else { toast("✗ Save not confirmed","bad"); diag("Save: bytes differ "+diff.slice(0,20).join(",")); }
   } catch(e){ toast("✗ Save failed: "+e.message,"bad"); diag("Save: "+e.message); }
@@ -1933,7 +1940,7 @@ async function pfWrite(rec, dest, prog){
     await irStorePut(dest, rec.ir.name, rec.ir.fb);
   }
   prog("preset…");
-  return await writePreset(dest, rec.data);
+  return await writePreset(dest, rec.data, null);
 }
 async function pfImport(items, btn){
   if (pfBusy || !output){ diag(".tridentpatch: "+(pfBusy?"already uploading":"not connected")); return; } pfBusy=true; let ok=0, bad=[];
@@ -2014,7 +2021,7 @@ async function readAllPresets(progress){
     let m=null;
     for (let tries=0;tries<3 && !m;tries++){ try { m=await request(CMD.PRESET, OP_READ, [i,0,0,0,0,0,0,0], 1500); } catch(e){ if (tries===2) throw new Error("preset "+(i+1)+": "+e.message); } }
     const b=m.slice(7,-1); if (b.length<182) throw new Error("preset "+(i+1)+" has "+b.length+" B");
-    out.push({slot:i, name:presetName(b), data:b.slice(0,182).map(x=>x.toString(16).padStart(2,"0")).join("")});
+    out.push({slot:i, name:presetName(b), data:b.slice(0,182).map(x=>x.toString(16).padStart(2,"0")).join(""), ...(nbOk()?{nam:await nbRead(i)}:{})});
     names[i]=presetName(b); progress(i+1);
   }
   return out;
@@ -2071,7 +2078,7 @@ function b64u(bytes){ let s=""; bytes.forEach(b=>s+=String.fromCharCode(b)); ret
 function unb64u(t){ const s=atob(t.replace(/-/g,"+").replace(/_/g,"/")); return [...s].map(c=>c.charCodeAt(0)); }
 function shareLink(){
   if (!blob || blob.length<182) return null;
-  return location.origin+location.pathname+"#preset="+b64u(blob.slice(0,182).map(x=>x&0x7F));
+  return location.origin+location.pathname+"#preset="+b64u(blob.slice(0,182).map(x=>x&0x7F))+(nbSnap()?"&nam="+nbSnap().join("."):"");
 }
 async function sharePreset(){
   const url=shareLink(); if (!url){ toast("✗ No preset loaded","bad"); return; }
@@ -2085,7 +2092,7 @@ function showIncomingIntro(){ if (!incoming || blob) return; const old=document.
 setTimeout(showIncomingIntro,0);
 (function readShared(){
   const m=/[#&]preset=([A-Za-z0-9_-]+)/.exec(location.hash); if (!m) return;
-  try { const d=unb64u(m[1]); if (d.length!==182 || d.some(x=>x>127)) throw 0; incoming=d; } catch(e){ incoming=null; }
+  try { const d=unb64u(m[1]); if (d.length!==182 || d.some(x=>x>127)) throw 0; incoming=d; const n=/[#&]nam=([\d.]+)/.exec(location.hash), a=n?n[1].split(".").map(Number):null; if (a && nbValid(a)) incoming.nam=a; } catch(e){ incoming=null; }
 })();
 let incomingDest=null;
 function renderIncoming(){
@@ -2097,7 +2104,7 @@ function renderIncoming(){
     ds.value=String(incomingDest!==null?incomingDest:curSlot); ds.onchange=()=>{ incomingDest=+ds.value; };
     const go=confirmButton("Load into the pedal","Tap again to overwrite that slot",async()=>{
       const dest=+ds.value; go.disabled=true; go.textContent="Uploading…";
-      let ok=false; try { ok=await writePreset(dest, incoming); } catch(e){ diag("Shared preset: "+e.message); }
+      let ok=false; try { ok=await writePreset(dest, incoming, incoming.nam||null); } catch(e){ diag("Shared preset: "+e.message); }
       if (ok){ toast("✓ \""+nm+"\" saved to "+sn(dest),"ok"); incoming=null; history.replaceState(null,"",location.pathname+location.search); selectPreset(dest); renderPresetBar(); }
       else { toast("✗ Upload not confirmed","bad"); go.disabled=false; go.textContent="Load into the pedal"; }
     });
@@ -2107,13 +2114,14 @@ function renderIncoming(){
   }
   return c;
 }
-async function writePreset(slot, data){
-  await waitIdle();
+async function writePreset(slot, data, nam){ // nam: 7 values of the NAM block, null = none, undefined = leave what the slot has
+  await waitIdle(); if (nbOk() && nam===undefined) nam=await nbRead(slot);
   const mw=[...HDR, CMD.PRESET, 0x01, slot, ...data, 0xF7];
   output.send(mw); diag("→ 0B 01 "+slot+" ("+mw.length+" B)");
   await sleep(450);
   const r=await request(CMD.PRESET, OP_READ, [slot,0,0,0,0,0,0,0], 1500);
   const rb=r.slice(7,-1); for (let i=0;i<182;i++) if (rb[i]!==data[i]) return false;
+  if (nbOk() && !await nbWrite(slot,nam)) return false;
   names[slot]=presetName(rb); return true;
 }
 async function doRestore(list, btn){
@@ -2122,7 +2130,7 @@ async function doRestore(list, btn){
     for (const [k,p] of list.entries()){
       if (!output) throw new Error("pedal disconnected");
       btn.textContent="Uploading "+(k+1)+" / "+list.length+"…";
-      if (await writePreset(p.dest, bytesOf(p.data))) ok++; else bad.push(sn(p.dest));
+      if (await writePreset(p.dest, bytesOf(p.data), p.nam===undefined?null:p.nam)) ok++; else bad.push(sn(p.dest));
     }
     toast(bad.length ? "✗ Not confirmed: "+bad.join(", ") : "✓ Uploaded: "+ok+(ok===1?" preset":" presets"), bad.length?"bad":"ok");
   } catch(e){ toast("✗ Restore failed: "+e.message,"bad"); diag("Restore: "+e.message); }
@@ -2158,9 +2166,9 @@ function renderBackup(){
     ps.onchange=()=>{ restoreSel=+ps.value; restoreDest=null; refreshBackupCard(); };
     ds.onchange=()=>{ restoreDest=+ds.value; refreshBackupCard(); };
     const dest=+ds.value;
-    const one=confirmButton("Upload one preset","Tap again: overwrite "+sn(dest),()=>doRestore([{dest,data:backup.presets[restoreSel].data}],one));
+    const one=confirmButton("Upload one preset","Tap again: overwrite "+sn(dest),()=>doRestore([{dest,data:backup.presets[restoreSel].data,nam:backup.presets[restoreSel].nam}],one));
     body.append(el("div",{class:"cl"},el("span",{},"ONE PRESET")), ps, ds, one);
-    const all=confirmButton("Restore all ("+backup.presets.length+")","Tap again: overwrite all",()=>doRestore(backup.presets.filter(x=>x.slot<slotCount).map(x=>({dest:x.slot,data:x.data})),all));
+    const all=confirmButton("Restore all ("+backup.presets.length+")","Tap again: overwrite all",()=>doRestore(backup.presets.filter(x=>x.slot<slotCount).map(x=>({dest:x.slot,data:x.data,nam:x.nam})),all));
     body.append(el("div",{class:"cl"},el("span",{},"FULL BACKUP")), all);
     if (backupBusy){ one.disabled=true; all.disabled=true; }
   }
