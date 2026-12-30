@@ -1,7 +1,7 @@
-// ---------- Footswitch layout OPEN and split outputs (NEW LIGHT 32) ----------
+// ---------- Footswitch layout OPEN and split outputs (NEW LIGHT 32, 33) ----------
 // Every switch has a function for a press, one for a hold (0 = hold is off and the press reacts at once) and a set of lights.
 // "15 00 4C 04 0D <switch*3 + 0 press, 1 hold, 2 lights> <bits 7-13> <bits 0-6>", 0E = send the table, 10 <0-4> = copy a ready layout; all three are answered by
-// 4D 03: version, layout, 10 x press, hold, lights as two 7-bit bytes. 0F <0-3> <0/1> = outputs: 0 all with IR, 1 jack, 2 XLR, 3 SEND without IR, and the other wiring.
+// 4D 03: version, layout, 10 x press, hold, lights as two 7-bit bytes. 0F <0-3> <0/1> = outputs: 0 original (nothing changed), 1 jack, 2 XLR, 3 SEND without IR, and the other wiring.
 // Function = type<<10 | argument. Types: 0 off, 1 effects (mask) on/off together, 2 effects each swapped, 3 preset 0-5 = A B C of this and the next bank,
 // 4 fixed preset, 5 bank up, 6 bank down, 7 next, 8 previous preset, 9 tap, 10 tuner, 11 looper.
 const OP_SW=["BANK ▲","REVERB","DELAY","MOD","FX","BANK ▼","A","B","C","BOOST"], OP_POS=[[0,0],[1,0],[2,0],[3,0],[4,0],[0,1],[1,1],[2,1],[3,1],[4,1]];
@@ -85,8 +85,8 @@ function opBody(){
 function opSettings(){ const e=el("div",{id:"opbox"},...opBody()); e.hidden=tp.lay!==4; if (tp.lay===4) opSend(14,0,0); return e; }
 
 // Outputs: where the sound without the IR goes
-const OUT_OPT=["ALL WITH IR","JACK WITHOUT IR","XLR WITHOUT IR","SEND WITHOUT IR"];
-const OUT_NOTE=["XLR and jack play the same sound, with the IR. SEND works as before.","Jack (OUT 1, 2) goes to an amp on stage, XLR with the IR goes to the PA.","XLR without the IR, jack with it.","SEND goes to an amp on stage, XLR and jack both play with the IR. In this setting SEND cannot be used for an effect loop."];
+const OUT_OPT=["ORIGINAL","JACK WITHOUT IR","XLR WITHOUT IR","SEND WITHOUT IR"];
+const OUT_NOTE=["The original routing. XLR and jack play the same sound with the IR, SEND works as before and nothing in the signal is changed.","Jack (OUT 1, 2) goes to an amp on stage, XLR with the IR goes to the PA.","XLR without the IR, jack with it.","SEND goes to an amp on stage, XLR and jack both play with the IR. In this setting SEND cannot be used for an effect loop."];
 function outArt(){
   const m=tp.out, ir=k=>m!==k, W=(x,y,on)=>on?`<rect x="${x-25}" y="${y-13}" width="50" height="26" rx="6" fill="#2f6f4a" stroke="#7fd6a2"/><text x="${x}" y="${y+5}" font-size="13" font-weight="700" fill="#eafff2">IR</text>`:`<line x1="${x-25}" y1="${y}" x2="${x+25}" y2="${y}" stroke="#ffb648" stroke-width="3"/>`;
   const row=(y,on,n,to,c)=>`<path d="M150 90 H175 V${y} H215" fill="none" stroke="${c}" stroke-width="3"/>${W(240,y,on)}<path d="M265 ${y} H305" stroke="${c}" stroke-width="3"/><rect x="305" y="${y-19}" width="185" height="38" rx="8" fill="#0c0e13" stroke="#3b4250"/><text x="316" y="${y-2}" text-anchor="start" font-size="13.5" font-weight="700" fill="#e9edf4">${n}</text><text x="316" y="${y+13}" text-anchor="start" font-size="11" fill="#a9b0bd">${to}</text>`;
@@ -102,5 +102,5 @@ function outSettings(sec){
     el("div",{class:"note"},"Whether XLR and jack can differ depends on how they are wired inside the pedal, and that is not known yet. If both still sound the same, or the wrong one has no IR, try OTHER WIRING. If that does not help either, use SEND WITHOUT IR, which has its own output."));
   paint();
   return [sec("OUTPUTS"), pic, renderControl({label:"OUTPUTS",kind:"select",options:OUT_OPT},tp.out,v=>{ tp.out=v; paint(); tpSend(15,v,tp.outsw); again(); }), note, wire,
-    el("div",{class:"note"},"Blocks behind the CAB stay in both sounds: EQ is exact, repeats of DELAY and REVERB keep the tone of the IR. Put MOD in front of the CAB if you use a strong vibrato or tremolo on stage.")];
+    el("div",{class:"note"},"Without the IR you get the whole sound with all effects, just as if CAB was off. In the split settings the pedal itself works out the IR at the very end; your chain on the screen stays as it is and the sound with the IR stays the same, about 1 ms later. Only when BST, FX, a MOD synth or SHIMMER stands behind the CAB, the CAB keeps its place and what plays behind it keeps the tone of the IR.")];
 }

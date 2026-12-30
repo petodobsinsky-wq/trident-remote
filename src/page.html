@@ -934,6 +934,7 @@ function latParts(){ // what the pedal really does now
 function latText(){
   const L=latParts(); if (!L) return ["Latency –","The pedal has not measured the link between its processors yet."];
   const p=["AMP "+ms28(L.amp)]; if (L.d) p.push("DRIVE +"+ms28(L.d)); if (L.c) p.push("CAB +"+ms28(L.c));
+  if (tp.out && L.c) return ["Latency "+ms28(L.sum)+" ms", p.join(" · ")+" ms. Split outputs: this is the sound with the IR, the one without it takes "+ms28(L.sum-L.c)+" ms."];
   return ["Latency "+ms28(L.sum)+" ms", L.d||L.c ? p.join(" · ")+" ms. Everything linked: "+ms28(L.amp)+" ms." : "Each separate block adds "+ms28(L.T)+" ms."];
 }
 function latPaint(e=$("latbox")){ if (!e || !path28()) return; const L=latParts(), t=latText(), k=t.join("|"); if (e.dataset.k===k) return; e.dataset.k=k;
