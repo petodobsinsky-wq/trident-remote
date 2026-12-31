@@ -24,7 +24,7 @@ const ver20=d=>d[0]>=20 && d.length>12; // state of the NAM drive: 1 plays, 2 pa
 function tpReply(m){
   const d=m.slice(6,-1); if (cfw && m[5]===4){ nbReply(d); return; } if (cfw && m[5]===5){ nbRec(d); return; } if (d.length<12 || !cfw) return; if (d.length>=62 && m[5]===3){ opReply(d); return; }
   const old=tp; tp={mode:d[1],bpm:d[2]*128+d[3],follow:d[4],note:d[5],amp:d[6],ampMax:d[7],fx:d[8],fxMax:d[9],win:d[10], drv:ver20(d)?d[12]:0, v21:d[0]>=21&&d.length>14, tap:d[13]||0, eff:d[14]||0, v25:d[0]>=25&&d.length>16, five:d[15]||0, base:d[16]||0,
-    v27:d[0]>=27&&d.length>22, lay:d.length>22?d[17]:d[15]?1:0, as:[...(d.length>22?[d[18]<<7|d[19],d[20]<<7|d[21]]:[2,4]),...(d.length>30?[d[26]<<7|d[27],d[28]<<7|d[29]]:[256,512])], v30:d[0]>=30&&d.length>30, tails:d.length>30&&!!(d[30]&1), kv:d.length>22?d[22]:0, v32:d[0]>=32&&d.length>31, out:d.length>31?d[31]&3:0, outsw:d.length>31?d[31]>>2&1:0,
+    v27:d[0]>=27&&d.length>22, lay:d.length>22?d[17]:d[15]?1:0, as:[...(d.length>22?[d[18]<<7|d[19],d[20]<<7|d[21]]:[2,4]),...(d.length>30?[d[26]<<7|d[27],d[28]<<7|d[29]]:[256,512])], v30:d[0]>=30&&d.length>30, tails:d.length>30&&!!(d[30]&1), kv:d.length>22?d[22]:0, v32:d[0]>=32&&d.length>31, v36:d[0]>=36&&d.length>31, out:d.length>31?d[31]&3:0,
     v29:d[0]>=29, trip:d[0]>=28&&d.length>25?d[24]<<7|d[25]:0, dApart:d.length>25&&!!(d[23]&4), cApart:d.length>25&&!!(d[23]&8)};
   if (old && blob && (old.tap!==tp.tap || (tp.tap && old.eff!==tp.eff)) && !isTouching() && !(document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type!=="range")) render(curSlot);
   if (old && old.drv!==tp.drv && typeof refreshNam==="function") refreshNam();
@@ -33,8 +33,12 @@ function tpReply(m){
   if (old && old.base!==tp.base) opPaint();
   tpLoad(); swPaint(); latPaint(); if (d[0]>=35) nbAsk();
 }
+let loadShown="";
+function missBody(){ const n=nb?nb.miss:0, b=el("button",{type:"button"},"Clear"); b.onclick=()=>{ tpSend(18,12); };
+  return [el("div",{class:"note"+(n?" warn":"")},n?"⚠ The effects processor missed "+(n>=9999?"more than 9999":n)+(n===1?" block":" blocks")+" of 0.17 ms, highest load "+nb.top+" %. Each one can be heard as a crackle.":"No missed block"+(nb&&nb.top?", highest load "+nb.top+" %":"")+". Even an overload too short for the bars above is counted here."),b]; }
 function tpLoad(){
   const e=$("dsp"); if (!e) return; e.hidden=!tpOk(); if (e.hidden) return;
+  const lp2=$("loadpic"); if (lp2){ const h=loadArt(); if (h!==loadShown) lp2.innerHTML=loadShown=h; }
   const v=x=>x>=127?"–":x+" %", top=Math.max(tp.ampMax>=127?0:tp.ampMax,tp.fxMax), t="AMP "+v(tp.amp)+" · FX "+v(tp.fx)+"  (max "+v(tp.ampMax)+" / "+v(tp.fxMax)+")"+(tp.drv===2?" · NAM DRIVE PAUSED":"");
   if (t!==tpShown){ tpShown=t; e.textContent=t; e.className="dsp"+(top>=90||tp.drv===2?" bad":top>=80?" mid":""); }
 }
@@ -99,10 +103,10 @@ function tempoSettings(sec){
   if (!tpOk()) return [];
   const c={label:"TEMPO",kind:"select",options:["PRESET – every preset has its own","GLOBAL – one tempo for all presets"]};
   const t={label:"TEMPO CONTROLS",kind:"select",options:["DLY – only the delay","DLY + MOD – the modulation too"]};
-  return [sec("TEMPO"), renderControl(c,tp.mode,v=>{ tpSend(1,v); tpSend(0); scheduleRead(300); }), ...(tp.v21?[renderControl(t,tp.tap,v=>{ tpSend(6,v); tpSend(0); scheduleRead(300); }),
+  return [sec("TEMPO"), picBox("tempopic",tempoArt()), renderControl(c,tp.mode,v=>{ tpSend(1,v); tpSend(0); scheduleRead(300); }), ...(tp.v21?[renderControl(t,tp.tap,v=>{ tpSend(6,v); tpSend(0); scheduleRead(300); }),
     el("div",{class:"note"},"It works with both kinds of tempo. PRESET: a tap changes the delay, or the delay and the modulation, of the current preset only. GLOBAL: the same in every preset. A single preset can be left out with SYNC TO TEMPO = OFF in its modulation.")]:[]),
     el("div",{class:"note"},(tp.mode?"Now "+tp.bpm+" BPM. ":"")+"Global: delays, synced modulation, AUTO WAH and the drums share one tempo and the pedal remembers it. The tempo is set by tapping on the pedal, in the delay or in the looper."),
-    sec("PROCESSOR LOAD"), el("div",{class:"note"},"The line under the presets shows how busy the two processors are: AMP runs the amp and cab, FX all other effects. The maximum matters: up to 80 % is fine, above 90 % the sound may crackle. Tap the line to clear the maximum"+(tp.v21?"; it also starts again when you change the preset.":"."))];
+    sec("PROCESSOR LOAD"), picBox("loadpic",loadArt()), ...(tp.v36?[el("div",{id:"missbox"},...missBody())]:[]), el("div",{class:"note"},"The line under the presets shows how busy the two processors are: AMP runs the amp and cab, FX all other effects. The maximum matters: up to 80 % is fine, above 90 % the sound may crackle. Tap the line to clear the maximum"+(tp.v21?"; it also starts again when you change the preset.":"."))];
 }
 // ---------- Footswitch layout (NEW LIGHT 25, 27) ----------
 // 5 switches: A B C play the bank, BANK DOWN and BANK UP play A and B of the next one. 6 switches: REVERB DELAY MOD play A B C of the next bank,
@@ -137,7 +141,7 @@ const SW_NOTE=["The switches work as NUX made them.",
   "A B C play the bank, BANK ▼ and ▲ play A and B of the next one. They react when you lift your foot, because a hold (0.6 s) changes the bank; A, B or C confirm it.",
   "The bottom row plays the bank, REVERB, DELAY and MOD above it play A B C of the next one. BANK ▲ ▼ change the bank, any of the six switches confirms it. Holding BOOST still opens the tuner and holding FX the looper; in the looper the top row controls the loop. DELAY no longer taps the tempo in this mode.",
   "Presets as with 6: A B C and above them REVERB, DELAY and MOD = A B C of the next bank. BOOST, FX, BANK ▲ and BANK ▼ switch the effects you choose below. Hold BANK (0.6 s) to change the bank, any of the six preset switches confirms it. A tap on BANK works when you lift your foot.",
-  "Your own layout. Tap a switch in the picture and choose what it does when pressed, when held, and which lights belong to it. With HOLD off it reacts at once."];
+  "Ten free switches. Put any preset, effect, bank, tap, tuner or looper on a press and something else on a hold, up to 20 presets at once. Leave the hold off and the switch reacts at once."];
 function swSettings(sec){
   if (!tpOk() || !tp.v25) return [];
   const pic=el("div",{class:"artbox setart",id:"swpic"}); pic.innerHTML=swShown=tp.lay===4?"":swArt(); pic.hidden=tp.lay===4;
@@ -152,8 +156,8 @@ function swSettings(sec){
   const sets=el("div",{id:"swsets"}, el("div",{class:"cl"},el("span",{},"EFFECTS TURNED ON AND OFF BY EACH SWITCH")), row(0,"BOOST"), row(1,"FX"), ...(tp.v30?[row(2,"BANK ▲"),row(3,"BANK ▼")]:[]),
     el("div",{class:"note"},"Choose one block or more for each switch. The first press turns all of them on, the next one turns them off. The light is on when all of them are on. The choice is the same for all presets."));
   sets.hidden=tp.lay<2||tp.lay>3; sets.querySelectorAll(".swset.bank").forEach(x=>{ x.hidden=tp.lay!==3; });
-  const tl=tp.v30?[sec("PRESET TAILS"), renderControl({label:"PRESET TAILS",kind:"toggle",min:0,max:1},tp.tails?1:0,v=>{ tp.tails=!!v; tpSend(12,v?1:0); again(); }),
+  const tp_=picBox("tailpic",tailsArt(tp.tails)), kvp=picBox("kvpic",kvArt(tp.kv)), tl=tp.v30?[sec("PRESET TAILS"), tp_, renderControl({label:"PRESET TAILS",kind:"toggle",min:0,max:1},tp.tails?1:0,v=>{ tp.tails=!!v; tp_.innerHTML=tailsArt(tp.tails); tpSend(12,v?1:0); again(); }),
     el("div",{class:"note"},"On: after a preset switch the old delay and reverb ring out with their own sound while the new preset already plays. Off: they are cut. Repeats that would never end fade out after 12 seconds, and if the processor runs out of time the tail is shortened.")]:[];
-  return [...out, sets, ...(tp.v32?[opSettings()]:[]), ...nbSwitches(sec), ...tl, ...outSettings(sec), sec("KNOBS ON THE PEDAL"), renderControl({label:"KNOB VIEW",kind:"toggle",extra:true,min:0,max:1},tp.kv?1:0,v=>{ tp.kv=v?1:0; tpSend(10,tp.kv); again(); }),
+  return [...out, sets, ...(tp.v32?[opSettings()]:[]), ...nbSwitches(sec), ...tl, ...outSettings(sec), sec("KNOBS ON THE PEDAL"), kvp, renderControl({label:"KNOB VIEW",kind:"toggle",extra:true,min:0,max:1},tp.kv?1:0,v=>{ tp.kv=v?1:0; kvp.innerHTML=kvArt(tp.kv); tpSend(10,tp.kv); again(); }),
     el("div",{class:"note"},"Turn a knob of AMP, FX, MOD, DELAY or REVERB and the pedal shows that page with the value moving. After 5 seconds it goes back by itself; a preset switch closes it at once. The small square on a knob marks the saved value.")];
 }

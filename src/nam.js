@@ -64,7 +64,9 @@ function namHasCab(w){
   return 10*Math.log10(band(7000,9000)/band(1000,3000))<-16;
 }
 const namCab=o=>o.gear==="amp-cab" || ((!o.gear||o.gear==="experimental") && !!o.cab); // the stated type wins, also for slots stored earlier
-const NAM_IN=0.22041, NAM_REF=12; // level in front of the model as in the NUX MG-30; reference input 12 dBu
+// Measured on the pedal, 30 Dec 2026: a DRY OUT recording at RECORDING LEVEL 50 reaches full scale at about +7 dBu (±1.5 dB). In front of the model
+// the pedal multiplies that signal by 1.7965 (its input trim) and by 0.22041, so +7 dBu arrive there as -8.05 dBFS.
+const NAM_IN=0.22041, NAM_TRIM=1.7965, PEDAL_DBU=7, NAM_REF=PEDAL_DBU-20*Math.log10(NAM_IN*NAM_TRIM); // 15.05
 function namLevels(w, meta, withCab, drive){ // drive: as loud as the bypassed guitar plus 4 dB; amp: all captures equally loud
   const dbu=Number(meta.input_level_dbu), cal=meta.input_level_dbu!=null && Number.isFinite(dbu) && dbu>-20 && dbu<40;
   const g=cal ? Math.min(10,Math.max(.1,Math.pow(10,(NAM_REF-dbu)/20))) : 1, pre=6400, n=16000, x=new Float32Array(pre+n); let dry=0;
@@ -73,6 +75,7 @@ function namLevels(w, meta, withCab, drive){ // drive: as loud as the bypassed g
   const rms=Math.sqrt(e/y.length); if (!(rms>1e-7) || !Number.isFinite(rms)) throw new Error("the capture gives no sound");
   return {in:g, out:Math.min(500,(drive?1.6*Math.sqrt(dry/y.length):withCab?.06:.075)/rms), dbu:cal?dbu:null};
 }
+const namOld=s=>{ const g=Math.min(10,Math.max(.1,Math.pow(10,(NAM_REF-s.dbu)/20))); return s.in>0 && 20*Math.log10(g/s.in)>1; };
 const ascii=(s,n)=>String(s||"").normalize("NFKD").replace(/[^\x20-\x7E]/g,"").replace(/\s+/g," ").trim().slice(0,n);
 function namFile(slot, w, lv, info){ // w=null clears the slot
   const f=new Uint8Array(NAM_FILE), dv=new DataView(f.buffer), str=(o,s,n)=>{ s=ascii(s,n); for (let i=0;i<s.length;i++) f[o+i]=s.charCodeAt(i); };
@@ -191,7 +194,8 @@ async function t3kGetTone(id, want){ // signed in: straight from TONE3000; other
 }
 // Browsers on iPhone and iPad (MIDIWeb) open a blank tab for window.open but return no handle to it, so the user is left on about:blank. iPadOS reports itself as a Mac.
 const t3kSameTab=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
-async function t3kBrowse(load, gears){ if (!load || !load.id) load=null;
+const T3K_FILE=location.protocol==="file:"||!location.host, T3K_FILE_TXT="TONE3000 cannot return to a page opened from a file. Open the editor on its web address, or download the .nam file from tone3000.com and use Open .nam file.";
+async function t3kBrowse(load, gears){ if (T3K_FILE){ namSplash=false; refreshNam(T3K_FILE_TXT); return; } if (!load || !load.id) load=null;
   let popup=null; if (!t3kSameTab()){ ses.set("t3kpop","1"); popup=window.open("","t3k_select","width=480,height=720"); ses.set("t3kpop",null); } // opened inside the tap, otherwise browsers block it
   try {
     const v=t3kB64(crypto.getRandomValues(new Uint8Array(32))), st=t3kB64(crypto.getRandomValues(new Uint8Array(16))), ch=t3kB64(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v))));
@@ -256,6 +260,7 @@ function renderNam(i, own){
   if (!slotOk(i)){ box.append(el("div",{class:"note"},"The "+(drv?"NAM drives":"NAM slots")+" need the NEW LIGHT firmware version "+(drv?20:18)+".")); return box; }
   box.append(el("div",{class:"cl"},el("span",{},drv?slotTxt(i):"NAM SLOT "+(i+1)), el("span",{class:"val"}, !s?"":s.empty?"empty":s.name)));
   if (s && !s.empty) box.append(namWho(s,(store.get("t3k-img")||{})[s.tone]));
+  if (s && !s.empty && s.dbu!==null && namOld(s)) box.append(el("div",{class:"note warn"},"⚠ This profile was loaded with the older input level, about 3 dB too low. Load it into the slot again to correct it."));
   if (drv && tp && tp.drv===2) box.append(el("div",{class:"note warn"},"⚠ Paused: "+(lp && lp.ver>=25?"the sound processor has no time left for this drive, so the guitar passes unchanged. Try it with an amp that is not a NAM amp, then switch "+(own||"BST")+" off and on.":"the effects processor has no time left for this drive in the preset, so the guitar passes unchanged. Choose a lighter type in MOD, then switch BST off and on.")));
   if (drv && s && !s.empty && s.gear && s.gear!=="pedal" && s.gear!=="experimental") box.append(el("div",{class:"note"},"This is a capture of an amp. It plays here too, but it belongs in a NAM amp slot."));
   if (!drv && s && !s.empty && namCab(s) && blockState("CAB").enabled){ const b=btn(s.gear==="amp-cab"?"⚠ Full rig: the cab is already in this capture. Tap to turn the CAB off":"This capture may already contain a cab. If it sounds dull, tap to turn the CAB off",()=>sendRow(DATA.blocks.CAB.enableRow,0,"Cab off",{check:b=>!blockStateFrom("CAB",b).enabled})); box.append(b); }
@@ -274,7 +279,7 @@ function renderNam(i, own){
   } else {
     const get=(id,want)=>{ if (store.get("t3k-tok")) t3kGetTone(id,want); else { namSplash={id,want}; refreshNam(""); } };
     if (namLink && t3kKey()) box.append(btn("Get "+(namLink.name||"the linked tone")+" from TONE3000",()=>{ const l=namLink; namLink=null; get(l.id,{model:l.model,name:l.name}); },"pri"));
-    const br=btn("Browse TONE3000",()=>{ if (store.get("t3k-tok")) t3kBrowse(null,drv?"pedal":""); else { namSplash=true; refreshNam(""); } }); br.prepend(el("img",{src:T3K_MARK,alt:"",class:"t3kbtn"})); if (!t3kKey()) br.disabled=true;
+    const br=btn("Browse TONE3000",()=>{ if (T3K_FILE||store.get("t3k-tok")) t3kBrowse(null,drv?"pedal":""); else { namSplash=true; refreshNam(""); } }); br.prepend(el("img",{src:T3K_MARK,alt:"",class:"t3kbtn"})); if (!t3kKey()) br.disabled=true;
     const f=el("input",{type:"file",accept:".nam,application/json",style:"display:none"}); f.onchange=()=>{ if (f.files[0]) namOpenFile(f.files[0]); };
     box.append(el("div",{class:"nambtns"}, br, btn("Open .nam file…",()=>f.click()), s&&!s.empty?(()=>{ const c=confirmButton("Clear","Tap again",()=>namClear(i)); c.classList.remove("pri"); if (namBusy) c.disabled=true; return c; })():[]), f);
     if (!t3kKey()){ const k=el("input",{type:"text",class:"name namname",placeholder:"t3k_pub_…",autocomplete:"off",spellcheck:"false","aria-label":"TONE3000 publishable key"}); box.append(el("div",{class:"note"},"To browse TONE3000, paste your publishable key (TONE3000 → Settings → API Keys, redirect URI "+T3K_REDIRECT+")."), k, btn("Store key on this device",()=>{ const v=k.value.trim(); if (!/^t3k_pub_[\w-]+$/.test(v)){ toast(/^t3k_cs_/.test(v)?"✗ This is the secret key – use the one that starts with t3k_pub_":"✗ The key starts with t3k_pub_","bad"); return; } store.set("t3k-key",v); refreshNam(""); })); }

@@ -16,11 +16,12 @@ const nbSnap=()=>nbOk()&&nb.pre===curSlot?nbGet():undefined, nbDiffers=t=>t&&t.n
 const nbValid=a=>Array.isArray(a)&&a.length===7&&a.every(Number.isInteger)&&(a[0]===0||a[0]===1)&&a[1]>=0&&a[1]<6&&a[2]>=0&&a[2]<11&&a.slice(3).every(x=>x>=0&&x<=100);
 function nbBusyUi(){ const a=document.activeElement; return isTouching() || (a && /^(INPUT|SELECT)$/.test(a.tagName) && a.type!=="range" && a.type!=="checkbox"); }
 function nbReply(d){
-  if (d.length<21 || !cfw) return; const o=nb, n={cfg:d[1],on:d[2],slot:d[3],pos:d[4],p:d.slice(5,9),sw:d[9],md:d[10],tun:d[11],inBst:d[12],act:d[13],bits:d[14]|d[15]<<7|d[16]<<14|d[17]<<21,saved:d[18],at:d[19]-1,pre:d[20]};
+  if (d.length<21 || !cfw) return; const o=nb, n={cfg:d[1],on:d[2],slot:d[3],pos:d[4],p:d.slice(5,9),sw:d[9],md:d[10],tun:d[11],inBst:d[12],act:d[13],lv:d.length>25?d[21]:50,miss:d.length>25?d[22]<<7|d[23]:0,top:d.length>25?d[24]|d[25]<<7:0,bits:d[14]|d[15]<<7|d[16]<<14|d[17]<<21,saved:d[18],at:d[19]-1,pre:d[20]};
   if (o && Date.now()-nbT<250 && isTouching()) return;   // the slider under the finger is newer than this answer
   nb=n; if (op) opMerge();
   if (snapA && snapA.nam===undefined && n.pre===curSlot && abSide==="A") snapA.nam=nbGet();
   if (!blob) return; const k=x=>[x.cfg,x.on,x.slot,x.pos,x.inBst,...x.p].join(), s=x=>[x.sw,x.md,x.tun,x.act,x.bits].join();
+  const mi=$("missbox"); if (mi) mi.replaceChildren(...missBody()); const ol=$("outlv"); if (ol && !isTouching() && (!o || o.lv!==n.lv)) outPaint();
   if ((!o || k(o)!==k(n) || s(o)!==s(n)) && !nbBusyUi()) render(curSlot); updateTools();
 }
 function nbRec(d){ const f=nbWait.get(d[1]); if (f){ nbWait.delete(d[1]); f(d[2]?d.slice(3,10):null); } }
@@ -61,13 +62,13 @@ function nbSwitches(sec){
   if (!nbOk()) return []; const again=()=>setTimeout(()=>{ nbAsk(); refreshSettings(); },160);
   const hold=(s,t)=>(s===1&&t!==0)||(s===3&&t!==1)||s===5;                       // the hold of that switch is free
   const pick=(label,opts,v,dis,f)=>{ const w=renderControl({label,kind:"select",options:opts},v,f); w.querySelectorAll("option").forEach((o,i)=>{ if (dis(i) && i!==v) o.disabled=true; }); return w; };
-  const s=nb.sw, bad=s && nb.md===4 && !hold(s,nb.tun), out=[sec("NAM SWITCH"),
+  const s=nb.sw, bad=s && nb.md===4 && !hold(s,nb.tun), out=[sec("NAM SWITCH"), picBox("nbpic",nbArt()),
     pick("NAM SWITCH",NB_SW,s,i=>i&&nb.md===4&&!hold(i,nb.tun),v=>{ nbSet(7,v); again(); })];
   if (s) out.push(pick("MODE",NB_MD.map((n,i)=>n+(i===4&&!hold(s,nb.tun)?(s===1||s===3?" – move the tuner first":" – only BOOST, MOD, REVERB"):"")),nb.md,i=>i===4&&!hold(s,nb.tun),v=>{ nbSet(8,v); again(); }),
     el("div",{class:"note"+(bad?" warn":"")},bad?"⚠ The tuner is on the same hold, so the NAM switch does nothing now. Move the tuner or choose another mode.":NB_TXT[nb.md]));
   out.push(el("div",{class:"note"},tp.lay<2?"Chooses the footswitch for the NAM block. It works in the layouts ORIGINAL and 5 PRESETS, in every preset the same.":tp.lay===4?"It works in the layouts ORIGINAL and 5 PRESETS. In OPEN add NAM to the effects of any switch above.":"It works in the layouts ORIGINAL and 5 PRESETS. In this one add NAM to the effects of the switches above."));
   const T=["HOLD BOOST","HOLD MOD","BOOST + C"], busy=i=>nb.sw&&nb.md===4&&!hold(nb.sw,i);
-  out.push(sec("TUNER SWITCH"), pick("TUNER SWITCH",T.map((n,i)=>n+(busy(i)?" – NAM is on this hold":"")),nb.tun,busy,v=>{ nbSet(9,v); again(); }),
+  out.push(sec("TUNER SWITCH"), picBox("tunpic",tunArt()), pick("TUNER SWITCH",T.map((n,i)=>n+(busy(i)?" – NAM is on this hold":"")),nb.tun,busy,v=>{ nbSet(9,v); again(); }),
     el("div",{class:"note"},[tp.lay===4?"In OPEN the tuner is where you put it above.":"Hold BOOST for 1 second to open the tuner.","Hold MOD (0.6 s) to open the tuner. A press of MOD then reacts when you lift your foot.","Hold BOOST and press C: the tuner opens, the preset and BST stay as they were. If C comes first, its preset is chosen before the tuner opens."][nb.tun]+(tp.lay===4&&nb.tun===1?" In OPEN the tuner is where you put it above.":"")));
   return out;
 }

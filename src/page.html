@@ -666,7 +666,7 @@ async function readPreset(first){
   const orderChanged = await readOrder();
   const typing = document.activeElement && document.activeElement.classList.contains("name");
   const slotChanged = slot!==curSlot;
-  if (slotChanged || !snapA) { curSlot=slot; resetHistory(); if (nbOk()) nbAsk(); }
+  if (slotChanged || !snapA) { curSlot=slot; resetHistory(); if (nbOk()) nbAsk(); setTimeout(()=>irAsk(slot,true),150); }
   if ((changed || orderChanged || slotChanged) && !isTouching() && !typing && !document.querySelector("button.warn")) render(slot);
   updateTools();
 }
@@ -818,6 +818,7 @@ async function loadNames(){
     if (i%8===7 || i===slotCount-1) renderPresetBar();
   }
   namesLoading=false; renderPresetBar(); diag("Preset list loaded ("+slotCount+")");
+  if (output){ await irAsk(curSlot,true); if (!irLib) irLoadLib(); }
 }
 
 /*ART*/
@@ -1137,7 +1138,7 @@ function pedalShell(id, title, colors, enabled, headExtra){
   let extra=[...headExtra];
   if (orderEdit){
     const sel=headExtra.find(x=>x.matches("select")), nm=headExtra.find(x=>x.classList.contains("mname"));
-    extra=[el("div",{class:"mname"}, sel ? (sel.selectedOptions[0]?.text||"").split(" · ")[0] : (nm?nm.textContent:""))];
+    extra=[el("div",{class:"mname"}, sel ? (sel.selectedOptions[0]?.text||"").split(" · ")[0] : (nm?nm.textContent:"")), ...headExtra.filter(x=>x.matches("label.sw"))];
   }
   const ci = validChain(chain) ? chainIds().indexOf(id) : -1;
   if (orderEdit && ci>=0){
@@ -1164,7 +1165,7 @@ function renderBlock(id){
   });
   let head=[sw];
   const sel=el("select");
-  B.models.forEach(m=>{ if (m.custom && !(m.nam!==undefined?namOk():m.ver?cfw && lp && lp.ver>=m.ver:cfw) && m.id!==st.model) return; const inf=(id==="AMP"&&AMP_INFO[m.id])||(id==="BST"&&BST_INFO[m.id]), ln=m.lib!==undefined&&irLib?irLib[m.lib]:""; sel.append(el("option",{value:m.id}, (m.lib!==undefined?"Library ":"")+m.name+(inf&&inf[0]?" · "+inf[0]:"")+(ln?" · "+ln:""))); });
+  B.models.forEach(m=>{ if (m.custom && !(m.nam!==undefined?namOk():m.ver?cfw && lp && lp.ver>=m.ver:cfw) && m.id!==st.model) return; const inf=(id==="AMP"&&AMP_INFO[m.id])||(id==="BST"&&BST_INFO[m.id]), ln=m.lib!==undefined&&irLib?irLib[m.lib]:""; if (id==="CAB" && m.name==="USER"){ sel.append(el("option",{value:m.id,"data-user":"1"},irUserTxt())); return; } sel.append(el("option",{value:m.id}, (m.lib!==undefined?"Library ":"")+m.name+(inf&&inf[0]?" · "+inf[0]:"")+(ln?" · "+ln:""))); });
   if (!model) sel.append(el("option",{value:st.model},"? ("+st.model+")"));
   sel.value=String(st.model);
   sel.addEventListener("change", ()=>{
@@ -1592,7 +1593,7 @@ async function irSendTo(targets, btn){
       if (!output) throw new Error("pedal disconnected");
       btn.textContent="Sending IR "+(k+1)+" / "+targets.length+"…";
       diag("→ 08 01 "+src+" "+t);
-      try { const r=await request(IR_COPY, 0x01, [src,t,0,0,0,0,0,0], 3000); diag("← "+hx(r)); if (r[6]===src && r[7]===t){ ok++; if (irStoreCache[src]) await irStorePut(t, irStoreCache[src].name, irStoreCache[src].fb); } else bad.push(sn(t)); }
+      try { const r=await request(IR_COPY, 0x01, [src,t,0,0,0,0,0,0], 3000); diag("← "+hx(r)); if (r[6]===src && r[7]===t){ ok++; delete irPre[t]; if (irStoreCache[src]) await irStorePut(t, irStoreCache[src].name, irStoreCache[src].fb); } else bad.push(sn(t)); }
       catch(e){ diag("Send IR to "+sn(t)+": "+e.message); bad.push(sn(t)); }
     }
     diag("IR from preset "+sn(src)+" sent to: "+targets.map(sn).join(", ")+(bad.length?" · not confirmed: "+bad.join(", "):""));
@@ -1602,14 +1603,22 @@ async function irSendTo(targets, btn){
   irBusy=false; refreshIr("");
 }
 function unpack3(a){ const o=[]; for (let i=0;i+2<a.length;i+=3){ const v=(a[i]<<14)|(a[i+1]<<7)|a[i+2]; o.push((v>>8)&0xFF, v&0xFF); } return o; }
+const irNameOf=r=>{ const b=unpack3(r.slice(7,-1)); return b[0]|b[1]<<8|b[2]<<16 ? String.fromCharCode(...b.slice(4,36).filter(x=>x>=32&&x<127)).trim()||"(no name)" : ""; }; // empty slots answer with a line of dashes
+// Name of the IR stored with a preset, straight from the pedal: "09 00 <preset> 00x7", answered like the library (Trident firmware 0x5b2a).
+const irPre={};
+async function irAsk(slot, fresh){
+  if (!output || irBusy || (!fresh && typeof irPre[slot]==="string")) return;
+  let n=null; for (let t=0;t<2 && n===null;t++) try { const r=await request(IR_NAME, OP_READ, [slot,0,0,0,0,0,0,0], 900); if (r[5]===OP_REPLY && r[6]===slot && r.length>=60) n=irNameOf(r); } catch(e){}
+  const ch=irPre[slot]!==n; irPre[slot]=n; if (ch && slot===curSlot && blob){ const o=document.querySelector('#pedals .pedal[data-id="CAB"] select option[data-user]'); if (o) o.textContent=irUserTxt(); if (!irBusy) refreshIr(irProg); }
+}
+const irUserTxt=()=>{ const n=slotKnown?irPre[curSlot]:undefined; return "USER"+(n?" · "+n:n===""?" · empty":""); };
 async function irLoadLib(){
   if (irBusy) return; irBusy=true; const names=[];
   try { await waitIdle();
     for (let i=0;i<IRLIB_N;i++){ refreshIr("Reading IR list… "+(i+1)+"/"+IRLIB_N);
       let r=null; for (let t=0;t<2 && !r;t++){ try { r=await request(IRLIB_NAME, OP_READ, [i,0,0,0,0,0,0,0], 1200); } catch(e){} }
       if (!r){ names.push(null); continue; }
-      const b=unpack3(r.slice(7,-1)), flag=b[0]|(b[1]<<8), nm=String.fromCharCode(...b.slice(4,36).filter(x=>x>=32&&x<127)).trim();
-      names.push(flag||nm ? (nm||"(no name)") : ""); }
+      names.push(irNameOf(r)); }
     irLib=names; if (blob) render(curSlot); diag("IR list: "+names.map((n,i)=>(i+1)+"="+(n===null?"?":n||"—")).join(", "));
   } catch(e){ toast("✗ "+e.message,"bad"); }
   irBusy=false; refreshIr("");
@@ -1692,7 +1701,7 @@ async function irUpload(){
     await irSendData(slot, fb, lib, pct=>refreshIr("Uploading IR… "+pct+" %"));
     const nm=irName(irFile);
     await irSendName(slot, nm, lib);
-    if (!lib) await irStorePut(slot, nm, fb);
+    if (!lib){ await irStorePut(slot, nm, fb); irPre[slot]=nm; }
     const where=lib?"IR library slot "+String(slot+1).padStart(2,"0"):"preset "+sn(slot);
     diag("IR \""+nm+"\" uploaded to "+where);
     toast("✓ IR uploaded to "+where,"ok");
@@ -1714,7 +1723,8 @@ function renderIr(model){
   for (let i=0;i<IRLIB_N;i++){ const n=irLib?irLib[i]:undefined; dest.append(el("option",{value:i},"IR library "+String(i+1).padStart(2,"0")+(n===undefined?"":"  "+(n===null?"?":n||"— empty"))));
   }
   dest.value=String(irDest); dest.onchange=()=>{ irDest=dest.value; refreshIr(""); };
-  const rl=el("button",{type:"button"}, irLib?"Reload IR list":"Load IR list from pedal"); rl.onclick=irLoadLib; if (irBusy) rl.disabled=true;
+  const mine=slotKnown?irPre[curSlot]:undefined; box.append(el("div",{class:"cl",id:"irmine"},el("span",{},"IN PRESET "+sn(curSlot)),el("span",{class:"val"},mine?mine:mine===""?"empty":mine===null?"no answer":"…")));
+  const rl=el("button",{type:"button"}, irLib?"Reload IR list":"Load IR list from pedal"); rl.onclick=()=>{ irLoadLib(); }; if (irBusy) rl.disabled=true;
   box.append(el("div",{class:"cl"},el("span",{},"UPLOAD TO")), dest, rl);
   if (irFile){
     const lib=irDest!=="preset", n=lib?String(+irDest+1).padStart(2,"0"):sn(curSlot), lbl=lib?"to IR library "+n:"to preset "+n;
@@ -1836,7 +1846,8 @@ function renderSettings(){
   const sl=(i,label)=>{ const c={label,min:0,max:100}; return renderControl(c, gset[i], v=>writeGlobal(i,v,label+" = "+v)); };
   body.append(sec("OUTPUT"), pic(A.scene));
   const om={label:"OUTPUT MODE",kind:"select",options:["STUDIO DIRECT","AMP FRONT","AMP REAR"]};
-  body.append(renderControl(om, gset[0], v=>writeGlobal(0,v,"Output = "+om.options[v])));
+  body.append(renderControl(om, gset[0], v=>writeGlobal(0,v,"Output = "+om.options[v])),
+    el("div",{class:"note"},"STUDIO DIRECT leaves the sound as it is. AMP FRONT and AMP REAR turn the CAB off on every output, for a guitar amp or a power amp; AMP FRONT is also 9 dB quieter to suit a guitar input."));
   body.append(pic(A.eq), sl(1,"LOW"), sl(2,"MID"), sl(3,"M-FREQ"), sl(4,"HIGH"));
   body.append(el("div",{class:"note"},"Global output EQ for the selected output mode (50 = flat)."));
   body.append(sec("MIDI"), pic(A.midi));
@@ -1937,7 +1948,7 @@ async function pfWrite(rec, dest, prog){
     await waitIdle();
     await irSendName(dest, rec.ir.name, false);
     await irSendData(dest, rec.ir.fb, false, pct=>prog("IR "+pct+" %"));
-    await irStorePut(dest, rec.ir.name, rec.ir.fb);
+    await irStorePut(dest, rec.ir.name, rec.ir.fb); irPre[dest]=rec.ir.name;
   }
   prog("preset…");
   return await writePreset(dest, rec.data, null);

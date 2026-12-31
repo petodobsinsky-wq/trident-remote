@@ -666,7 +666,7 @@ async function readPreset(first){
   const orderChanged = await readOrder();
   const typing = document.activeElement && document.activeElement.classList.contains("name");
   const slotChanged = slot!==curSlot;
-  if (slotChanged || !snapA) { curSlot=slot; resetHistory(); if (nbOk()) nbAsk(); }
+  if (slotChanged || !snapA) { curSlot=slot; resetHistory(); if (nbOk()) nbAsk(); setTimeout(()=>irAsk(slot,true),150); }
   if ((changed || orderChanged || slotChanged) && !isTouching() && !typing && !document.querySelector("button.warn")) render(slot);
   updateTools();
 }
@@ -818,6 +818,7 @@ async function loadNames(){
     if (i%8===7 || i===slotCount-1) renderPresetBar();
   }
   namesLoading=false; renderPresetBar(); diag("Preset list loaded ("+slotCount+")");
+  if (output){ await irAsk(curSlot,true); if (!irLib) irLoadLib(); }
 }
 
 // ---------- Art: own SVG drawings (inspired by classic shapes; no logos or trademarks) ----------
@@ -2392,7 +2393,9 @@ function namHasCab(w){
   return 10*Math.log10(band(7000,9000)/band(1000,3000))<-16;
 }
 const namCab=o=>o.gear==="amp-cab" || ((!o.gear||o.gear==="experimental") && !!o.cab); // the stated type wins, also for slots stored earlier
-const NAM_IN=0.22041, NAM_REF=12; // level in front of the model as in the NUX MG-30; reference input 12 dBu
+// Measured on the pedal, 30 Dec 2026: a DRY OUT recording at RECORDING LEVEL 50 reaches full scale at about +7 dBu (±1.5 dB). In front of the model
+// the pedal multiplies that signal by 1.7965 (its input trim) and by 0.22041, so +7 dBu arrive there as -8.05 dBFS.
+const NAM_IN=0.22041, NAM_TRIM=1.7965, PEDAL_DBU=7, NAM_REF=PEDAL_DBU-20*Math.log10(NAM_IN*NAM_TRIM); // 15.05
 function namLevels(w, meta, withCab, drive){ // drive: as loud as the bypassed guitar plus 4 dB; amp: all captures equally loud
   const dbu=Number(meta.input_level_dbu), cal=meta.input_level_dbu!=null && Number.isFinite(dbu) && dbu>-20 && dbu<40;
   const g=cal ? Math.min(10,Math.max(.1,Math.pow(10,(NAM_REF-dbu)/20))) : 1, pre=6400, n=16000, x=new Float32Array(pre+n); let dry=0;
@@ -2401,6 +2404,7 @@ function namLevels(w, meta, withCab, drive){ // drive: as loud as the bypassed g
   const rms=Math.sqrt(e/y.length); if (!(rms>1e-7) || !Number.isFinite(rms)) throw new Error("the capture gives no sound");
   return {in:g, out:Math.min(500,(drive?1.6*Math.sqrt(dry/y.length):withCab?.06:.075)/rms), dbu:cal?dbu:null};
 }
+const namOld=s=>{ const g=Math.min(10,Math.max(.1,Math.pow(10,(NAM_REF-s.dbu)/20))); return s.in>0 && 20*Math.log10(g/s.in)>1; };
 const ascii=(s,n)=>String(s||"").normalize("NFKD").replace(/[^\x20-\x7E]/g,"").replace(/\s+/g," ").trim().slice(0,n);
 function namFile(slot, w, lv, info){ // w=null clears the slot
   const f=new Uint8Array(NAM_FILE), dv=new DataView(f.buffer), str=(o,s,n)=>{ s=ascii(s,n); for (let i=0;i<s.length;i++) f[o+i]=s.charCodeAt(i); };
@@ -2519,7 +2523,8 @@ async function t3kGetTone(id, want){ // signed in: straight from TONE3000; other
 }
 // Browsers on iPhone and iPad (MIDIWeb) open a blank tab for window.open but return no handle to it, so the user is left on about:blank. iPadOS reports itself as a Mac.
 const t3kSameTab=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
-async function t3kBrowse(load, gears){ if (!load || !load.id) load=null;
+const T3K_FILE=location.protocol==="file:"||!location.host, T3K_FILE_TXT="TONE3000 cannot return to a page opened from a file. Open the editor on its web address, or download the .nam file from tone3000.com and use Open .nam file.";
+async function t3kBrowse(load, gears){ if (T3K_FILE){ namSplash=false; refreshNam(T3K_FILE_TXT); return; } if (!load || !load.id) load=null;
   let popup=null; if (!t3kSameTab()){ ses.set("t3kpop","1"); popup=window.open("","t3k_select","width=480,height=720"); ses.set("t3kpop",null); } // opened inside the tap, otherwise browsers block it
   try {
     const v=t3kB64(crypto.getRandomValues(new Uint8Array(32))), st=t3kB64(crypto.getRandomValues(new Uint8Array(16))), ch=t3kB64(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v))));
@@ -2584,6 +2589,7 @@ function renderNam(i, own){
   if (!slotOk(i)){ box.append(el("div",{class:"note"},"The "+(drv?"NAM drives":"NAM slots")+" need the NEW LIGHT firmware version "+(drv?20:18)+".")); return box; }
   box.append(el("div",{class:"cl"},el("span",{},drv?slotTxt(i):"NAM SLOT "+(i+1)), el("span",{class:"val"}, !s?"":s.empty?"empty":s.name)));
   if (s && !s.empty) box.append(namWho(s,(store.get("t3k-img")||{})[s.tone]));
+  if (s && !s.empty && s.dbu!==null && namOld(s)) box.append(el("div",{class:"note warn"},"⚠ This profile was loaded with the older input level, about 3 dB too low. Load it into the slot again to correct it."));
   if (drv && tp && tp.drv===2) box.append(el("div",{class:"note warn"},"⚠ Paused: "+(lp && lp.ver>=25?"the sound processor has no time left for this drive, so the guitar passes unchanged. Try it with an amp that is not a NAM amp, then switch "+(own||"BST")+" off and on.":"the effects processor has no time left for this drive in the preset, so the guitar passes unchanged. Choose a lighter type in MOD, then switch BST off and on.")));
   if (drv && s && !s.empty && s.gear && s.gear!=="pedal" && s.gear!=="experimental") box.append(el("div",{class:"note"},"This is a capture of an amp. It plays here too, but it belongs in a NAM amp slot."));
   if (!drv && s && !s.empty && namCab(s) && blockState("CAB").enabled){ const b=btn(s.gear==="amp-cab"?"⚠ Full rig: the cab is already in this capture. Tap to turn the CAB off":"This capture may already contain a cab. If it sounds dull, tap to turn the CAB off",()=>sendRow(DATA.blocks.CAB.enableRow,0,"Cab off",{check:b=>!blockStateFrom("CAB",b).enabled})); box.append(b); }
@@ -2602,7 +2608,7 @@ function renderNam(i, own){
   } else {
     const get=(id,want)=>{ if (store.get("t3k-tok")) t3kGetTone(id,want); else { namSplash={id,want}; refreshNam(""); } };
     if (namLink && t3kKey()) box.append(btn("Get "+(namLink.name||"the linked tone")+" from TONE3000",()=>{ const l=namLink; namLink=null; get(l.id,{model:l.model,name:l.name}); },"pri"));
-    const br=btn("Browse TONE3000",()=>{ if (store.get("t3k-tok")) t3kBrowse(null,drv?"pedal":""); else { namSplash=true; refreshNam(""); } }); br.prepend(el("img",{src:T3K_MARK,alt:"",class:"t3kbtn"})); if (!t3kKey()) br.disabled=true;
+    const br=btn("Browse TONE3000",()=>{ if (T3K_FILE||store.get("t3k-tok")) t3kBrowse(null,drv?"pedal":""); else { namSplash=true; refreshNam(""); } }); br.prepend(el("img",{src:T3K_MARK,alt:"",class:"t3kbtn"})); if (!t3kKey()) br.disabled=true;
     const f=el("input",{type:"file",accept:".nam,application/json",style:"display:none"}); f.onchange=()=>{ if (f.files[0]) namOpenFile(f.files[0]); };
     box.append(el("div",{class:"nambtns"}, br, btn("Open .nam file…",()=>f.click()), s&&!s.empty?(()=>{ const c=confirmButton("Clear","Tap again",()=>namClear(i)); c.classList.remove("pri"); if (namBusy) c.disabled=true; return c; })():[]), f);
     if (!t3kKey()){ const k=el("input",{type:"text",class:"name namname",placeholder:"t3k_pub_…",autocomplete:"off",spellcheck:"false","aria-label":"TONE3000 publishable key"}); box.append(el("div",{class:"note"},"To browse TONE3000, paste your publishable key (TONE3000 → Settings → API Keys, redirect URI "+T3K_REDIRECT+")."), k, btn("Store key on this device",()=>{ const v=k.value.trim(); if (!/^t3k_pub_[\w-]+$/.test(v)){ toast(/^t3k_cs_/.test(v)?"✗ This is the secret key – use the one that starts with t3k_pub_":"✗ The key starts with t3k_pub_","bad"); return; } store.set("t3k-key",v); refreshNam(""); })); }
@@ -2646,7 +2652,7 @@ const ver20=d=>d[0]>=20 && d.length>12; // state of the NAM drive: 1 plays, 2 pa
 function tpReply(m){
   const d=m.slice(6,-1); if (cfw && m[5]===4){ nbReply(d); return; } if (cfw && m[5]===5){ nbRec(d); return; } if (d.length<12 || !cfw) return; if (d.length>=62 && m[5]===3){ opReply(d); return; }
   const old=tp; tp={mode:d[1],bpm:d[2]*128+d[3],follow:d[4],note:d[5],amp:d[6],ampMax:d[7],fx:d[8],fxMax:d[9],win:d[10], drv:ver20(d)?d[12]:0, v21:d[0]>=21&&d.length>14, tap:d[13]||0, eff:d[14]||0, v25:d[0]>=25&&d.length>16, five:d[15]||0, base:d[16]||0,
-    v27:d[0]>=27&&d.length>22, lay:d.length>22?d[17]:d[15]?1:0, as:[...(d.length>22?[d[18]<<7|d[19],d[20]<<7|d[21]]:[2,4]),...(d.length>30?[d[26]<<7|d[27],d[28]<<7|d[29]]:[256,512])], v30:d[0]>=30&&d.length>30, tails:d.length>30&&!!(d[30]&1), kv:d.length>22?d[22]:0, v32:d[0]>=32&&d.length>31, out:d.length>31?d[31]&3:0, outsw:d.length>31?d[31]>>2&1:0,
+    v27:d[0]>=27&&d.length>22, lay:d.length>22?d[17]:d[15]?1:0, as:[...(d.length>22?[d[18]<<7|d[19],d[20]<<7|d[21]]:[2,4]),...(d.length>30?[d[26]<<7|d[27],d[28]<<7|d[29]]:[256,512])], v30:d[0]>=30&&d.length>30, tails:d.length>30&&!!(d[30]&1), kv:d.length>22?d[22]:0, v32:d[0]>=32&&d.length>31, v36:d[0]>=36&&d.length>31, out:d.length>31?d[31]&3:0,
     v29:d[0]>=29, trip:d[0]>=28&&d.length>25?d[24]<<7|d[25]:0, dApart:d.length>25&&!!(d[23]&4), cApart:d.length>25&&!!(d[23]&8)};
   if (old && blob && (old.tap!==tp.tap || (tp.tap && old.eff!==tp.eff)) && !isTouching() && !(document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type!=="range")) render(curSlot);
   if (old && old.drv!==tp.drv && typeof refreshNam==="function") refreshNam();
@@ -2655,8 +2661,12 @@ function tpReply(m){
   if (old && old.base!==tp.base) opPaint();
   tpLoad(); swPaint(); latPaint(); if (d[0]>=35) nbAsk();
 }
+let loadShown="";
+function missBody(){ const n=nb?nb.miss:0, b=el("button",{type:"button"},"Clear"); b.onclick=()=>{ tpSend(18,12); };
+  return [el("div",{class:"note"+(n?" warn":"")},n?"⚠ The effects processor missed "+(n>=9999?"more than 9999":n)+(n===1?" block":" blocks")+" of 0.17 ms, highest load "+nb.top+" %. Each one can be heard as a crackle.":"No missed block"+(nb&&nb.top?", highest load "+nb.top+" %":"")+". Even an overload too short for the bars above is counted here."),b]; }
 function tpLoad(){
   const e=$("dsp"); if (!e) return; e.hidden=!tpOk(); if (e.hidden) return;
+  const lp2=$("loadpic"); if (lp2){ const h=loadArt(); if (h!==loadShown) lp2.innerHTML=loadShown=h; }
   const v=x=>x>=127?"–":x+" %", top=Math.max(tp.ampMax>=127?0:tp.ampMax,tp.fxMax), t="AMP "+v(tp.amp)+" · FX "+v(tp.fx)+"  (max "+v(tp.ampMax)+" / "+v(tp.fxMax)+")"+(tp.drv===2?" · NAM DRIVE PAUSED":"");
   if (t!==tpShown){ tpShown=t; e.textContent=t; e.className="dsp"+(top>=90||tp.drv===2?" bad":top>=80?" mid":""); }
 }
@@ -2721,10 +2731,10 @@ function tempoSettings(sec){
   if (!tpOk()) return [];
   const c={label:"TEMPO",kind:"select",options:["PRESET – every preset has its own","GLOBAL – one tempo for all presets"]};
   const t={label:"TEMPO CONTROLS",kind:"select",options:["DLY – only the delay","DLY + MOD – the modulation too"]};
-  return [sec("TEMPO"), renderControl(c,tp.mode,v=>{ tpSend(1,v); tpSend(0); scheduleRead(300); }), ...(tp.v21?[renderControl(t,tp.tap,v=>{ tpSend(6,v); tpSend(0); scheduleRead(300); }),
+  return [sec("TEMPO"), picBox("tempopic",tempoArt()), renderControl(c,tp.mode,v=>{ tpSend(1,v); tpSend(0); scheduleRead(300); }), ...(tp.v21?[renderControl(t,tp.tap,v=>{ tpSend(6,v); tpSend(0); scheduleRead(300); }),
     el("div",{class:"note"},"It works with both kinds of tempo. PRESET: a tap changes the delay, or the delay and the modulation, of the current preset only. GLOBAL: the same in every preset. A single preset can be left out with SYNC TO TEMPO = OFF in its modulation.")]:[]),
     el("div",{class:"note"},(tp.mode?"Now "+tp.bpm+" BPM. ":"")+"Global: delays, synced modulation, AUTO WAH and the drums share one tempo and the pedal remembers it. The tempo is set by tapping on the pedal, in the delay or in the looper."),
-    sec("PROCESSOR LOAD"), el("div",{class:"note"},"The line under the presets shows how busy the two processors are: AMP runs the amp and cab, FX all other effects. The maximum matters: up to 80 % is fine, above 90 % the sound may crackle. Tap the line to clear the maximum"+(tp.v21?"; it also starts again when you change the preset.":"."))];
+    sec("PROCESSOR LOAD"), picBox("loadpic",loadArt()), ...(tp.v36?[el("div",{id:"missbox"},...missBody())]:[]), el("div",{class:"note"},"The line under the presets shows how busy the two processors are: AMP runs the amp and cab, FX all other effects. The maximum matters: up to 80 % is fine, above 90 % the sound may crackle. Tap the line to clear the maximum"+(tp.v21?"; it also starts again when you change the preset.":"."))];
 }
 // ---------- Footswitch layout (NEW LIGHT 25, 27) ----------
 // 5 switches: A B C play the bank, BANK DOWN and BANK UP play A and B of the next one. 6 switches: REVERB DELAY MOD play A B C of the next bank,
@@ -2759,7 +2769,7 @@ const SW_NOTE=["The switches work as NUX made them.",
   "A B C play the bank, BANK ▼ and ▲ play A and B of the next one. They react when you lift your foot, because a hold (0.6 s) changes the bank; A, B or C confirm it.",
   "The bottom row plays the bank, REVERB, DELAY and MOD above it play A B C of the next one. BANK ▲ ▼ change the bank, any of the six switches confirms it. Holding BOOST still opens the tuner and holding FX the looper; in the looper the top row controls the loop. DELAY no longer taps the tempo in this mode.",
   "Presets as with 6: A B C and above them REVERB, DELAY and MOD = A B C of the next bank. BOOST, FX, BANK ▲ and BANK ▼ switch the effects you choose below. Hold BANK (0.6 s) to change the bank, any of the six preset switches confirms it. A tap on BANK works when you lift your foot.",
-  "Your own layout. Tap a switch in the picture and choose what it does when pressed, when held, and which lights belong to it. With HOLD off it reacts at once."];
+  "Ten free switches. Put any preset, effect, bank, tap, tuner or looper on a press and something else on a hold, up to 20 presets at once. Leave the hold off and the switch reacts at once."];
 function swSettings(sec){
   if (!tpOk() || !tp.v25) return [];
   const pic=el("div",{class:"artbox setart",id:"swpic"}); pic.innerHTML=swShown=tp.lay===4?"":swArt(); pic.hidden=tp.lay===4;
@@ -2774,22 +2784,22 @@ function swSettings(sec){
   const sets=el("div",{id:"swsets"}, el("div",{class:"cl"},el("span",{},"EFFECTS TURNED ON AND OFF BY EACH SWITCH")), row(0,"BOOST"), row(1,"FX"), ...(tp.v30?[row(2,"BANK ▲"),row(3,"BANK ▼")]:[]),
     el("div",{class:"note"},"Choose one block or more for each switch. The first press turns all of them on, the next one turns them off. The light is on when all of them are on. The choice is the same for all presets."));
   sets.hidden=tp.lay<2||tp.lay>3; sets.querySelectorAll(".swset.bank").forEach(x=>{ x.hidden=tp.lay!==3; });
-  const tl=tp.v30?[sec("PRESET TAILS"), renderControl({label:"PRESET TAILS",kind:"toggle",min:0,max:1},tp.tails?1:0,v=>{ tp.tails=!!v; tpSend(12,v?1:0); again(); }),
+  const tp_=picBox("tailpic",tailsArt(tp.tails)), kvp=picBox("kvpic",kvArt(tp.kv)), tl=tp.v30?[sec("PRESET TAILS"), tp_, renderControl({label:"PRESET TAILS",kind:"toggle",min:0,max:1},tp.tails?1:0,v=>{ tp.tails=!!v; tp_.innerHTML=tailsArt(tp.tails); tpSend(12,v?1:0); again(); }),
     el("div",{class:"note"},"On: after a preset switch the old delay and reverb ring out with their own sound while the new preset already plays. Off: they are cut. Repeats that would never end fade out after 12 seconds, and if the processor runs out of time the tail is shortened.")]:[];
-  return [...out, sets, ...(tp.v32?[opSettings()]:[]), ...nbSwitches(sec), ...tl, ...outSettings(sec), sec("KNOBS ON THE PEDAL"), renderControl({label:"KNOB VIEW",kind:"toggle",extra:true,min:0,max:1},tp.kv?1:0,v=>{ tp.kv=v?1:0; tpSend(10,tp.kv); again(); }),
+  return [...out, sets, ...(tp.v32?[opSettings()]:[]), ...nbSwitches(sec), ...tl, ...outSettings(sec), sec("KNOBS ON THE PEDAL"), kvp, renderControl({label:"KNOB VIEW",kind:"toggle",extra:true,min:0,max:1},tp.kv?1:0,v=>{ tp.kv=v?1:0; kvp.innerHTML=kvArt(tp.kv); tpSend(10,tp.kv); again(); }),
     el("div",{class:"note"},"Turn a knob of AMP, FX, MOD, DELAY or REVERB and the pedal shows that page with the value moving. After 5 seconds it goes back by itself; a preset switch closes it at once. The small square on a knob marks the saved value.")];
 }
 // ---------- Footswitch layout OPEN and split outputs (NEW LIGHT 32, 33) ----------
 // Every switch has a function for a press, one for a hold (0 = hold is off and the press reacts at once) and a set of lights.
 // "15 00 4C 04 0D <switch*3 + 0 press, 1 hold, 2 lights> <bits 7-13> <bits 0-6>", 0E = send the table, 10 <0-4> = copy a ready layout; all three are answered by
-// 4D 03: version, layout, 10 x press, hold, lights as two 7-bit bytes. 0F <0-3> <0/1> = outputs: 0 original (nothing changed), 1 jack, 2 XLR, 3 SEND without IR, and the other wiring.
+// 4D 03: version, layout, 10 x press, hold, lights as two 7-bit bytes.
 // Function = type<<10 | argument. Types: 0 off, 1 effects (mask) on/off together, 2 effects each swapped, 3 preset 0-5 = A B C of this and the next bank,
 // 4 fixed preset, 5 bank up, 6 bank down, 7 next, 8 previous preset, 9 tap, 10 tuner, 11 looper.
 const OP_SW=["BANK ▲","REVERB","DELAY","MOD","FX","BANK ▼","A","B","C","BOOST"], OP_POS=[[0,0],[1,0],[2,0],[3,0],[4,0],[0,1],[1,1],[2,1],[3,1],[4,1]];
 const OP_FN=["Nothing","Effects on / off","Swap effects","Preset of the bank","One fixed preset","Bank up","Bank down","Next preset","Previous preset","Tap tempo","Tuner","Looper"];
 const OP_BPR=["A of this bank","B of this bank","C of this bank","A of the next bank","B of the next bank","C of the next bank"];
 const OP_LED=["A","B","C","BOOST","FX","MOD","DELAY","REVERB"], OP_LEDSW=[6,7,8,9,4,3,2,1];   // light -> the switch it sits at
-const OP_READY=["Original","5 presets","6 presets","6 + 4","Original + 2"];
+const OP_READY=["Original","5 presets","6 presets","6 + 4","Original + 2","10 presets","20 presets","Empty"], OP_ORD=()=>tp.v36?[7,5,6,0,1,2,3,4]:[0,1,2,3,4];   // the last three since NEW LIGHT 36
 let op=null, opSel=6, opUndo=null, opBusy=0;   // opBusy: a whole layout is on its way, answers in between show it half done
 const opVal=(t,a)=>t<<10|a, opT=v=>v>>10&15, opA=v=>v&1023;   // bit 14 = NAM belongs to the effects (NEW LIGHT 35)
 const opOk=v=>{ const t=opT(v), a=opA(v); return Number.isInteger(v) && v>=0 && v<0x8000 && (!(v&NBIT) || t===1 || t===2) && t<12 && (t===3?a<6:t===4?a<96:t===1||t===2||a===0); };
@@ -2808,20 +2818,18 @@ function opName(v,short){
 }
 const opPre=v=>opT(v)===4?opA(v):opT(v)===3?((tp.base+(opA(v)>2?1:0))%32)*3+opA(v)%3:null;
 function opArt(){
-  const esc=t=>String(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]), cut=(t,n)=>t.length>n?t.slice(0,n-1)+"…":t, L=op[opSel][2];
-  const one=j=>{ const [p,h]=op[j], [c,r]=OP_POS[j], x=54+98*c, y=r?186:74, on=j===opSel, pr=opPre(p), cur=pr===curSlot, li=OP_LEDSW.indexOf(j), lit=li>=0&&L>>li&1;
-    const t1=opName(p,1), t2=opT(h)?"hold "+opName(h,1):pr!=null?names[pr]||"":"";
-    return `<g class="opsw" data-j="${j}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(OP_SW[j]+": "+opName(p)+(opT(h)?", hold: "+opName(h):""))}" transform="translate(${x} ${y})"><rect x="-48" y="-62" width="96" height="104" rx="9" fill="${on?"rgba(255,182,72,.16)":"transparent"}" stroke="${on?"#ffb648":"transparent"}" stroke-width="1.6"/>`+
-      `<rect x="-44" y="-57" width="88" height="37" rx="6" fill="${cur?"#ffb648":"#0c0e13"}" stroke="${cur?"#ffe0a8":pr!=null?"#6b5a3c":"#343a46"}"/>`+
-      `<text y="${t2?-41:-34}" font-size="${t1.length>11?10.5:t1.length>8?12:14}" font-weight="700" fill="${cur?"#171009":pr!=null?"#ffd9a0":"#dfe4ec"}">${esc(cut(t1,15))}</text>`+(t2?`<text y="-27" font-size="10" fill="${cur?"#171009":"#a9b0bd"}">${esc(cut(t2,16))}</text>`:"")+
-      `<circle r="17" cy="4" fill="#05060a" opacity=".55"/><circle r="15.5" fill="url(#s5r)" stroke="#2a2d33"/><circle r="10" fill="url(#s5c)" stroke="#8d929b" stroke-width=".6"/>`+
-      (li>=0?`<circle class="led${lit?" on":""}" cx="29" cy="-9" r="5.5" fill="${lit?"#ff4a3d":"#3a1c1c"}" stroke="${lit?"#ffb3ab":"#5a3a3a"}"/>`:"")+
-      `<text y="35" font-size="11.5" font-weight="700" fill="#cfd4dd" letter-spacing=".5">${OP_SW[j]}</text></g>`; };
-  return `<svg class="art" viewBox="0 0 500 236" role="group" aria-label="Footswitches, choose one" text-anchor="middle" font-family="${FONT_SANS.replace(/"/g,"'")}"><defs>`+
-    `<linearGradient id="s5p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b303b"/><stop offset="1" stop-color="#171a21"/></linearGradient>`+
+  const esc=t=>String(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]), cut=(t,n)=>t.length>n?t.slice(0,n-1)+"…":t;
+  const chip=(y,tag,v,off)=>{ const pr=opPre(v), cur=pr!=null&&pr===curSlot, t=off?"+ "+tag.toLowerCase():opName(v,1), sub=pr!=null?cut(names[pr]||"",15):"";
+    return `<rect x="-45" y="${y}" width="90" height="36" rx="8" fill="${off?"none":cur?"#ffb648":pr!=null?"#3a2f1c":"#20303c"}" stroke="${off?"#4a5264":cur?"#ffe0a8":pr!=null?"#a98544":"#4f8199"}" ${off?'stroke-dasharray="4 4"':""}/>`+
+      `<text y="${y+(sub?16:23)}" font-size="${off?11.5:t.length>11?10.5:t.length>8?12:15}" font-weight="${off?500:800}" fill="${off?"#7d8594":cur?"#171009":pr!=null?"#ffd9a0":"#cfeafc"}">${esc(cut(t,15))}</text>`+(sub?`<text y="${y+29}" font-size="10" fill="${cur?"#171009":"#c9b48c"}">${esc(sub)}</text>`:"")+(off?"":`<text x="-45" y="${y-3}" font-size="8.5" font-weight="700" text-anchor="start" letter-spacing=".8" fill="#7d8594">${tag}</text>`); };
+  const one=j=>{ const [p,h,l]=op[j], [c,r]=OP_POS[j], x=53+98.5*c, y=r?258:98, on=j===opSel, H=opT(h)>0, L=OP_LED.map((n,i)=>l>>i&1?n:"").filter(Boolean);
+    return `<g class="opsw" data-j="${j}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(OP_SW[j]+": press "+opName(p)+", hold "+(H?opName(h):"off"))}" transform="translate(${x} ${y})"><rect x="-48.5" y="-76" width="97" height="152" rx="12" fill="${on?"rgba(255,182,72,.14)":"rgba(255,255,255,.03)"}" stroke="${on?"#ffb648":"#343b49"}" stroke-width="${on?2:1}"/>`+
+      chip(-58,"PRESS",p,!opT(p))+`<circle r="19" cy="3" fill="url(#s5r)" stroke="#2a2d33"/><circle r="12.5" cy="3" fill="url(#s5c)" stroke="#8d929b" stroke-width=".6"/>`+
+      L.slice(0,3).map((n,i)=>`<circle cx="${29+(i%2)*9}" cy="${-4+i*7}" r="3.6" fill="#ff4a3d" stroke="#ffb3ab" stroke-width=".8"/>`).join("")+chip(34,"HOLD",h,!H)+`</g>`; };
+  return `<svg class="art" viewBox="0 0 500 344" role="group" aria-label="Ten free footswitches, choose one" text-anchor="middle" font-family="${FONT_SANS.replace(/"/g,"'")}"><defs>`+
     `<radialGradient id="s5r" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#e9ecf1"/><stop offset=".55" stop-color="#9aa0aa"/><stop offset="1" stop-color="#4c515a"/></radialGradient>`+
     `<radialGradient id="s5c" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#a9aeb7"/></radialGradient></defs>`+
-    `<rect x="1" y="1" width="498" height="234" rx="14" fill="url(#s5p)" stroke="#3b4250"/>`+OP_SW.map((_,j)=>one(j)).join("")+`</svg>`;
+    `<rect x="1" y="1" width="498" height="342" rx="14" fill="#14171e" stroke="#ffb648" stroke-opacity=".55"/>`+OP_SW.map((_,j)=>one(j)).join("")+`</svg>`;
 }
 // what to watch out for in the whole layout
 function opWarn(){
@@ -2847,11 +2855,13 @@ function opPanel(){
   out.push(el("div",{class:"opttl"},el("b",{},OP_SW[j]),el("span",{},H?"reacts when you lift your foot":"reacts at once")));
   out.push(el("div",{class:"oprow"},el("label",{},"PRESS"),opFnRow(0)));
   const sw=el("button",{type:"button",class:"optg"+(H?" on":""),"aria-pressed":H?"true":"false"},H?"ON":"OFF"); sw.onclick=()=>opSet(j,1,H?0:opVal(j===5?6:j===4?11:j===9?10:5,0));
-  out.push(el("div",{class:"oprow"},el("label",{},"HOLD"),el("div",{class:"ophold"},sw,...(H?[opFnRow(1)]:[el("span",{class:"note"},"Only the press is used.")]))));
+  out.push(el("div",{class:"oprow"},el("label",{},"HOLD"),el("div",{class:"ophold"},sw,...(H?[opFnRow(1)]:[el("span",{class:"note"},"Not used, so the press reacts at once.")]))));
   out.push(el("div",{class:"oprow"},el("label",{},"LIGHTS"),el("div",{class:"swset opled"},...OP_LED.map((n,i)=>{ const b=el("button",{type:"button",class:l>>i&1?"on":"","aria-pressed":l>>i&1?"true":"false"},el("i",{}),n); b.onclick=()=>opSet(j,2,l^1<<i); return b; }))));
-  out.push(el("div",{class:"note"},T===1?"First press: all of them on, next press: all off. The lights are on when all of them are on.":T===2?"Each press turns every chosen effect the other way: what is on goes off and what is off goes on. The lights are on when the first of them is on.":T===3||T===4?"The lights are on when this preset plays.":T===5||T===6?"The lights blink while the new bank waits for a preset.":"The lights are on only while you hold the switch down."));
+  out.push(el("div",{class:"note"},T===1?"First press: all of them on, next press: all off. The lights are on when all of them are on.":T===2?"Each press turns every chosen effect the other way: what is on goes off and what is off goes on. The lights are on when the first of them is on.":T===3||T===4?"The lights are on when this preset plays."+(tp.v36&&H&&opPre(h)!=null?" They blink when the preset of the hold plays.":""):T===5||T===6?"The lights blink while the new bank waits for a preset.":"The lights are on only while you hold the switch down."));
   return out;
 }
+// nothing is assigned yet, the way the pedal starts
+function opFresh(){ return !!op && !!tp.v36 && op.every(x=>!x[0]&&!x[1]); }
 function opPaint(){ const e=$("opbox"); if (!e||!op||!tpOk()) return; const f=document.activeElement, k=f&&e.contains(f)?[...e.querySelectorAll("button,select,.opsw")].indexOf(f):-1; e.replaceChildren(...opBody()); if (k>=0){ const n=[...e.querySelectorAll("button,select,.opsw")][k]; if (n) n.focus({preventScroll:true}); } }
 function opBody(){
   if (!op) return [el("div",{class:"note"},"Reading the switches from the pedal…")];
@@ -2860,32 +2870,32 @@ function opBody(){
   const w=opWarn(), bt=(t,f,c)=>{ const b=el("button",{type:"button",...(c?{class:c}:{})},t); b.onclick=f; return b; }, old=()=>{ opUndo=op.map(x=>x.slice()); };
   const file=el("input",{type:"file",accept:".json,application/json",style:"display:none"});
   file.onchange=async()=>{ try { const t=JSON.parse(await file.files[0].text()), s=t&&t.switches; if (t.type!=="trident-switches"||!Array.isArray(s)||s.length!==10||!s.every(x=>Array.isArray(x)&&x.length===3&&opOk(x[0])&&opOk(x[1])&&Number.isInteger(x[2])&&x[2]>=0&&x[2]<256)) throw new Error("this is not a switch layout"); old(); opAll(s); toast("Layout loaded"); } catch(e){ toast("✗ "+e.message,"bad"); } };
-  return [pic, el("div",{class:"oppan"},...opPanel()), ...(w.length?[el("div",{class:"note opwarn"},...w.map(x=>el("div",{},"⚠ "+x)))]:[]),
-    el("div",{class:"cl"},el("span",{},"START FROM A READY LAYOUT")), el("div",{class:"swset"},...OP_READY.map((n,i)=>bt(n,()=>{ old(); opBusy=0; opSend(16,i,0); if (nbOk()) nbAsk(); toast(n+" copied"); })), ...(opUndo?[bt("↩ Undo",()=>{ const u=opUndo; opUndo=null; opAll(u); },"pri")]:[])),
+  return [...(opFresh()?[el("div",{class:"note warn",id:"opfresh"},el("b",{},"All ten switches are free. "),"Tap any of them and put anything on it: any preset, one or more effects, bank, tap tempo, tuner or looper. A hold can do something else, or stay off.")]:[]), pic, el("div",{class:"oppan"},...opPanel()), ...(w.length?[el("div",{class:"note opwarn"},...w.map(x=>el("div",{},"⚠ "+x)))]:[]),
+    el("div",{class:"cl"},el("span",{},"OR START FROM A READY LAYOUT")), el("div",{class:"swset"},...OP_ORD().map(i=>[OP_READY[i],i]).map(([n,i])=>bt(n,()=>{ old(); opBusy=0; opSend(16,i,0); if (nbOk()) nbAsk(); toast(n+" copied"); })), ...(opUndo?[bt("↩ Undo",()=>{ const u=opUndo; opUndo=null; opAll(u); },"pri")]:[])),
     el("div",{class:"swset"}, bt("Save layout to a file",()=>shareFile(JSON.stringify({type:"trident-switches",version:1,switches:op}),"trident-switches.json","application/json")), bt("Load layout…",()=>file.click()), file),
     el("div",{class:"note"},"The layout is the same for all presets and the pedal keeps it. On the pedal: GLOBAL → OPEN SWITCHES, step on a switch and choose with SELECT and PARAM.")];
 }
 function opSettings(){ const e=el("div",{id:"opbox"},...opBody()); e.hidden=tp.lay!==4; if (tp.lay===4) opSend(14,0,0); return e; }
 
-// Outputs: where the sound without the IR goes
-const OUT_OPT=["ORIGINAL","JACK WITHOUT IR","XLR WITHOUT IR","SEND WITHOUT IR"];
-const OUT_NOTE=["The original routing. XLR and jack play the same sound with the IR, SEND works as before and nothing in the signal is changed.","Jack (OUT 1, 2) goes to an amp on stage, XLR with the IR goes to the PA.","XLR without the IR, jack with it.","SEND goes to an amp on stage, XLR and jack both play with the IR. In this setting SEND cannot be used for an effect loop."];
-function outArt(){
-  const m=tp.out, ir=k=>m!==k, W=(x,y,on)=>on?`<rect x="${x-25}" y="${y-13}" width="50" height="26" rx="6" fill="#2f6f4a" stroke="#7fd6a2"/><text x="${x}" y="${y+5}" font-size="13" font-weight="700" fill="#eafff2">IR</text>`:`<line x1="${x-25}" y1="${y}" x2="${x+25}" y2="${y}" stroke="#ffb648" stroke-width="3"/>`;
-  const row=(y,on,n,to,c)=>`<path d="M150 90 H175 V${y} H215" fill="none" stroke="${c}" stroke-width="3"/>${W(240,y,on)}<path d="M265 ${y} H305" stroke="${c}" stroke-width="3"/><rect x="305" y="${y-19}" width="185" height="38" rx="8" fill="#0c0e13" stroke="#3b4250"/><text x="316" y="${y-2}" text-anchor="start" font-size="13.5" font-weight="700" fill="#e9edf4">${n}</text><text x="316" y="${y+13}" text-anchor="start" font-size="11" fill="#a9b0bd">${to}</text>`;
-  const g="#7fd6a2", o="#ffb648", R=[["XLR",ir(2)],["OUT 1, 2 (JACK)",ir(1)],...(m===3?[["SEND",false]]:[])], Y=R.length===3?[34,90,146]:[58,122];
-  return `<svg class="art" viewBox="0 0 500 180" role="img" aria-label="Outputs" text-anchor="middle" font-family="${FONT_SANS.replace(/"/g,"'")}"><rect x="1" y="1" width="498" height="178" rx="14" fill="#1b1f28" stroke="#3b4250"/><rect x="14" y="62" width="136" height="56" rx="10" fill="#262c38" stroke="#4a5264"/><text x="82" y="86" font-size="14" font-weight="700" fill="#e9edf4">AMP</text><text x="82" y="104" font-size="11" fill="#a9b0bd">and all effects</text>`+
-    R.map(([n,on],i)=>row(Y[i],on,n,on?"with IR: PA, monitors":"no IR: amp and cab on stage",on?g:o)).join("")+`</svg>`;
+// Outputs: where the sound without the IR goes. NEW LIGHT 36: 0F <0 original, 1 left with and right without IR, 2 SEND without IR>, 12 0B <0-100> = its level.
+const OUT_OPT=["ORIGINAL","L/R SPLIT","SEND WITHOUT IR"];
+const OUT_NOTE=["The original routing. Every output plays the same sound with the IR, SEND works as before and nothing in the signal is changed.",
+  "Left (XLR L or OUT 1) plays in mono with the IR: to the PA. Right (OUT 2 or XLR R) plays in mono without the IR: to an amp on stage. XLR L and OUT 1 always play the same, so leave OUT 1 and XLR R empty.",
+  "XLR and jack play in stereo with the IR: to the PA. SEND plays in mono without the IR: to an amp on stage. SEND cannot be used for an effect loop in this setting."];
+function outWarn(){ return tp.out&&gset&&gset[0]>0 ? "⚠ OUTPUT MODE is "+["STUDIO DIRECT","AMP FRONT","AMP REAR"][gset[0]]+", which turns the CAB off on every output. Set it to STUDIO DIRECT below, otherwise the PA gets no IR either." : ""; }
+function outPaint(){ const e=$("outbox"); if (e) e.replaceChildren(...outBody()); }
+function outBody(){
+  const again=()=>setTimeout(()=>tpSend(0),150), w=outWarn(), lv=nb?nb.lv:50;
+  const L=renderControl({label:tp.out===1?"LEVEL OF THE RIGHT SIDE":"LEVEL OF SEND",min:0,max:100},lv,v=>{ if (nb) nb.lv=v; nbT=Date.now(); tpSend(18,11,v); }); L.id="outlv";
+  return [picBox("outpic",outArt36()), renderControl({label:"OUTPUTS",kind:"select",options:OUT_OPT},tp.out,v=>{ tp.out=v; tpSend(15,v); outPaint(); again(); }), el("div",{class:"note"},OUT_NOTE[tp.out]), ...(w?[el("div",{class:"note warn"},w)]:[]),
+    ...(tp.out?[L, el("div",{class:"note"},tp.out===1?"50 is as loud as the left side. Turn it down if the amp input distorts.":"50 is as loud as SEND of the S/R block at 50, 100 is 16 dB more. Start at 50, so that the amp input does not distort."),
+      el("div",{class:"note"},"Without the IR you get the whole sound with all effects, just as if CAB was off. The pedal works out the IR at the very end; your chain on the screen stays as it is, and the side with the IR comes about 1 ms later. Only when BST, FX, a MOD synth or SHIMMER stands behind the CAB, the CAB keeps its place and what plays behind it keeps the tone of the IR.")]:[])];
 }
 function outSettings(sec){
   if (!tp.v32) return [];
-  const pic=el("div",{class:"artbox setart",id:"outpic"}), note=el("div",{class:"note"}), wire=el("div",{}), again=()=>setTimeout(()=>tpSend(0),150);
-  const paint=()=>{ pic.innerHTML=outArt(); note.textContent=OUT_NOTE[tp.out]; wire.hidden=tp.out!==1&&tp.out!==2; };
-  wire.append(renderControl({label:"OTHER WIRING",kind:"toggle",min:0,max:1},tp.outsw?1:0,v=>{ tp.outsw=v?1:0; tpSend(15,tp.out,tp.outsw); again(); }),
-    el("div",{class:"note"},"Whether XLR and jack can differ depends on how they are wired inside the pedal, and that is not known yet. If both still sound the same, or the wrong one has no IR, try OTHER WIRING. If that does not help either, use SEND WITHOUT IR, which has its own output."));
-  paint();
-  return [sec("OUTPUTS"), pic, renderControl({label:"OUTPUTS",kind:"select",options:OUT_OPT},tp.out,v=>{ tp.out=v; paint(); tpSend(15,v,tp.outsw); again(); }), note, wire,
-    el("div",{class:"note"},"Without the IR you get the whole sound with all effects, just as if CAB was off. In the split settings the pedal itself works out the IR at the very end; your chain on the screen stays as it is and the sound with the IR stays the same, about 1 ms later. Only when BST, FX, a MOD synth or SHIMMER stands behind the CAB, the CAB keeps its place and what plays behind it keeps the tone of the IR.")];
+  if (tp.v36) return [sec("OUTPUTS"), el("div",{id:"outbox"},...outBody())];
+  const b=el("button",{type:"button"},"Set the outputs to ORIGINAL"); b.onclick=()=>{ tp.out=0; tpSend(15,0); setTimeout(()=>{ tpSend(0); refreshSettings(); },200); };
+  return [sec("OUTPUTS"), el("div",{class:"note"+(tp.out?" warn":"")},(tp.out?"⚠ ":"")+"Separate outputs need NEW LIGHT 36. In older versions the sound without the IR still contained some of it."), ...(tp.out?[b]:[])];
 }
 // ---------- NAM DRIVE as a block of its own, NAM SWITCH and TUNER SWITCH (NEW LIGHT 35) ----------
 // The pedal keeps the block next to the preset, not in its 182 bytes. "15 00 4C 04 12 <field> <value>": 0 on, 1 slot 0-5, 2 place 0-10 (how many
@@ -2905,11 +2915,12 @@ const nbSnap=()=>nbOk()&&nb.pre===curSlot?nbGet():undefined, nbDiffers=t=>t&&t.n
 const nbValid=a=>Array.isArray(a)&&a.length===7&&a.every(Number.isInteger)&&(a[0]===0||a[0]===1)&&a[1]>=0&&a[1]<6&&a[2]>=0&&a[2]<11&&a.slice(3).every(x=>x>=0&&x<=100);
 function nbBusyUi(){ const a=document.activeElement; return isTouching() || (a && /^(INPUT|SELECT)$/.test(a.tagName) && a.type!=="range" && a.type!=="checkbox"); }
 function nbReply(d){
-  if (d.length<21 || !cfw) return; const o=nb, n={cfg:d[1],on:d[2],slot:d[3],pos:d[4],p:d.slice(5,9),sw:d[9],md:d[10],tun:d[11],inBst:d[12],act:d[13],bits:d[14]|d[15]<<7|d[16]<<14|d[17]<<21,saved:d[18],at:d[19]-1,pre:d[20]};
+  if (d.length<21 || !cfw) return; const o=nb, n={cfg:d[1],on:d[2],slot:d[3],pos:d[4],p:d.slice(5,9),sw:d[9],md:d[10],tun:d[11],inBst:d[12],act:d[13],lv:d.length>25?d[21]:50,miss:d.length>25?d[22]<<7|d[23]:0,top:d.length>25?d[24]|d[25]<<7:0,bits:d[14]|d[15]<<7|d[16]<<14|d[17]<<21,saved:d[18],at:d[19]-1,pre:d[20]};
   if (o && Date.now()-nbT<250 && isTouching()) return;   // the slider under the finger is newer than this answer
   nb=n; if (op) opMerge();
   if (snapA && snapA.nam===undefined && n.pre===curSlot && abSide==="A") snapA.nam=nbGet();
   if (!blob) return; const k=x=>[x.cfg,x.on,x.slot,x.pos,x.inBst,...x.p].join(), s=x=>[x.sw,x.md,x.tun,x.act,x.bits].join();
+  const mi=$("missbox"); if (mi) mi.replaceChildren(...missBody()); const ol=$("outlv"); if (ol && !isTouching() && (!o || o.lv!==n.lv)) outPaint();
   if ((!o || k(o)!==k(n) || s(o)!==s(n)) && !nbBusyUi()) render(curSlot); updateTools();
 }
 function nbRec(d){ const f=nbWait.get(d[1]); if (f){ nbWait.delete(d[1]); f(d[2]?d.slice(3,10):null); } }
@@ -2950,15 +2961,70 @@ function nbSwitches(sec){
   if (!nbOk()) return []; const again=()=>setTimeout(()=>{ nbAsk(); refreshSettings(); },160);
   const hold=(s,t)=>(s===1&&t!==0)||(s===3&&t!==1)||s===5;                       // the hold of that switch is free
   const pick=(label,opts,v,dis,f)=>{ const w=renderControl({label,kind:"select",options:opts},v,f); w.querySelectorAll("option").forEach((o,i)=>{ if (dis(i) && i!==v) o.disabled=true; }); return w; };
-  const s=nb.sw, bad=s && nb.md===4 && !hold(s,nb.tun), out=[sec("NAM SWITCH"),
+  const s=nb.sw, bad=s && nb.md===4 && !hold(s,nb.tun), out=[sec("NAM SWITCH"), picBox("nbpic",nbArt()),
     pick("NAM SWITCH",NB_SW,s,i=>i&&nb.md===4&&!hold(i,nb.tun),v=>{ nbSet(7,v); again(); })];
   if (s) out.push(pick("MODE",NB_MD.map((n,i)=>n+(i===4&&!hold(s,nb.tun)?(s===1||s===3?" – move the tuner first":" – only BOOST, MOD, REVERB"):"")),nb.md,i=>i===4&&!hold(s,nb.tun),v=>{ nbSet(8,v); again(); }),
     el("div",{class:"note"+(bad?" warn":"")},bad?"⚠ The tuner is on the same hold, so the NAM switch does nothing now. Move the tuner or choose another mode.":NB_TXT[nb.md]));
   out.push(el("div",{class:"note"},tp.lay<2?"Chooses the footswitch for the NAM block. It works in the layouts ORIGINAL and 5 PRESETS, in every preset the same.":tp.lay===4?"It works in the layouts ORIGINAL and 5 PRESETS. In OPEN add NAM to the effects of any switch above.":"It works in the layouts ORIGINAL and 5 PRESETS. In this one add NAM to the effects of the switches above."));
   const T=["HOLD BOOST","HOLD MOD","BOOST + C"], busy=i=>nb.sw&&nb.md===4&&!hold(nb.sw,i);
-  out.push(sec("TUNER SWITCH"), pick("TUNER SWITCH",T.map((n,i)=>n+(busy(i)?" – NAM is on this hold":"")),nb.tun,busy,v=>{ nbSet(9,v); again(); }),
+  out.push(sec("TUNER SWITCH"), picBox("tunpic",tunArt()), pick("TUNER SWITCH",T.map((n,i)=>n+(busy(i)?" – NAM is on this hold":"")),nb.tun,busy,v=>{ nbSet(9,v); again(); }),
     el("div",{class:"note"},[tp.lay===4?"In OPEN the tuner is where you put it above.":"Hold BOOST for 1 second to open the tuner.","Hold MOD (0.6 s) to open the tuner. A press of MOD then reacts when you lift your foot.","Hold BOOST and press C: the tuner opens, the preset and BST stay as they were. If C comes first, its preset is chosen before the tuner opens."][nb.tun]+(tp.lay===4&&nb.tun===1?" In OPEN the tuner is where you put it above.":"")));
   return out;
+}
+// ---------- Pictures of the custom settings (NEW LIGHT 36) ----------
+const PIC=(h,label,body)=>`<svg class="art" viewBox="0 0 500 ${h}" role="img" aria-label="${label}" text-anchor="middle" font-family="${FONT_SANS.replace(/"/g,"'")}"><rect x="1" y="1" width="498" height="${h-2}" rx="14" fill="#1b1f28" stroke="#3b4250"/>${body}</svg>`;
+const PTX=(x,y,t,s=13,c="#dfe4ec",w=600,a="middle")=>`<text x="${x}" y="${y}" font-size="${s}" fill="${c}" font-weight="${w}" text-anchor="${a}">${t}</text>`;
+const PBOX=(x,y,w,h,f,s,r=7)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" stroke="${s}"/>`;
+const PIR="#7fd6a2", PDRY="#ffb648", PNAM="#a78bea", PMUT="#8f97a6";
+const picBox=(id,html)=>{ const d=el("div",{class:"artbox setart",...(id?{id}:{})}); d.innerHTML=html; return d; };
+// OUTPUTS: which socket carries what
+function outArt36(){
+  const m=tp.out, off=gset&&gset[0]>0, jack=(x,y,n,c,t,sub)=>`<circle cx="${x}" cy="${y}" r="17" fill="#0c0e13" stroke="${c}" stroke-width="3"/>${n.startsWith("XLR")?[[-6,-4],[6,-4],[0,6]].map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="2.6" fill="${c}"/>`).join(""):`<circle cx="${x}" cy="${y}" r="7" fill="#1b1f28" stroke="${c}"/>`}`+PTX(x,y-26,n,12.5,"#e9edf4",700)+PTX(x,y+36,t,12,c,700)+(sub?PTX(x,y+51,sub,11,PMUT,500):"");
+  const w=off?["NO IR",PDRY]:["WITH IR",PIR], d=["NO IR",PDRY], e=["leave empty",PMUT]; let R;
+  if (m===1) R=[["XLR L",w,"to the PA"],["OUT 1",e,"same as XLR L"],["XLR R",e,"same as OUT 2"],["OUT 2",d,"to the stage amp"],["SEND",["FX LOOP",PMUT],"as usual"]];
+  else if (m===2) R=[["XLR L",w,"to the PA"],["XLR R",w,"to the PA"],["OUT 1",w,"same as XLR L"],["OUT 2",w,"same as XLR R"],["SEND",d,"to the stage amp"]];
+  else R=[["XLR L",w,"left"],["XLR R",w,"right"],["OUT 1",w,"left"],["OUT 2",w,"right"],["SEND",["FX LOOP",PMUT],"as usual"]];
+  const xs=[52,151,250,349,448];
+  const ph=(c,x)=>`<path d="M${x-13} 172 v-7 a13 13 0 0 1 26 0 v7" fill="none" stroke="#c9ced6" stroke-width="2.5"/><rect x="${x-17}" y="169" width="8" height="15" rx="3" fill="${c[0]}"/><rect x="${x+9}" y="169" width="8" height="15" rx="3" fill="${c[1]}"/>`;
+  const pt=off?"Headphones: no IR":m===1?"Headphones: left ear with the IR, right ear without it":"Headphones: with the IR";
+  return PIC(200,"Outputs of the pedal",(m===1?PBOX(6,20,193,120,"rgba(127,214,162,.07)","rgba(127,214,162,.45)",12)+PBOX(202,20,196,120,"rgba(255,182,72,.07)","rgba(255,182,72,.45)",12):"")+R.map(([n,[t,c],s],i)=>jack(xs[i],70,n,c,t,s)).join("")+ph([w[1],m===1?d[1]:w[1]],112)+PTX(142,180,pt,12.5,"#dfe4ec",600,"start"));
+}
+// PRESET TAILS
+function tailsArt(on){
+  const bars=[...Array(38)].map((_,i)=>{ const x=30+i*11.6, sw=i>=13, h=sw?on?56*Math.pow(.88,i-13):0:52+8*Math.sin(i*1.9); return h<2?"":`<rect x="${x}" y="${86-h}" width="7" height="${h}" rx="2.5" fill="${sw?PNAM:"#5f8fd6"}" opacity="${sw?.9:1}"/>`; }).join("");
+  const nw=[...Array(25)].map((_,i)=>{ const h=20+6*Math.sin(i*1.7); return `<rect x="${30+(i+13)*11.6}" y="${128-h}" width="7" height="${h}" rx="2.5" fill="${PDRY}"/>`; }).join("");
+  return PIC(160,"Preset tails "+(on?"on":"off"),bars+nw+`<path d="M178 14 V136" stroke="#e9edf4" stroke-width="1.5" stroke-dasharray="4 4"/>`+PTX(178,152,"preset switch",12,"#e9edf4")+PTX(100,20,"old preset",12.5,"#9fbdea")+PTX(345,20,on?"its delay and reverb ring out":"its delay and reverb are cut",12.5,on?"#cbb8f5":PMUT)+PTX(345,100,"new preset plays at once",12.5,"#ffd9a0"));
+}
+// NAM SWITCH: what each mode does, step by step
+function nbArt(){
+  const s=nb.sw, E=["FX","BST","FX","MOD","DLY","RVB"][s]||"FX", X=[["TOGETHER",["p","p","p"],[[0,0],[1,1],[0,0],[1,1]]],["INSTEAD",["p","p","p"],[[1,0],[1,1],[1,0],[1,1]]],["SWAP",["p","p","p"],[[1,0],[0,1],[1,0],[0,1]]],["CYCLE",["p","p","p"],[[0,0],[1,0],[0,1],[0,0]]],["HOLD",["p","h","p"],[[0,0],[1,0],[1,1],[0,1]]]];
+  const chip=(x,y,t,on,c)=>PBOX(x,y,37,21,on?c:"#0c0e13",on?c:"#3b4250",5)+PTX(x+18.5,y+15,t,11.5,on?"#14101f":"#69717f",700);
+  return PIC(32+5*40,"NAM switch modes",X.map(([n,p,st],r)=>{ const y=16+40*r, act=s&&nb.md===r; return (act?PBOX(6,y-6,488,38,"rgba(167,139,234,.16)",PNAM,9):"")+PTX(18,y+18,n,13,act?"#fff":"#aab1be",act?800:600,"start")+
+    st.map(([a,b],i)=>chip(118+100*i,y+2,E,a,"#8fc3a5")+chip(157+100*i,y+2,"NAM",b,PNAM)).join("")+p.map((k,i)=>PTX(207+100*i,y+17,k==="h"?"⟶":"→",k==="h"?15:14,k==="h"?PDRY:"#c9ced6",700)+(k==="h"?PTX(207+100*i,y+4,"hold",9,PDRY,700):"")).join(""); }).join("")+PTX(18,5+5*40+19,s?"Switch: "+NB_SW[s]+". Every arrow is one press.":"The NAM switch is off. Every arrow is one press.",11.5,PMUT,500,"start"));
+}
+// TUNER SWITCH
+function tunArt(){
+  const T=nb.tun, S=[["BANK ▲",0,0],["REVERB",1,0],["DELAY",2,0],["MOD",3,0],["FX",4,0],["BANK ▼",0,1],["A",1,1],["B",2,1],["C",3,1],["BOOST",4,1]], hot=T===0?["BOOST"]:T===1?["MOD"]:["BOOST","C"];
+  return PIC(150,"Tuner switch",S.map(([n,c,r])=>{ const x=44+62*c, y=r?98:38, h=hot.includes(n); return `<circle cx="${x}" cy="${y}" r="${h?19:15}" fill="${h?PDRY:"#2b303b"}" stroke="${h?"#ffe0a8":"#59606d"}" stroke-width="2"/>`+PTX(x,y+(h?36:32),n,10.5,h?"#ffd9a0":PMUT,700); }).join("")+(T===2?`<path d="M249 98 H273" stroke="#ffe0a8" stroke-width="3"/>`:"")+
+    PBOX(352,34,132,64,"#0c0e13","#4a5264",8)+PTX(418,62,"TUNER",17,"#fff",800)+`<path d="M372 82 H464" stroke="#4a5264" stroke-width="2"/><path d="M418 72 V90" stroke="${PIR}" stroke-width="4"/>`+PTX(418,120,T===0?"hold BOOST 1 s":T===1?"hold MOD 0.6 s":"hold BOOST, press C",12.5,"#ffd9a0"));
+}
+// KNOB VIEW
+function kvArt(on){
+  const kn=(x,y,r,v,sv)=>{ const p=(a,q)=>{ const t=(a*2.7-135)*Math.PI/180; return [x+Math.sin(t)*q,y-Math.cos(t)*q]; }, [a,b]=p(v,r-5), [c,d]=p(sv,r+1); return `<circle cx="${x}" cy="${y}" r="${r}" fill="#e9edf4"/><path d="M${x} ${y} L${a} ${b}" stroke="#14171d" stroke-width="3.5" stroke-linecap="round"/>`+(sv!==null?`<rect x="${c-4}" y="${d-4}" width="8" height="8" rx="1.5" fill="${PDRY}" stroke="#14171d" stroke-width="1.5"/>`:""); };
+  return PIC(150,"Knob view "+(on?"on":"off"),`<circle cx="70" cy="68" r="34" fill="#3a404c" stroke="#7b8290" stroke-width="3"/><path d="M70 68 L92 48" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M36 38 A44 44 0 0 1 96 30" fill="none" stroke="${PDRY}" stroke-width="3"/><path d="M100 24 L98 39 L86 30 Z" fill="${PDRY}"/>`+PTX(70,128,"turn a knob",12.5)+PTX(152,75,"→",26,on?PDRY:"#4a5264",800)+
+    PBOX(190,22,292,90,"#0c0e13",on?PDRY:"#4a5264",8)+(on?PTX(214,42,"DLY",13,"#fff",800)+[["TIME",72,40],["FEEDBACK",35,35],["LEVEL",55,55]].map(([n,v,s],i)=>kn(250+86*i,70,17,v,s)+PTX(250+86*i,104,n,10.5,"#dfe4ec",700)).join(""):PTX(336,74,"01A  MY PRESET",18,"#c9ced6",800))+PTX(336,134,on?"its page opens, the yellow square is the saved value":"the display stays as it is",12.5,on?"#ffd9a0":PMUT));
+}
+// TEMPO
+function tempoArt(){
+  const g=tp.mode===1, mod=tp.v21&&tp.tap, pre=(y,n,b)=>PBOX(16,y,150,32,"#262c38","#4a5264")+PTX(28,y+21,n,13,"#e9edf4",700,"start")+(g?"":PTX(156,y+21,b+" BPM",12.5,PDRY,700,"end"));
+  const out=(y,n,on)=>PBOX(384,y,100,32,on?"#2f6f4a":"#0c0e13",on?PIR:"#3b4250")+PTX(434,y+21,n,13,on?"#eafff2":"#69717f",700)+(on?`<path d="M326 75 H350 V${y+16} H380" fill="none" stroke="${PIR}" stroke-width="2.5"/>`:"");
+  return PIC(150,"Tempo",pre(16,"01 A",120)+pre(59,"01 B",92)+pre(102,"01 C",140)+(g?`<path d="M168 32 H186 V118 H168 M168 75 H206" fill="none" stroke="${PDRY}" stroke-width="2.5"/>`:`<path d="M168 32 H206 V60" fill="none" stroke="${PDRY}" stroke-width="2.5"/>`)+
+    `<circle cx="256" cy="75" r="${g?47:40}" fill="#0c0e13" stroke="${PDRY}" stroke-width="3"/>`+PTX(256,g?73:79,g?tp.bpm:"TAP",g?22:17,"#fff",800)+(g?PTX(256,91,"BPM for all",10.5,"#ffd9a0"):PTX(256,133,"each preset its own",12,"#ffd9a0"))+out(26,"DELAY",true)+out(92,"MOD",mod));
+}
+// PROCESSOR LOAD
+function loadArt(){
+  const bar=(y,n,sub,v,mx)=>{ const L=150, W=300, p=x=>L+W*Math.min(110,x)/110, ok=v<127, c=x=>x>=95?"#ff6a5a":x>=88?PDRY:PIR; return PTX(16,y+13,n,14,"#fff",800,"start")+PTX(16,y+28,sub,10.5,PMUT,500,"start")+PBOX(L,y,W,24,"#0c0e13","#3b4250",6)+(ok?`<rect x="${L+2}" y="${y+2}" width="${Math.max(0,p(v)-L-4)}" height="20" rx="4" fill="${c(v)}" opacity=".85"/><rect x="${p(mx)-2}" y="${y-4}" width="4" height="32" rx="2" fill="${c(mx)}"/>`:"")+PTX(p(100),y+38,"100",10,"#ff9d91",700)+`<path d="M${p(100)} ${y-3} V${y+27}" stroke="#ff6a5a" stroke-width="1.5" stroke-dasharray="3 3"/>`+PTX(490,y+17,ok?v+" %":"–",13.5,"#fff",800,"end"); };
+  return PIC(140,"Processor load",bar(20,"AMP","NAM, amp, cab",tp.amp,tp.ampMax)+bar(80,"FX","everything else",tp.fx,tp.fxMax));
 }
 
 // ---------- UI ----------
@@ -3273,7 +3339,7 @@ function pedalShell(id, title, colors, enabled, headExtra){
   let extra=[...headExtra];
   if (orderEdit){
     const sel=headExtra.find(x=>x.matches("select")), nm=headExtra.find(x=>x.classList.contains("mname"));
-    extra=[el("div",{class:"mname"}, sel ? (sel.selectedOptions[0]?.text||"").split(" · ")[0] : (nm?nm.textContent:""))];
+    extra=[el("div",{class:"mname"}, sel ? (sel.selectedOptions[0]?.text||"").split(" · ")[0] : (nm?nm.textContent:"")), ...headExtra.filter(x=>x.matches("label.sw"))];
   }
   const ci = validChain(chain) ? chainIds().indexOf(id) : -1;
   if (orderEdit && ci>=0){
@@ -3300,7 +3366,7 @@ function renderBlock(id){
   });
   let head=[sw];
   const sel=el("select");
-  B.models.forEach(m=>{ if (m.custom && !(m.nam!==undefined?namOk():m.ver?cfw && lp && lp.ver>=m.ver:cfw) && m.id!==st.model) return; const inf=(id==="AMP"&&AMP_INFO[m.id])||(id==="BST"&&BST_INFO[m.id]), ln=m.lib!==undefined&&irLib?irLib[m.lib]:""; sel.append(el("option",{value:m.id}, (m.lib!==undefined?"Library ":"")+m.name+(inf&&inf[0]?" · "+inf[0]:"")+(ln?" · "+ln:""))); });
+  B.models.forEach(m=>{ if (m.custom && !(m.nam!==undefined?namOk():m.ver?cfw && lp && lp.ver>=m.ver:cfw) && m.id!==st.model) return; const inf=(id==="AMP"&&AMP_INFO[m.id])||(id==="BST"&&BST_INFO[m.id]), ln=m.lib!==undefined&&irLib?irLib[m.lib]:""; if (id==="CAB" && m.name==="USER"){ sel.append(el("option",{value:m.id,"data-user":"1"},irUserTxt())); return; } sel.append(el("option",{value:m.id}, (m.lib!==undefined?"Library ":"")+m.name+(inf&&inf[0]?" · "+inf[0]:"")+(ln?" · "+ln:""))); });
   if (!model) sel.append(el("option",{value:st.model},"? ("+st.model+")"));
   sel.value=String(st.model);
   sel.addEventListener("change", ()=>{
@@ -3728,7 +3794,7 @@ async function irSendTo(targets, btn){
       if (!output) throw new Error("pedal disconnected");
       btn.textContent="Sending IR "+(k+1)+" / "+targets.length+"…";
       diag("→ 08 01 "+src+" "+t);
-      try { const r=await request(IR_COPY, 0x01, [src,t,0,0,0,0,0,0], 3000); diag("← "+hx(r)); if (r[6]===src && r[7]===t){ ok++; if (irStoreCache[src]) await irStorePut(t, irStoreCache[src].name, irStoreCache[src].fb); } else bad.push(sn(t)); }
+      try { const r=await request(IR_COPY, 0x01, [src,t,0,0,0,0,0,0], 3000); diag("← "+hx(r)); if (r[6]===src && r[7]===t){ ok++; delete irPre[t]; if (irStoreCache[src]) await irStorePut(t, irStoreCache[src].name, irStoreCache[src].fb); } else bad.push(sn(t)); }
       catch(e){ diag("Send IR to "+sn(t)+": "+e.message); bad.push(sn(t)); }
     }
     diag("IR from preset "+sn(src)+" sent to: "+targets.map(sn).join(", ")+(bad.length?" · not confirmed: "+bad.join(", "):""));
@@ -3738,14 +3804,22 @@ async function irSendTo(targets, btn){
   irBusy=false; refreshIr("");
 }
 function unpack3(a){ const o=[]; for (let i=0;i+2<a.length;i+=3){ const v=(a[i]<<14)|(a[i+1]<<7)|a[i+2]; o.push((v>>8)&0xFF, v&0xFF); } return o; }
+const irNameOf=r=>{ const b=unpack3(r.slice(7,-1)); return b[0]|b[1]<<8|b[2]<<16 ? String.fromCharCode(...b.slice(4,36).filter(x=>x>=32&&x<127)).trim()||"(no name)" : ""; }; // empty slots answer with a line of dashes
+// Name of the IR stored with a preset, straight from the pedal: "09 00 <preset> 00x7", answered like the library (Trident firmware 0x5b2a).
+const irPre={};
+async function irAsk(slot, fresh){
+  if (!output || irBusy || (!fresh && typeof irPre[slot]==="string")) return;
+  let n=null; for (let t=0;t<2 && n===null;t++) try { const r=await request(IR_NAME, OP_READ, [slot,0,0,0,0,0,0,0], 900); if (r[5]===OP_REPLY && r[6]===slot && r.length>=60) n=irNameOf(r); } catch(e){}
+  const ch=irPre[slot]!==n; irPre[slot]=n; if (ch && slot===curSlot && blob){ const o=document.querySelector('#pedals .pedal[data-id="CAB"] select option[data-user]'); if (o) o.textContent=irUserTxt(); if (!irBusy) refreshIr(irProg); }
+}
+const irUserTxt=()=>{ const n=slotKnown?irPre[curSlot]:undefined; return "USER"+(n?" · "+n:n===""?" · empty":""); };
 async function irLoadLib(){
   if (irBusy) return; irBusy=true; const names=[];
   try { await waitIdle();
     for (let i=0;i<IRLIB_N;i++){ refreshIr("Reading IR list… "+(i+1)+"/"+IRLIB_N);
       let r=null; for (let t=0;t<2 && !r;t++){ try { r=await request(IRLIB_NAME, OP_READ, [i,0,0,0,0,0,0,0], 1200); } catch(e){} }
       if (!r){ names.push(null); continue; }
-      const b=unpack3(r.slice(7,-1)), flag=b[0]|(b[1]<<8), nm=String.fromCharCode(...b.slice(4,36).filter(x=>x>=32&&x<127)).trim();
-      names.push(flag||nm ? (nm||"(no name)") : ""); }
+      names.push(irNameOf(r)); }
     irLib=names; if (blob) render(curSlot); diag("IR list: "+names.map((n,i)=>(i+1)+"="+(n===null?"?":n||"—")).join(", "));
   } catch(e){ toast("✗ "+e.message,"bad"); }
   irBusy=false; refreshIr("");
@@ -3828,7 +3902,7 @@ async function irUpload(){
     await irSendData(slot, fb, lib, pct=>refreshIr("Uploading IR… "+pct+" %"));
     const nm=irName(irFile);
     await irSendName(slot, nm, lib);
-    if (!lib) await irStorePut(slot, nm, fb);
+    if (!lib){ await irStorePut(slot, nm, fb); irPre[slot]=nm; }
     const where=lib?"IR library slot "+String(slot+1).padStart(2,"0"):"preset "+sn(slot);
     diag("IR \""+nm+"\" uploaded to "+where);
     toast("✓ IR uploaded to "+where,"ok");
@@ -3850,7 +3924,8 @@ function renderIr(model){
   for (let i=0;i<IRLIB_N;i++){ const n=irLib?irLib[i]:undefined; dest.append(el("option",{value:i},"IR library "+String(i+1).padStart(2,"0")+(n===undefined?"":"  "+(n===null?"?":n||"— empty"))));
   }
   dest.value=String(irDest); dest.onchange=()=>{ irDest=dest.value; refreshIr(""); };
-  const rl=el("button",{type:"button"}, irLib?"Reload IR list":"Load IR list from pedal"); rl.onclick=irLoadLib; if (irBusy) rl.disabled=true;
+  const mine=slotKnown?irPre[curSlot]:undefined; box.append(el("div",{class:"cl",id:"irmine"},el("span",{},"IN PRESET "+sn(curSlot)),el("span",{class:"val"},mine?mine:mine===""?"empty":mine===null?"no answer":"…")));
+  const rl=el("button",{type:"button"}, irLib?"Reload IR list":"Load IR list from pedal"); rl.onclick=()=>{ irLoadLib(); }; if (irBusy) rl.disabled=true;
   box.append(el("div",{class:"cl"},el("span",{},"UPLOAD TO")), dest, rl);
   if (irFile){
     const lib=irDest!=="preset", n=lib?String(+irDest+1).padStart(2,"0"):sn(curSlot), lbl=lib?"to IR library "+n:"to preset "+n;
@@ -3972,7 +4047,8 @@ function renderSettings(){
   const sl=(i,label)=>{ const c={label,min:0,max:100}; return renderControl(c, gset[i], v=>writeGlobal(i,v,label+" = "+v)); };
   body.append(sec("OUTPUT"), pic(A.scene));
   const om={label:"OUTPUT MODE",kind:"select",options:["STUDIO DIRECT","AMP FRONT","AMP REAR"]};
-  body.append(renderControl(om, gset[0], v=>writeGlobal(0,v,"Output = "+om.options[v])));
+  body.append(renderControl(om, gset[0], v=>writeGlobal(0,v,"Output = "+om.options[v])),
+    el("div",{class:"note"},"STUDIO DIRECT leaves the sound as it is. AMP FRONT and AMP REAR turn the CAB off on every output, for a guitar amp or a power amp; AMP FRONT is also 9 dB quieter to suit a guitar input."));
   body.append(pic(A.eq), sl(1,"LOW"), sl(2,"MID"), sl(3,"M-FREQ"), sl(4,"HIGH"));
   body.append(el("div",{class:"note"},"Global output EQ for the selected output mode (50 = flat)."));
   body.append(sec("MIDI"), pic(A.midi));
@@ -4073,7 +4149,7 @@ async function pfWrite(rec, dest, prog){
     await waitIdle();
     await irSendName(dest, rec.ir.name, false);
     await irSendData(dest, rec.ir.fb, false, pct=>prog("IR "+pct+" %"));
-    await irStorePut(dest, rec.ir.name, rec.ir.fb);
+    await irStorePut(dest, rec.ir.name, rec.ir.fb); irPre[dest]=rec.ir.name;
   }
   prog("preset…");
   return await writePreset(dest, rec.data, null);
