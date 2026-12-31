@@ -31,8 +31,10 @@ function tpReply(m){
   if (!old && blob) render(curSlot);
   else if (old && (old.mode!==tp.mode || (tp.mode && (old.bpm!==tp.bpm || old.follow!==tp.follow)))){ if (blob && !isTouching() && !(document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type!=="range")) render(curSlot); scheduleRead(60); }
   if (old && old.base!==tp.base) opPaint();
-  tpLoad(); swPaint(); latPaint(); if (d[0]>=35) nbAsk();
+  tpLoad(); swPaint(); tpPic(); latPaint(); if (d[0]>=35) nbAsk();
 }
+let tpPicShown="";
+function tpPic(){ const e=$("tempopic"); if (!e || !tp) return; const h=tempoArt(); if (h!==tpPicShown) e.innerHTML=tpPicShown=h; } // the picture follows the switches at once, also when they are changed on the pedal
 let loadShown="";
 function missBody(){ const n=nb?nb.miss:0, b=el("button",{type:"button"},"Clear"); b.onclick=()=>{ tpSend(18,12); };
   return [el("div",{class:"note"+(n?" warn":"")},n?"⚠ The effects processor missed "+(n>=9999?"more than 9999":n)+(n===1?" block":" blocks")+" of 0.17 ms, highest load "+nb.top+" %. Each one can be heard as a crackle.":"No missed block"+(nb&&nb.top?", highest load "+nb.top+" %":"")+". Even an overload too short for the bars above is counted here."),b]; }
@@ -103,7 +105,7 @@ function tempoSettings(sec){
   if (!tpOk()) return [];
   const c={label:"TEMPO",kind:"select",options:["PRESET – every preset has its own","GLOBAL – one tempo for all presets"]};
   const t={label:"TEMPO CONTROLS",kind:"select",options:["DLY – only the delay","DLY + MOD – the modulation too"]};
-  return [sec("TEMPO"), picBox("tempopic",tempoArt()), renderControl(c,tp.mode,v=>{ tpSend(1,v); tpSend(0); scheduleRead(300); }), ...(tp.v21?[renderControl(t,tp.tap,v=>{ tpSend(6,v); tpSend(0); scheduleRead(300); }),
+  return [sec("TEMPO"), picBox("tempopic",tempoArt()), renderControl(c,tp.mode,v=>{ tp.mode=v; tpPic(); tpSend(1,v); tpSend(0); scheduleRead(300); }), ...(tp.v21?[renderControl(t,tp.tap,v=>{ tp.tap=v; tpPic(); tpSend(6,v); tpSend(0); scheduleRead(300); }),
     el("div",{class:"note"},"It works with both kinds of tempo. PRESET: a tap changes the delay, or the delay and the modulation, of the current preset only. GLOBAL: the same in every preset. A single preset can be left out with SYNC TO TEMPO = OFF in its modulation.")]:[]),
     el("div",{class:"note"},(tp.mode?"Now "+tp.bpm+" BPM. ":"")+"Global: delays, synced modulation, AUTO WAH and the drums share one tempo and the pedal remembers it. The tempo is set by tapping on the pedal, in the delay or in the looper."),
     sec("PROCESSOR LOAD"), picBox("loadpic",loadArt()), ...(tp.v36?[el("div",{id:"missbox"},...missBody())]:[]), el("div",{class:"note"},"The line under the presets shows how busy the two processors are: AMP runs the amp and cab, FX all other effects. The maximum matters: up to 80 % is fine, above 90 % the sound may crackle. Tap the line to clear the maximum"+(tp.v21?"; it also starts again when you change the preset.":"."))];

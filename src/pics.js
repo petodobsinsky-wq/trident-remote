@@ -27,7 +27,7 @@ function nbArt(){
   const s=nb.sw, E=["FX","BST","FX","MOD","DLY","RVB"][s]||"FX", X=[["TOGETHER",["p","p","p"],[[0,0],[1,1],[0,0],[1,1]]],["INSTEAD",["p","p","p"],[[1,0],[1,1],[1,0],[1,1]]],["SWAP",["p","p","p"],[[1,0],[0,1],[1,0],[0,1]]],["CYCLE",["p","p","p"],[[0,0],[1,0],[0,1],[0,0]]],["HOLD",["p","h","p"],[[0,0],[1,0],[1,1],[0,1]]]];
   const chip=(x,y,t,on,c)=>PBOX(x,y,37,21,on?c:"#0c0e13",on?c:"#3b4250",5)+PTX(x+18.5,y+15,t,11.5,on?"#14101f":"#69717f",700);
   return PIC(32+5*40,"NAM switch modes",X.map(([n,p,st],r)=>{ const y=16+40*r, act=s&&nb.md===r; return (act?PBOX(6,y-6,488,38,"rgba(167,139,234,.16)",PNAM,9):"")+PTX(18,y+18,n,13,act?"#fff":"#aab1be",act?800:600,"start")+
-    st.map(([a,b],i)=>chip(118+100*i,y+2,E,a,"#8fc3a5")+chip(157+100*i,y+2,"NAM",b,PNAM)).join("")+p.map((k,i)=>PTX(207+100*i,y+17,k==="h"?"⟶":"→",k==="h"?15:14,k==="h"?PDRY:"#c9ced6",700)+(k==="h"?PTX(207+100*i,y+4,"hold",9,PDRY,700):"")).join(""); }).join("")+PTX(18,5+5*40+19,s?"Switch: "+NB_SW[s]+". Every arrow is one press.":"The NAM switch is off. Every arrow is one press.",11.5,PMUT,500,"start"));
+    st.map(([a,b],i)=>chip(118+100*i,y+2,E,a,"#8fc3a5")+chip(157+100*i,y+2,"NAM",b,PNAM)).join("")+p.map((k,i)=>PTX(207+100*i,y+17,k==="h"?"⟶":"→",k==="h"?15:14,k==="h"?PDRY:"#c9ced6",700)+(k==="h"?PTX(207+100*i,y+4,"hold",9,PDRY,700):"")).join(""); }).join("")+PTX(18,5+5*40+19,s?(nb.md>1?"Light of "+NB_SW[s]+": on = "+E+", slow blinking = NAM"+(nb.md===4?", fast blinking = both.":"."):"Switch: "+NB_SW[s]+". Every arrow is one press."):"The NAM switch is off. Every arrow is one press.",11.5,PMUT,500,"start"));
 }
 // TUNER SWITCH
 function tunArt(){
@@ -44,7 +44,7 @@ function kvArt(on){
 // TEMPO
 function tempoArt(){
   const g=tp.mode===1, mod=tp.v21&&tp.tap, pre=(y,n,b)=>PBOX(16,y,150,32,"#262c38","#4a5264")+PTX(28,y+21,n,13,"#e9edf4",700,"start")+(g?"":PTX(156,y+21,b+" BPM",12.5,PDRY,700,"end"));
-  const out=(y,n,on)=>PBOX(384,y,100,32,on?"#2f6f4a":"#0c0e13",on?PIR:"#3b4250")+PTX(434,y+21,n,13,on?"#eafff2":"#69717f",700)+(on?`<path d="M326 75 H350 V${y+16} H380" fill="none" stroke="${PIR}" stroke-width="2.5"/>`:"");
+  const out=(y,n,on)=>PBOX(384,y,100,32,on?"#2f6f4a":"#0c0e13",on?PIR:"#3b4250")+PTX(434,y+21,n,13,on?"#eafff2":"#69717f",700)+(on?`<path d="M${g?305:298} 75 H350 V${y+16} H380" fill="none" stroke="${PIR}" stroke-width="2.5"/>`:"");
   return PIC(150,"Tempo",pre(16,"01 A",120)+pre(59,"01 B",92)+pre(102,"01 C",140)+(g?`<path d="M168 32 H186 V118 H168 M168 75 H206" fill="none" stroke="${PDRY}" stroke-width="2.5"/>`:`<path d="M168 32 H206 V60" fill="none" stroke="${PDRY}" stroke-width="2.5"/>`)+
     `<circle cx="256" cy="75" r="${g?47:40}" fill="#0c0e13" stroke="${PDRY}" stroke-width="3"/>`+PTX(256,g?73:79,g?tp.bpm:"TAP",g?22:17,"#fff",800)+(g?PTX(256,91,"BPM for all",10.5,"#ffd9a0"):PTX(256,133,"each preset its own",12,"#ffd9a0"))+out(26,"DELAY",true)+out(92,"MOD",mod));
 }
