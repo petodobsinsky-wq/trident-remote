@@ -126,7 +126,7 @@ function lmHit(timeout){ // waits for one strum; rejects on Stop, resolves null 
 async function lmRun(fn){
   if (lm.busy || !output) return;
   if (lp && (lp.play || lp.rec || lp.pend || (lp.on && !lp.start))){ toast("✗ Stop the looper and the drums first, they would be measured too","bad"); return; }
-  const home=curSlot; lm.busy=true; lm.stop=false; lm.pick=false; lmRefresh(); const top=document.querySelector(".pedal[data-id='LEVELS']"); if (top) top.scrollIntoView({block:"start",behavior:"smooth"});
+  const home=curSlot; lm.busy=true; lm.stop=false; lm.pick=false; lmRefresh(); const top=document.querySelector(".pedal[data-id='LEVELS']"); if (top) (top.closest(".tbox")||top).scrollIntoView({block:"start",behavior:"smooth"});
   const tails=tpOk() && tp.v30 && tp.tails; if (tails) tpSend(12,0); // an old reverb ringing on would be measured with the next preset
   try { await lmOpen(); await fn(); }
   catch(e){ if (e.message!=="stopped") toast("✗ Level match: "+e.message,"bad"); diag("Level match: "+e.message); lmSay(e.message==="stopped"?"Stopped.":"Stopped: "+e.message); }
