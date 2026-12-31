@@ -18,15 +18,15 @@ function toolPaint(){ document.querySelectorAll(".tool").forEach(b=>{ const on=b
 let setOpen=null;
 const SW_NAME=["ORIGINAL","5 PRESETS","6 PRESETS","6 PRESETS + 4 EFFECTS","OPEN"], onOff=v=>v?"On":"Off";
 const SET_G=[
-  ["sw","Footswitches",["FOOTSWITCHES","NAM SWITCH","TUNER SWITCH","TUNER AND LOOPER SWITCH"],()=>tpOk()&&tp.v25?SW_NAME[tp.lay]||"":""],
-  ["alt","Second effect of a preset",["ALTERNATE EFFECT"],()=>al?AL_ID.filter((n,j)=>al.mask>>j&1).join(", ")||"Off":""],
-  ["tempo","Tempo",["TEMPO"],()=>tpOk()?tp.mode?"One for all presets":"Each preset has its own":""],
-  ["tails","Preset tails and freeze",["PRESET TAILS","REVERB FREEZE"],()=>tpOk()&&tp.v30?"Tails "+onOff(tp.tails).toLowerCase():"Freeze "+onOff(gset[16]).toLowerCase()],
-  ["knob","Knobs",["KNOBS ON THE PEDAL","PARA FOLLOW"],()=>tpOk()&&tp.v27?"Knob view "+onOff(tp.kv).toLowerCase():"Para follow "+onOff(gset[5]).toLowerCase()],
-  ["out","Outputs and output EQ",["OUTPUTS","OUTPUT"],()=>["Studio direct","Amp front","Amp rear"][gset[0]]||""],
-  ["exp","Expression pedal calibration",["EXPRESSION PEDAL CALIBRATION"],()=>gset[10]+" – "+gset[11]],
+  ["sw","Switch mode (footswitches)",["FOOTSWITCHES","NAM SWITCH","TUNER SWITCH","TUNER AND LOOPER SWITCH"],()=>tpOk()&&tp.v25?SW_NAME[tp.lay]||"":""],
+  ["alt","Alternate effect",["ALTERNATE EFFECT"],()=>al?AL_ID.filter((n,j)=>al.mask>>j&1).join(", ")||"Off":""],
+  ["tempo","Tap tempo",["TAP TEMPO"],()=>tpOk()?tp.mode?"Global, "+tp.bpm+" BPM":"Own for each preset":""],
+  ["tails","Preset tails and reverb freeze",["PRESET TAILS","REVERB FREEZE"],()=>tpOk()&&tp.v30?"Tails "+onOff(tp.tails).toLowerCase():"Freeze "+onOff(gset[16]).toLowerCase()],
+  ["knob","Knob view and para follow",["KNOBS ON THE PEDAL","PARA FOLLOW"],()=>tpOk()&&tp.v27?"Knob view "+onOff(tp.kv).toLowerCase():"Para follow "+onOff(gset[5]).toLowerCase()],
+  ["out","Output mode, EQ and IR split",["OUTPUTS","OUTPUT"],()=>["Studio direct","Amp front","Amp rear"][gset[0]]||""],
+  ["exp","Pedal calibration (expression)",["EXPRESSION PEDAL CALIBRATION"],()=>gset[10]+" – "+gset[11]],
   ["usb","USB audio and MIDI",["USB AUDIO","MIDI"],()=>gset[13]?"MIDI channel "+gset[13]:"MIDI all channels"],
-  ["sys","Firmware and processor load",["CUSTOM FIRMWARE","PROCESSOR LOAD"],()=>cfw?"NEW LIGHT"+(lp?" "+lp.ver:""):"NUX"]];
+  ["sys","Firmware and DSP load",["CUSTOM FIRMWARE","PROCESSOR LOAD"],()=>cfw?"NEW LIGHT"+(lp?" "+lp.ver:""):"NUX"]];
 function setGroups(body){
   const top=[], G=SET_G.map(g=>({g,parts:g[2].map(()=>[])})), sys=G[G.length-1]; let cur=null;
   [...body.children].forEach(e=>{

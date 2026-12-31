@@ -103,9 +103,9 @@ function modSync21(model,r){
 }
 function tempoSettings(sec){
   if (!tpOk()) return [];
-  const c={label:"TEMPO",kind:"select",options:["PRESET – every preset has its own","GLOBAL – one tempo for all presets"]};
-  const t={label:"TEMPO CONTROLS",kind:"select",options:["DLY – only the delay","DLY + MOD – the modulation too"]};
-  return [sec("TEMPO"), picBox("tempopic",tempoArt()), renderControl(c,tp.mode,v=>{ tp.mode=v; tpPic(); tpSend(1,v); tpSend(0); scheduleRead(300); }), ...(tp.v21?[renderControl(t,tp.tap,v=>{ tp.tap=v; tpPic(); tpSend(6,v); tpSend(0); scheduleRead(300); }),
+  const c={label:"TAP TEMPO",kind:"select",options:["PRESET – every preset has its own","GLOBAL – one tempo for all presets"]};
+  const t={label:"A TAP CHANGES",kind:"select",options:["DLY – only the delay","DLY + MOD – the modulation too"]};
+  return [sec("TAP TEMPO"), picBox("tempopic",tempoArt()), renderControl(c,tp.mode,v=>{ tp.mode=v; tpPic(); tpSend(1,v); tpSend(0); scheduleRead(300); }), ...(tp.v21?[renderControl(t,tp.tap,v=>{ tp.tap=v; tpPic(); tpSend(6,v); tpSend(0); scheduleRead(300); }),
     el("div",{class:"note"},"It works with both kinds of tempo. PRESET: a tap changes the delay, or the delay and the modulation, of the current preset only. GLOBAL: the same in every preset. A single preset can be left out with SYNC TO TEMPO = OFF in its modulation.")]:[]),
     el("div",{class:"note"},(tp.mode?"Now "+tp.bpm+" BPM. ":"")+"Global: delays, synced modulation, AUTO WAH and the drums share one tempo and the pedal remembers it. The tempo is set by tapping on the pedal, in the delay or in the looper."),
     sec("PROCESSOR LOAD"), picBox("loadpic",loadArt()), ...(tp.v36?[el("div",{id:"missbox"},...missBody())]:[]), el("div",{class:"note"},"The line under the presets shows how busy the two processors are: AMP runs the amp and cab, FX all other effects. The maximum matters: up to 80 % is fine, above 90 % the sound may crackle. Tap the line to clear the maximum"+(tp.v21?"; it also starts again when you change the preset.":"."))];
