@@ -263,6 +263,11 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
 .altbt button.on>i{background:#171009;color:#ffd08a}
 .altbt button.add{border-style:dashed}
 .altft{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}.altft .note{flex:1 1 180px;margin:0}.altsw>.note{margin:8px 0 0}
+.alttl{display:flex;margin-left:auto;border-radius:9px;overflow:hidden;border:1px solid rgba(255,255,255,.26);flex:none}
+.alttl button{min-width:38px;min-height:32px;padding:0 6px;border:0;border-radius:0;font-weight:800;font-size:14px;background:rgba(0,0,0,.35);color:#dfe4ec}
+.alttl button+button{border-left:1px solid rgba(255,255,255,.26)}
+.alttl button.on{background:#f0a030;color:#171009}
+.cpair.par .alttl{margin-left:8px;order:3}
 .altrm{font-size:13px;min-height:36px;padding:6px 11px}
 .alttag{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}
 .alttag em{font-style:normal;font-size:10px;font-weight:800;line-height:15px;width:15px;text-align:center;border-radius:4px;background:rgba(255,255,255,.14);color:#c9ced6}
@@ -3055,9 +3060,12 @@ function alCard(id){
   else w.append(el("div",{class:"note"},"Both live in this preset. "+how));
   return w;
 }
-function b0(b,f){ b.addEventListener("click",e=>{ e.stopPropagation(); f(); }); return b; }
+function b0(b,f){ b.addEventListener("click",e=>{ e.stopPropagation(); const s=b.closest(".cstrip"); if (s && s.dataset.dragged) return; f(); }); return b; }
 // small 1 | 2 on a tile of the chain
 function alTag(id){ const j=alJ(id); if (!alOk()||j<0||!alHas("def",j)) return null; const a=alHas("act",j); return el("span",{class:"alttag",title:a?"The second effect plays":"The main effect plays"},el("em",{class:a?"":"on"},"1"),el("em",{class:a?"on":""},"2")); }
+// the same as a switch, on the tile right above the picture: 1 = main, 2 = second, + = the preset has no second one yet
+function alTile(id){ const j=alJ(id); if (!alOk()||j<0||!(alHas("mask",j)||alHas("def",j))) return null; if (orderEdit) return null; const a=alHas("act",j), has=alHas("def",j), w=el("div",{class:"alttl",role:"group","aria-label":id+": main or second effect"});
+  [0,1].forEach(k=>{ const t=k?has?"Second effect: "+(a?"plays now":alName(id,al.oth[j])):"Add a second effect":"Main effect", b=el("button",{type:"button",class:a===k?"on":"","aria-pressed":a===k?"true":"false","aria-label":t,title:t},k?has?"2":"+":"1"); b0(b,()=>alGo(id,k)); w.append(b); }); return w; }
 async function alFresh(){ // the state and both sets of bytes, read now
   if (!alOk()) return; alT=0; for (let k=0;k<4;k++){ const r=new Promise(res=>{ alWait.set("st",res); setTimeout(()=>res(0),500); }); alAsk(); if (await r) break; if (k===3) throw new Error("the second effects cannot be read"); }
   for (let j=0;j<5;j++) if (alHas("def",j)) for (let k=0;k<4;k++){ const r=new Promise(res=>{ alWait.set("o"+j,res); setTimeout(()=>res(0),500); }); tpSend(25,j); if (await r) break; if (k===3) throw new Error("the second "+AL_ID[j]+" cannot be read"); }
@@ -3101,7 +3109,7 @@ function lmPaint(){ const e=$("lmbox"); if (!e || !v39()) return; const m=lm39, 
   const g=JSON.stringify([m.st,m.has,m.len,m.drum,m.st?m.p:0,now,lmSure,sure(lmSure)]); if (e.firstChild && e.dataset.g===g) return; e.dataset.g=g; // a button under the finger is not replaced
   e.replaceChildren(el("div",{class:"lmst"},el("b",{},busy?m.st===5?"LOADING":"SAVING":m.has?"SAVED · "+s(m.len)+(m.drum?" · with drums":""):"NOTHING SAVED"),busy?el("div",{class:"lpbar"},el("i",{style:"width:"+m.p+"%"})):""),
     busy?el("div",{class:"swset"},el("button",{type:"button",onclick:()=>lmAsk(4)},"Stop")):el("div",{class:"swset"},go(1,"Save this loop",!now,!!m.has),go(2,"Load it",!m.has,now),go(3,"Delete",!m.has,true)),
-    el("div",{class:"note"},busy?"Leave the looper alone until it is done. Your guitar plays on.":"Keeps one loop of up to 30 s in the pedal, even without power, with the drum style, tempo and all the settings below. Overdubs are joined into one layer. Saving takes about as long as the loop itself and stops it; loading takes about a second.")); }
+    el("div",{class:"note"},busy?"Leave the looper alone until it is done. Your guitar plays on.":""+(lp.ver>=40?"On the pedal: hold PARAM in the looper. ":"On the pedal: GLOBAL → LOOP MEMORY. ")+"Keeps one loop of up to 30 s in the pedal, even without power, with the drum style, tempo and all the settings below. Overdubs are joined into one layer. Saving takes about as long as the loop itself and stops it; loading takes about a second.")); }
 // ---------- Order by dragging ----------
 // With ✎ Order on, a block can be picked up in the chain, in the chips of the header or in the list and dropped anywhere. A mouse picks it up at once,
 // a finger after a short hold (a quick swipe still scrolls). Near an edge the chain scrolls on by itself. Blocks that belong together move together.
@@ -3490,7 +3498,7 @@ function chainTile(id, i, ids, sel, small){
     l.addEventListener("click",e=>{ e.stopPropagation(); moveInChain(id,-1); }); r.addEventListener("click",e=>{ e.stopPropagation(); moveInChain(id,1); });
     h.append(el("div",{class:"ct-ord"},l,r));
   }
-  const tg=alTag(id); if (tg) h.append(tg);
+  const tg=alTile(id); if (tg) h.append(tg);
   t.append(h);
   const a=el("div",{class:"ct-art"});
   let art=null;

@@ -46,9 +46,12 @@ function alCard(id){
   else w.append(el("div",{class:"note"},"Both live in this preset. "+how));
   return w;
 }
-function b0(b,f){ b.addEventListener("click",e=>{ e.stopPropagation(); f(); }); return b; }
+function b0(b,f){ b.addEventListener("click",e=>{ e.stopPropagation(); const s=b.closest(".cstrip"); if (s && s.dataset.dragged) return; f(); }); return b; }
 // small 1 | 2 on a tile of the chain
 function alTag(id){ const j=alJ(id); if (!alOk()||j<0||!alHas("def",j)) return null; const a=alHas("act",j); return el("span",{class:"alttag",title:a?"The second effect plays":"The main effect plays"},el("em",{class:a?"":"on"},"1"),el("em",{class:a?"on":""},"2")); }
+// the same as a switch, on the tile right above the picture: 1 = main, 2 = second, + = the preset has no second one yet
+function alTile(id){ const j=alJ(id); if (!alOk()||j<0||!(alHas("mask",j)||alHas("def",j))) return null; if (orderEdit) return null; const a=alHas("act",j), has=alHas("def",j), w=el("div",{class:"alttl",role:"group","aria-label":id+": main or second effect"});
+  [0,1].forEach(k=>{ const t=k?has?"Second effect: "+(a?"plays now":alName(id,al.oth[j])):"Add a second effect":"Main effect", b=el("button",{type:"button",class:a===k?"on":"","aria-pressed":a===k?"true":"false","aria-label":t,title:t},k?has?"2":"+":"1"); b0(b,()=>alGo(id,k)); w.append(b); }); return w; }
 async function alFresh(){ // the state and both sets of bytes, read now
   if (!alOk()) return; alT=0; for (let k=0;k<4;k++){ const r=new Promise(res=>{ alWait.set("st",res); setTimeout(()=>res(0),500); }); alAsk(); if (await r) break; if (k===3) throw new Error("the second effects cannot be read"); }
   for (let j=0;j<5;j++) if (alHas("def",j)) for (let k=0;k<4;k++){ const r=new Promise(res=>{ alWait.set("o"+j,res); setTimeout(()=>res(0),500); }); tpSend(25,j); if (await r) break; if (k===3) throw new Error("the second "+AL_ID[j]+" cannot be read"); }
@@ -92,4 +95,4 @@ function lmPaint(){ const e=$("lmbox"); if (!e || !v39()) return; const m=lm39, 
   const g=JSON.stringify([m.st,m.has,m.len,m.drum,m.st?m.p:0,now,lmSure,sure(lmSure)]); if (e.firstChild && e.dataset.g===g) return; e.dataset.g=g; // a button under the finger is not replaced
   e.replaceChildren(el("div",{class:"lmst"},el("b",{},busy?m.st===5?"LOADING":"SAVING":m.has?"SAVED · "+s(m.len)+(m.drum?" · with drums":""):"NOTHING SAVED"),busy?el("div",{class:"lpbar"},el("i",{style:"width:"+m.p+"%"})):""),
     busy?el("div",{class:"swset"},el("button",{type:"button",onclick:()=>lmAsk(4)},"Stop")):el("div",{class:"swset"},go(1,"Save this loop",!now,!!m.has),go(2,"Load it",!m.has,now),go(3,"Delete",!m.has,true)),
-    el("div",{class:"note"},busy?"Leave the looper alone until it is done. Your guitar plays on.":"Keeps one loop of up to 30 s in the pedal, even without power, with the drum style, tempo and all the settings below. Overdubs are joined into one layer. Saving takes about as long as the loop itself and stops it; loading takes about a second.")); }
+    el("div",{class:"note"},busy?"Leave the looper alone until it is done. Your guitar plays on.":""+(lp.ver>=40?"On the pedal: hold PARAM in the looper. ":"On the pedal: GLOBAL → LOOP MEMORY. ")+"Keeps one loop of up to 30 s in the pedal, even without power, with the drum style, tempo and all the settings below. Overdubs are joined into one layer. Saving takes about as long as the loop itself and stops it; loading takes about a second.")); }

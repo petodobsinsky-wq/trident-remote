@@ -263,6 +263,11 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
 .altbt button.on>i{background:#171009;color:#ffd08a}
 .altbt button.add{border-style:dashed}
 .altft{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}.altft .note{flex:1 1 180px;margin:0}.altsw>.note{margin:8px 0 0}
+.alttl{display:flex;margin-left:auto;border-radius:9px;overflow:hidden;border:1px solid rgba(255,255,255,.26);flex:none}
+.alttl button{min-width:38px;min-height:32px;padding:0 6px;border:0;border-radius:0;font-weight:800;font-size:14px;background:rgba(0,0,0,.35);color:#dfe4ec}
+.alttl button+button{border-left:1px solid rgba(255,255,255,.26)}
+.alttl button.on{background:#f0a030;color:#171009}
+.cpair.par .alttl{margin-left:8px;order:3}
 .altrm{font-size:13px;min-height:36px;padding:6px 11px}
 .alttag{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}
 .alttag em{font-style:normal;font-size:10px;font-weight:800;line-height:15px;width:15px;text-align:center;border-radius:4px;background:rgba(255,255,255,.14);color:#c9ced6}
@@ -1128,7 +1133,7 @@ function chainTile(id, i, ids, sel, small){
     l.addEventListener("click",e=>{ e.stopPropagation(); moveInChain(id,-1); }); r.addEventListener("click",e=>{ e.stopPropagation(); moveInChain(id,1); });
     h.append(el("div",{class:"ct-ord"},l,r));
   }
-  const tg=alTag(id); if (tg) h.append(tg);
+  const tg=alTile(id); if (tg) h.append(tg);
   t.append(h);
   const a=el("div",{class:"ct-art"});
   let art=null;
