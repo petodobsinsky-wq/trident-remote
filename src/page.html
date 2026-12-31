@@ -323,7 +323,7 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 .oprow{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:start;padding:8px 0;border-top:1px solid rgba(0,0,0,.08)}.oprow>label{font-size:12px;font-weight:800;padding-top:12px}
 .opfn{display:flex;flex-wrap:wrap;gap:8px;min-width:0;flex:1}.opfn select{min-height:42px;max-width:100%;flex:1 1 170px;min-width:0}.opfn .opfx{flex:1 1 100%;margin:0}
 .ophold{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}.ophold .note{margin:10px 0 0}.optg{min-width:58px;min-height:42px;font-weight:700}.optg.on{background:var(--acc);border-color:var(--acc);color:#171009}
-.opled{margin:0}.opled button{display:inline-flex;align-items:center;gap:6px}.opled i{width:10px;height:10px;border-radius:50%;background:#5a2a2a}.opled button.on i{background:#e0251a;box-shadow:0 0 5px #ff5a4a}
+.opled{margin:0}.opst{margin-top:8px}.opled button{display:inline-flex;align-items:center;gap:6px}.opled i{width:10px;height:10px;border-radius:50%;background:#5a2a2a}.opled button.on i{background:#e0251a;box-shadow:0 0 5px #ff5a4a}
 .opwarn{background:#fff1d6;border:1px solid #d9a441;color:#4a3208;border-radius:10px;padding:8px 10px}#outpic svg.art{max-width:560px}
 @media(max-width:480px){.oprow{grid-template-columns:1fr;gap:4px}.oprow>label{padding-top:2px}}
 .lmcard{color:#eaf5ec}.lmsec{margin:16px 0 8px;font-size:12px;font-weight:800;letter-spacing:1.4px;color:#a9d8b8}.lmsec:first-child{margin-top:2px}
@@ -1270,6 +1270,7 @@ function renderBlock(id){
   else if (model) model.controls.forEach((c,i)=>{ body.append(renderControl(c, blob[c.off], (v)=>{
     sendRow(c.row, v, (model.name+" "+c.label+" = "+fmt(c,v)), {off:c.off, expect:v});
   })); if (id==="MOD" && i===0) body.append(...modSync(model)); });
+  const tl=trCtl(id); if (tl) body.append(tl);
   if (id==="CAB") body.append(renderIr(st.model));
   if (id==="DLY" && model) { const tr=tempoRow(model); if (tr) body.append(tr); }
   if (body.childNodes.length) p.append(body);
@@ -1463,7 +1464,7 @@ let lpTok=0;
 function lpSend(what,a=0,b=0,c=0,tok=0){ if (output) try { output.send([...HDR,CMD.STATE,OP_READ,LP_REPLY,what,a,b,c,tok,0xF7]); } catch(e){ diag("Looper: "+e.message); } }
 function lpProbe(n=0){ lpSend(0); clearTimeout(lpTimer); lpTimer=setTimeout(()=>{ if (lp) lpPoll(); else if (n<2 && cfw && output) lpProbe(n+1); else diag("Looper: no reply (needs firmware version 8)"); }, 900); }
 let lmSig="";
-function lpOff(){ al=null; lm39=null; alHist.clear(); alSwap=null; tpOff(); clearTimeout(lpTimer); cancelAnimationFrame(lpRaf); lpRaf=0; lp=null; lpWant=null; lpMiss=0; const c=document.querySelector(".pedal[data-id='LOOPER']"); if (c) c.remove(); lpEl=null; }
+function lpOff(){ al=null; trm=null; lm39=null; alHist.clear(); alSwap=null; tpOff(); clearTimeout(lpTimer); cancelAnimationFrame(lpRaf); lpRaf=0; lp=null; lpWant=null; lpMiss=0; const c=document.querySelector(".pedal[data-id='LOOPER']"); if (c) c.remove(); lpEl=null; }
 function lpPoll(){
   clearTimeout(lpTimer); if (!output || !lp) return;
   const busy=lp.rec||lp.play||lp.pend, open=openId==="LOOPER";
@@ -1602,7 +1603,7 @@ async function savePreset(dest){
     if (b.length!==182) throw new Error("preset has "+b.length+" B");
     const nm = cleanName(nameDraft!==null ? nameDraft : presetName(b));
     for (let i=0;i<16;i++) b[0x9F+i] = i<nm.length ? nm.charCodeAt(i) : 0;
-    let up=b, rec; if (v39()){ await alFresh(); const s=alSplit(b); rec=s.rec; if (dest!==cur) up=s.main; b.main=s.main; } // the preset itself keeps the main effects
+    let up=b, rec; if (v39()){ await alFresh(); const s=alSplit(b); rec=s.rec; if (dest!==cur) up=s.main; b.main=s.main; } let lvl; if (v41()){ await trNow(); lvl=trSplit(); } // the preset itself keeps the main effects
     if (dest!==cur){
       const m7=[...HDR, CMD.SAVE, 0x01, cur, dest, 0,0,0,0,0,0, 0xF7];
       diag("→ "+hx(m7)); output.send(m7); await sleep(150);
@@ -1614,6 +1615,7 @@ async function savePreset(dest){
     const rb = r.slice(7,-1);
     const want=b.main||b, diff=[]; for (let i=0;i<182;i++) if (rb[i]!==want[i]) diff.push(i);
     if (rec!==undefined && !(dest===cur ? JSON.stringify(await alRead(dest))===JSON.stringify(rec) : await alWrite(dest,rec))) diff.push("second effects");
+    if (lvl && !(dest===cur ? (await trRead(dest)).join()===lvl.join() : await trWrite(dest,lvl))) diff.push("effect levels");
     if (nam!==undefined && !await nbWrite(dest,nam)) diff.push("NAM");
     if (!diff.length){ names[dest]=nm; nameDraft=null; if (dest===cur) resetHistory(); $("sheet").hidden=true; toast("✓ Saved to "+sn(dest)+" "+nm,"ok"); }
     else { toast("✗ Save not confirmed","bad"); diag("Save: bytes differ "+diff.slice(0,20).join(",")); }
@@ -2030,7 +2032,7 @@ async function pfWrite(rec, dest, prog){
     await irStorePut(dest, rec.ir.name, rec.ir.fb); irPre[dest]=rec.ir.name;
   }
   prog("preset…");
-  return await writePreset(dest, rec.data, null, null);
+  return await writePreset(dest, rec.data, null, null, null);
 }
 async function pfImport(items, btn){
   if (pfBusy || !output){ diag(".tridentpatch: "+(pfBusy?"already uploading":"not connected")); return; } pfBusy=true; let ok=0, bad=[];
@@ -2111,7 +2113,7 @@ async function readAllPresets(progress){
     let m=null;
     for (let tries=0;tries<3 && !m;tries++){ try { m=await request(CMD.PRESET, OP_READ, [i,0,0,0,0,0,0,0], 1500); } catch(e){ if (tries===2) throw new Error("preset "+(i+1)+": "+e.message); } }
     const b=m.slice(7,-1); if (b.length<182) throw new Error("preset "+(i+1)+" has "+b.length+" B");
-    out.push({slot:i, name:presetName(b), data:b.slice(0,182).map(x=>x.toString(16).padStart(2,"0")).join(""), ...(nbOk()?{nam:await nbRead(i)}:{}), ...(v39()?{alt:(r=>r&&alHex(r))(await alRead(i))}:{})});
+    out.push({slot:i, name:presetName(b), data:b.slice(0,182).map(x=>x.toString(16).padStart(2,"0")).join(""), ...(nbOk()?{nam:await nbRead(i)}:{}), ...(v39()?{alt:(r=>r&&alHex(r))(await alRead(i))}:{}), ...(v41()?(r=>trNil(r)?{}:{lvl:r})(await trRead(i)):{})});
     names[i]=presetName(b); progress(i+1);
   }
   return out;
@@ -2169,7 +2171,7 @@ function unb64u(t){ const s=atob(t.replace(/-/g,"+").replace(/_/g,"/")); return 
 function shareLink(){
   if (!blob || blob.length<182) return null;
   const sp=alOk()&&al.def?alSplit(blob.slice(0,182)):null, alt=sp&&sp.rec;
-  return location.origin+location.pathname+"#preset="+b64u((sp?sp.main:blob.slice(0,182)).map(x=>x&0x7F))+(nbSnap()?"&nam="+nbSnap().join("."):"")+(alt?"&alt="+alHex(alt):"");
+  return location.origin+location.pathname+"#preset="+b64u((sp?sp.main:blob.slice(0,182)).map(x=>x&0x7F))+(nbSnap()?"&nam="+nbSnap().join("."):"")+(alt?"&alt="+alHex(alt):"")+(trNil(trSplit())?"":"&lvl="+trSplit().join("."));
 }
 async function sharePreset(){
   const url=shareLink(); if (!url){ toast("✗ No preset loaded","bad"); return; }
@@ -2183,7 +2185,7 @@ function showIncomingIntro(){ if (!incoming || blob) return; const old=document.
 setTimeout(showIncomingIntro,0);
 (function readShared(){
   const m=/[#&]preset=([A-Za-z0-9_-]+)/.exec(location.hash); if (!m) return;
-  try { const d=unb64u(m[1]); if (d.length!==182 || d.some(x=>x>127)) throw 0; incoming=d; const n=/[#&]nam=([\d.]+)/.exec(location.hash), a=n?n[1].split(".").map(Number):null; if (a && nbValid(a)) incoming.nam=a; const al_=/[#&]alt=([0-9a-f]{62})/i.exec(location.hash), r=al_&&alUnhex(al_[1]); if (alValid(r)) incoming.alt=r; } catch(e){ incoming=null; }
+  try { const d=unb64u(m[1]); if (d.length!==182 || d.some(x=>x>127)) throw 0; incoming=d; const n=/[#&]nam=([\d.]+)/.exec(location.hash), a=n?n[1].split(".").map(Number):null; if (a && nbValid(a)) incoming.nam=a; const al_=/[#&]alt=([0-9a-f]{62})/i.exec(location.hash), r=al_&&alUnhex(al_[1]); if (alValid(r)) incoming.alt=r; const lv=/[#&]lvl=([\d.]+)/.exec(location.hash), la=lv?lv[1].split(".").map(Number):null; if (trValid(la)) incoming.lvl=la; } catch(e){ incoming=null; }
 })();
 let incomingDest=null;
 function renderIncoming(){
@@ -2195,7 +2197,7 @@ function renderIncoming(){
     ds.value=String(incomingDest!==null?incomingDest:curSlot); ds.onchange=()=>{ incomingDest=+ds.value; };
     const go=confirmButton("Load into the pedal","Tap again to overwrite that slot",async()=>{
       const dest=+ds.value; go.disabled=true; go.textContent="Uploading…";
-      let ok=false; try { ok=await writePreset(dest, incoming, incoming.nam||null, incoming.alt||alFromNam(incoming.nam)); } catch(e){ diag("Shared preset: "+e.message); }
+      let ok=false; try { ok=await writePreset(dest, incoming, incoming.nam||null, incoming.alt||alFromNam(incoming.nam), incoming.lvl||null); } catch(e){ diag("Shared preset: "+e.message); }
       if (ok){ toast("✓ \""+nm+"\" saved to "+sn(dest),"ok"); incoming=null; history.replaceState(null,"",location.pathname+location.search); selectPreset(dest); renderPresetBar(); }
       else { toast("✗ Upload not confirmed","bad"); go.disabled=false; go.textContent="Load into the pedal"; }
     });
@@ -2205,16 +2207,16 @@ function renderIncoming(){
   }
   return c;
 }
-async function writePreset(slot, data, nam, alt){ // nam: 7 values of the NAM block, alt: the record of the second effects; null = none, undefined = leave what the slot has
+async function writePreset(slot, data, nam, alt, lvl){ // nam: 7 values of the NAM block, alt: the record of the second effects; null = none, undefined = leave what the slot has
   await waitIdle(); if (nbOk() && nam===undefined) nam=await nbRead(slot);
-  if (v39()){ if (alt===undefined) alt=nam?alFromNam(nam):await alRead(slot); if (slot===curSlot) await alMain(); }
+  if (v39()){ if (alt===undefined) alt=nam?alFromNam(nam):await alRead(slot); if (v41() && lvl===undefined) lvl=await trRead(slot); if (slot===curSlot) await alMain(); }
   const mw=[...HDR, CMD.PRESET, 0x01, slot, ...data, 0xF7];
   output.send(mw); diag("→ 0B 01 "+slot+" ("+mw.length+" B)");
   await sleep(450);
   const r=await request(CMD.PRESET, OP_READ, [slot,0,0,0,0,0,0,0], 1500);
   const rb=r.slice(7,-1); for (let i=0;i<182;i++) if (rb[i]!==data[i]) return false;
   if (nbOk() && !await nbWrite(slot,nam)) return false;
-  if (v39()){ if (!await alWrite(slot,alt)) return false; if (slot===curSlot) setTimeout(alAsk,150); }
+  if (v39()){ if (!await alWrite(slot,alt)) return false; if (v41() && !await trWrite(slot,lvl)) return false; if (slot===curSlot) setTimeout(alAsk,150); }
   names[slot]=presetName(rb); return true;
 }
 async function doRestore(list, btn){
@@ -2223,7 +2225,7 @@ async function doRestore(list, btn){
     for (const [k,p] of list.entries()){
       if (!output) throw new Error("pedal disconnected");
       btn.textContent="Uploading "+(k+1)+" / "+list.length+"…";
-      if (await writePreset(p.dest, bytesOf(p.data), p.nam===undefined?null:p.nam, p.alt?alUnhex(p.alt):alFromNam(p.nam))) ok++; else bad.push(sn(p.dest));
+      if (await writePreset(p.dest, bytesOf(p.data), p.nam===undefined?null:p.nam, p.alt?alUnhex(p.alt):alFromNam(p.nam), p.lvl||null)) ok++; else bad.push(sn(p.dest));
     }
     toast(bad.length ? "✗ Not confirmed: "+bad.join(", ") : "✓ Uploaded: "+ok+(ok===1?" preset":" presets"), bad.length?"bad":"ok");
   } catch(e){ toast("✗ Restore failed: "+e.message,"bad"); diag("Restore: "+e.message); }

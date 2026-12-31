@@ -19,7 +19,7 @@ const alHex=r=>r.map(x=>x.toString(16).padStart(2,"0")).join(""), alUnhex=t=>typ
 const alFromNam=n=>{ if (!n) return null; const r=Array(31).fill(0); r[0]=0xA1; r[1]=11+n[1]; for (let i=0;i<4;i++) r[6+i]=n[3+i]; return r; };
 // what the preset stores: the main effects in its 182 bytes, the second ones in the record
 function alSplit(b){ const m=b.slice(), r=Array(31).fill(0); r[0]=0xA0; AL_ID.forEach((_,j)=>{ if (!alHas("def",j)||!al.oth[j]) return; const l=alBytes(b,j), o=al.oth[j], a=alHas("act",j); if (a) alPut(m,j,o,b[AL_TY[j]]&64); if (!alSame(j,l,o)) alEnc(j,a?l:o,r); }); return {main:m, rec:(r[0]&31)?r:null}; }
-const alAsk=()=>tpSend(18,63), alSnap=()=>alOk()?al.act:undefined;
+const alAsk=()=>{ tpSend(18,63); trAsk(); }, alSnap=()=>alOk()?al.act:undefined;
 function alReply(d){ // d = the answer that nbReply already took apart
   if (d.length<33 || !v39()) return; const o=al, n={def:d[26],act:d[27],mask:d[28],led:d[29],loop:d[30],diff:d[31],free:d[32],tun:d[11],pre:d[20],oth:o&&o.pre===d[20]?o.oth:[]};
   if (o && Date.now()-alT<200) return; al=n;

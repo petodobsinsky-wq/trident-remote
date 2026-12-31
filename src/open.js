@@ -15,10 +15,10 @@ const opOk=v=>{ const t=opT(v), a=opA(v); return Number.isInteger(v) && v>=0 && 
 const opSets=v=>[...SW_BLK.filter((_,i)=>v>>i&1),...(v&NBIT?["NAM"]:[])];
 function opMerge(){ if (!op||opBusy||!nb) return; let ch=false; op.forEach((x,j)=>[0,1].forEach(w=>{ const t=opT(x[w]), v=(x[w]&0x3FFF)|((t===1||t===2)&&nb.bits>>j*2+w&1?NBIT:0); if (v!==x[w]){ x[w]=v; ch=true; } })); if (ch) opPaint(); }
 function opSend(what,a,v){ if (output) try { output.send([...HDR,CMD.STATE,OP_READ,LP_REPLY,4,what,a,v>>7&127,v&127,0xF7]); } catch(e){ diag("Switches: "+e.message); } }
-function opReply(d){ if (opBusy) return; const n=[]; for (let j=0;j<10;j++){ const g=i=>d[2+6*j+2*i]<<7|d[3+6*j+2*i], q=w=>{ const v=g(w), t=opT(v); return (t===1||t===2)&&nb&&nb.bits>>j*2+w&1?v|NBIT:v; }; n.push([q(0),q(1),g(2)]); } const ch=JSON.stringify(n)!==JSON.stringify(op); op=n; if (ch) opPaint(); }
-function opSet(j,w,v){ if (!op||opBusy) return; op[j][w]=v; opSend(13,j*3+w,v&0x3FFF); if (w<2 && nbOk()){ const k=j*2+w, on=v&NBIT?1:0; if ((nb.bits>>k&1)!==on){ nb.bits^=1<<k; tpSend(17,k,on); } } opPaint(); }
-function opAll(t){ op=t.map(x=>x.slice()); const id=opBusy=Date.now()+Math.random(), all=op.flat(); let i=0;
-  const st=()=>{ if (opBusy!==id) return; if (i<30){ opSend(13,i,all[i]&0x3FFF); i++; setTimeout(st,12); } else if (i<50 && nbOk()){ const k=i-30, v=op[k>>1][k&1]&NBIT?1:0; nb.bits=v?nb.bits|1<<k:nb.bits&~(1<<k); tpSend(17,k,v); i++; setTimeout(st,12); } else setTimeout(()=>{ if (opBusy===id){ opBusy=0; opSend(14,0,0); } },150); }; st(); opPaint(); }
+function opReply(d){ if (opBusy) return; const n=[]; for (let j=0;j<10;j++){ const g=i=>d[2+6*j+2*i]<<7|d[3+6*j+2*i], q=w=>{ const v=g(w), t=opT(v); return (t===1||t===2)&&nb&&nb.bits>>j*2+w&1?v|NBIT:v; }; n.push([q(0),q(1),g(2),d.length>=92?d[62+3*j]<<7|d[63+3*j]:0,d.length>=92?d[64+3*j]:0]); } const ch=JSON.stringify(n)!==JSON.stringify(op); op=n; if (ch) opPaint(); }
+function opSet(j,w,v){ if (!op||opBusy) return; op[j][w]=v; opSend(13,w<3?j*3+w:w*10+j,v&0x3FFF); if (w<2 && nbOk()){ const k=j*2+w, on=v&NBIT?1:0; if ((nb.bits>>k&1)!==on){ nb.bits^=1<<k; tpSend(17,k,on); } } opPaint(); }
+function opAll(t){ op=t.map(x=>x.slice()); const id=opBusy=Date.now()+Math.random(), all=op.flatMap((x,j)=>[0,1,2].map(w=>[j*3+w,x[w]&0x3FFF])), hl=v41()?op.flatMap((x,j)=>[[30+j,x[3]||0],[40+j,x[4]||0]]):[]; let i=0, h=0;
+  const st=()=>{ if (opBusy!==id) return; if (i<30){ opSend(13,...all[i]); i++; setTimeout(st,12); } else if (h<hl.length){ opSend(13,...hl[h]); h++; setTimeout(st,12); } else if (i<50 && nbOk()){ const k=i-30, v=op[k>>1][k&1]&NBIT?1:0; nb.bits=v?nb.bits|1<<k:nb.bits&~(1<<k); tpSend(17,k,v); i++; setTimeout(st,12); } else setTimeout(()=>{ if (opBusy===id){ opBusy=0; opSend(14,0,0); } },150); }; st(); opPaint(); }
 function opName(v,short){
   const t=opT(v), a=opA(v), s=opSets(v);
   if (t===1||t===2) return (t===2?"swap ":"")+(!s.length?"no effect":short&&s.length>2?s.length+" effects":s.join(" + "));
@@ -31,10 +31,10 @@ function opArt(){
   const chip=(y,tag,v,off)=>{ const pr=opPre(v), cur=pr!=null&&pr===curSlot, t=off?"+ "+tag.toLowerCase():opName(v,1), sub=pr!=null?cut(names[pr]||"",15):"";
     return `<rect x="-45" y="${y}" width="90" height="36" rx="8" fill="${off?"none":cur?"#ffb648":pr!=null?"#3a2f1c":"#20303c"}" stroke="${off?"#4a5264":cur?"#ffe0a8":pr!=null?"#a98544":"#4f8199"}" ${off?'stroke-dasharray="4 4"':""}/>`+
       `<text y="${y+(sub?16:23)}" font-size="${off?11.5:t.length>11?10.5:t.length>8?12:15}" font-weight="${off?500:800}" fill="${off?"#7d8594":cur?"#171009":pr!=null?"#ffd9a0":"#cfeafc"}">${esc(cut(t,15))}</text>`+(sub?`<text y="${y+29}" font-size="10" fill="${cur?"#171009":"#c9b48c"}">${esc(sub)}</text>`:"")+(off?"":`<text x="-45" y="${y-3}" font-size="8.5" font-weight="700" text-anchor="start" letter-spacing=".8" fill="#7d8594">${tag}</text>`); };
-  const one=j=>{ const [p,h,l]=op[j], [c,r]=OP_POS[j], x=53+98.5*c, y=r?258:98, on=j===opSel, H=opT(h)>0, L=OP_LED.map((n,i)=>l>>i&1?n:"").filter(Boolean);
+  const one=j=>{ const [p,h,l,hl]=op[j], [c,r]=OP_POS[j], x=53+98.5*c, y=r?258:98, on=j===opSel, H=opT(h)>0, L=OP_LED.map((n,i)=>l>>i&1?n:"").filter(Boolean);
     return `<g class="opsw" data-j="${j}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(OP_SW[j]+": press "+opName(p)+", hold "+(H?opName(h):"off"))}" transform="translate(${x} ${y})"><rect x="-48.5" y="-76" width="97" height="152" rx="12" fill="${on?"rgba(255,182,72,.14)":"rgba(255,255,255,.03)"}" stroke="${on?"#ffb648":"#343b49"}" stroke-width="${on?2:1}"/>`+
       chip(-58,"PRESS",p,!opT(p))+`<circle r="19" cy="3" fill="url(#s5r)" stroke="#2a2d33"/><circle r="12.5" cy="3" fill="url(#s5c)" stroke="#8d929b" stroke-width=".6"/>`+
-      L.slice(0,3).map((n,i)=>`<circle cx="${29+(i%2)*9}" cy="${-4+i*7}" r="3.6" fill="#ff4a3d" stroke="#ffb3ab" stroke-width=".8"/>`).join("")+chip(34,"HOLD",h,!H)+`</g>`; };
+      L.slice(0,3).map((n,i)=>`<circle cx="${29+(i%2)*9}" cy="${-4+i*7}" r="3.6" fill="#ff4a3d" stroke="#ffb3ab" stroke-width=".8"/>`).join("")+(H?OP_LED.filter((n,i)=>hl>>i&1).slice(0,3).map((n,i)=>`<circle cx="${-29-(i%2)*9}" cy="${-4+i*7}" r="3.6" fill="none" stroke="#ff8a7d" stroke-width="1.8"/>`).join(""):"")+chip(34,"HOLD",h,!H)+`</g>`; };
   return `<svg class="art" viewBox="0 0 500 344" role="group" aria-label="Ten free footswitches, choose one" text-anchor="middle" font-family="${FONT_SANS.replace(/"/g,"'")}"><defs>`+
     `<radialGradient id="s5r" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#e9ecf1"/><stop offset=".55" stop-color="#9aa0aa"/><stop offset="1" stop-color="#4c515a"/></radialGradient>`+
     `<radialGradient id="s5c" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#a9aeb7"/></radialGradient></defs>`+
@@ -45,7 +45,6 @@ function opWarn(){
   const w=[], use=OP_LED.map((_,i)=>op.map((x,j)=>x[2]>>i&1?j:-1).filter(j=>j>=0)), T=op.flatMap(x=>[x[0],x[1]]).map(opT);
   // presets of this and the next bank share A B C on purpose; any other shared light cannot be told apart
   use.forEach((l,i)=>{ const o=l.filter(j=>opPre(op[j][0])==null); if (l.length>1&&o.length) w.push("Light "+OP_LED[i]+" is used by "+l.map(j=>OP_SW[j]).join(", ")+". You won't see which of them is on."); });
-  if (!T.some(t=>t>=5&&t<=8)) w.push("No switch changes the bank. The other presets are reached by turning SELECT on the pedal.");
   op.forEach((x,j)=>{ if ((opT(x[0])===1||opT(x[0])===2)&&!opSets(x[0]).length) w.push(OP_SW[j]+": choose at least one effect."); });
   return w;
 }
@@ -60,14 +59,20 @@ function opFnRow(w){
     q.value=String(a); q.onchange=()=>opSet(j,w,opVal(t,+q.value)); box.append(q); }
   return box;
 }
+const OP_STY=["As usual","Lit","Blink slowly","Blink fast","Blink in tempo","Lit when it is off"];
+const OP_STN="As usual: the lights are lit while the job is on, a lone DELAY blinks in tempo, bank switches blink while a bank waits. TAP with \"Blink in tempo\" shows the tempo all the time. No light chosen = the switch shows nothing.";
 function opPanel(){
-  const j=opSel, [p,h,l]=op[j], H=opT(h)>0, out=[], T=opT(p);
+  const j=opSel, [p,h,l,hl,st]=op[j], H=opT(h)>0, out=[], T=opT(p), F=v41();
+  const lamps=(w,m)=>el("div",{class:"swset opled"},...OP_LED.map((n,i)=>{ const b=el("button",{type:"button",class:m>>i&1?"on":"","aria-pressed":m>>i&1?"true":"false"},el("i",{}),n); b.onclick=()=>opSet(j,w,m^1<<i); return b; }));
+  const style=k=>{ const s=el("select",{class:"opst","aria-label":k?"How the lights of the hold shine":"How the lights of the press shine"}); OP_STY.forEach((n,i)=>s.append(el("option",{value:i},n))); s.value=String(st>>3*k&7); s.onchange=()=>opSet(j,4,st&~(7<<3*k)|+s.value<<3*k); return s; };
   out.push(el("div",{class:"opttl"},el("b",{},OP_SW[j]),el("span",{},H?"reacts when you lift your foot":"reacts at once")));
   out.push(el("div",{class:"oprow"},el("label",{},"PRESS"),opFnRow(0)));
   const sw=el("button",{type:"button",class:"optg"+(H?" on":""),"aria-pressed":H?"true":"false"},H?"ON":"OFF"); sw.onclick=()=>opSet(j,1,H?0:opVal(j===5?6:j===4?11:j===9?10:5,0));
   out.push(el("div",{class:"oprow"},el("label",{},"HOLD"),el("div",{class:"ophold"},sw,...(H?[opFnRow(1)]:[el("span",{class:"note"},"Not used, so the press reacts at once.")]))));
-  out.push(el("div",{class:"oprow"},el("label",{},"LIGHTS"),el("div",{class:"swset opled"},...OP_LED.map((n,i)=>{ const b=el("button",{type:"button",class:l>>i&1?"on":"","aria-pressed":l>>i&1?"true":"false"},el("i",{}),n); b.onclick=()=>opSet(j,2,l^1<<i); return b; }))));
-  out.push(el("div",{class:"note"},T===1?"First press: all of them on, next press: all off. The lights are on when all of them are on.":T===2?"Each press turns every chosen effect the other way: what is on goes off and what is off goes on. The lights are on when the first of them is on.":T===3||T===4?"The lights are on when this preset plays."+(tp.v36&&H&&opPre(h)!=null?" They blink when the preset of the hold plays.":""):T===12?"Swaps the main effect and the second one of this preset. The lights are on while the second one plays.":T===5||T===6?"The lights blink while the new bank waits for a preset.":"The lights are on only while you hold the switch down."));
+  out.push(el("div",{class:"oprow"},el("label",{},"LIGHTS"),el("div",{},lamps(2,l),...(F?[style(0)]:[]))));
+  if (F && H) out.push(el("div",{class:"oprow"},el("label",{},"LIGHTS OF THE HOLD"),el("div",{},lamps(3,hl),style(1))));
+  if (F) out.push(el("div",{class:"note"},OP_STN));
+  out.push(el("div",{class:"note"},T===1?"First press: all of them on, next press: all off. The lights are on when all of them are on.":T===2?"Each press turns every chosen effect the other way: what is on goes off and what is off goes on. The lights are on when the first of them is on.":T===3||T===4?"The lights are on when this preset plays."+(tp.v36&&H&&opPre(h)!=null?(F&&(hl||st>>3)?"":" They blink when the preset of the hold plays."):""):T===12?"Swaps the main effect and the second one of this preset. The lights are on while the second one plays.":T===5||T===6?"The lights blink while the new bank waits for a preset.":"The lights are on only while you hold the switch down."));
   return out;
 }
 // nothing is assigned yet, the way the pedal starts
@@ -79,7 +84,7 @@ function opBody(){
   pic.querySelectorAll(".opsw").forEach(g=>{ const f=()=>{ opSel=+g.dataset.j; opPaint(); }; g.onclick=f; g.onkeydown=e=>{ if (e.key==="Enter"||e.key===" "){ e.preventDefault(); f(); } }; });
   const w=opWarn(), bt=(t,f,c)=>{ const b=el("button",{type:"button",...(c?{class:c}:{})},t); b.onclick=f; return b; }, old=()=>{ opUndo=op.map(x=>x.slice()); };
   const file=el("input",{type:"file",accept:".json,application/json",style:"display:none"});
-  file.onchange=async()=>{ try { const t=JSON.parse(await file.files[0].text()), s=t&&t.switches; if (t.type!=="trident-switches"||!Array.isArray(s)||s.length!==10||!s.every(x=>Array.isArray(x)&&x.length===3&&opOk(x[0])&&opOk(x[1])&&Number.isInteger(x[2])&&x[2]>=0&&x[2]<256)) throw new Error("this is not a switch layout"); old(); opAll(s); toast("Layout loaded"); } catch(e){ toast("✗ "+e.message,"bad"); } };
+  file.onchange=async()=>{ try { const t=JSON.parse(await file.files[0].text()), s=t&&t.switches; if (t.type!=="trident-switches"||!Array.isArray(s)||s.length!==10||!s.every(x=>Array.isArray(x)&&(x.length===3||(x.length===5&&x[3]>=0&&x[3]<256&&(x[4]&7)<6&&x[4]>>3<6))&&opOk(x[0])&&opOk(x[1])&&Number.isInteger(x[2])&&x[2]>=0&&x[2]<256)) throw new Error("this is not a switch layout"); old(); opAll(s.map(x=>[...x,0,0].slice(0,5))); toast("Layout loaded"); } catch(e){ toast("✗ "+e.message,"bad"); } };
   return [...(opFresh()?[el("div",{class:"note warn",id:"opfresh"},el("b",{},"All ten switches are free. "),"Tap any of them and put anything on it: any preset, one or more effects, a second effect, bank, tap tempo, tuner or looper. A hold can do something else, or stay off.")]:[]), pic, el("div",{class:"oppan"},...opPanel()), ...(w.length?[el("div",{class:"note opwarn"},...w.map(x=>el("div",{},"⚠ "+x)))]:[]),
     el("div",{class:"cl"},el("span",{},"OR START FROM A READY LAYOUT")), el("div",{class:"swset"},...OP_ORD().map(i=>[OP_READY[i],i]).map(([n,i])=>bt(n,()=>{ old(); opBusy=0; opSend(16,i,0); if (nbOk()) nbAsk(); toast(n+" copied"); })), ...(opUndo?[bt("↩ Undo",()=>{ const u=opUndo; opUndo=null; opAll(u); },"pri")]:[])),
     el("div",{class:"swset"}, bt("Save layout to a file",()=>shareFile(JSON.stringify({type:"trident-switches",version:1,switches:op}),"trident-switches.json","application/json")), bt("Load layout…",()=>file.click()), file),

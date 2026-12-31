@@ -323,7 +323,7 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 .oprow{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:start;padding:8px 0;border-top:1px solid rgba(0,0,0,.08)}.oprow>label{font-size:12px;font-weight:800;padding-top:12px}
 .opfn{display:flex;flex-wrap:wrap;gap:8px;min-width:0;flex:1}.opfn select{min-height:42px;max-width:100%;flex:1 1 170px;min-width:0}.opfn .opfx{flex:1 1 100%;margin:0}
 .ophold{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}.ophold .note{margin:10px 0 0}.optg{min-width:58px;min-height:42px;font-weight:700}.optg.on{background:var(--acc);border-color:var(--acc);color:#171009}
-.opled{margin:0}.opled button{display:inline-flex;align-items:center;gap:6px}.opled i{width:10px;height:10px;border-radius:50%;background:#5a2a2a}.opled button.on i{background:#e0251a;box-shadow:0 0 5px #ff5a4a}
+.opled{margin:0}.opst{margin-top:8px}.opled button{display:inline-flex;align-items:center;gap:6px}.opled i{width:10px;height:10px;border-radius:50%;background:#5a2a2a}.opled button.on i{background:#e0251a;box-shadow:0 0 5px #ff5a4a}
 .opwarn{background:#fff1d6;border:1px solid #d9a441;color:#4a3208;border-radius:10px;padding:8px 10px}#outpic svg.art{max-width:560px}
 @media(max-width:480px){.oprow{grid-template-columns:1fr;gap:4px}.oprow>label{padding-top:2px}}
 .lmcard{color:#eaf5ec}.lmsec{margin:16px 0 8px;font-size:12px;font-weight:800;letter-spacing:1.4px;color:#a9d8b8}.lmsec:first-child{margin-top:2px}
@@ -2687,7 +2687,7 @@ function tpSend(what,a=0,b=0){ if (output) try { output.send([...HDR,CMD.STATE,O
 function tpOff(){ tp=null; tpShown=""; const e=$("dsp"); if (e) e.hidden=true; }
 const ver20=d=>d[0]>=20 && d.length>12; // state of the NAM drive: 1 plays, 2 paused (no processor time), 3 empty slot
 function tpReply(m){
-  const d=m.slice(6,-1); if (cfw && m[5]===4){ nbReply(d); return; } if (cfw && m[5]===5){ nbRec(d); return; } if (cfw && m[5]===6){ alRec(d); return; } if (cfw && m[5]===7){ alOther(d); alHit("o"+d[1]); return; } if (cfw && m[5]===8){ lmReply(d); return; } if (d.length<12 || !cfw) return; if (d.length>=62 && m[5]===3){ opReply(d); return; }
+  const d=m.slice(6,-1); if (cfw && m[5]===4){ nbReply(d); return; } if (cfw && m[5]===5){ nbRec(d); return; } if (cfw && m[5]===6){ alRec(d); return; } if (cfw && m[5]===7){ alOther(d); alHit("o"+d[1]); return; } if (cfw && m[5]===8){ lmReply(d); return; } if (cfw && m[5]===9){ trReply(d); return; } if (cfw && m[5]===10){ trHit("p"+d[1],d.slice(2,6)); return; } if (d.length<12 || !cfw) return; if (d.length>=62 && m[5]===3){ opReply(d); return; }
   const old=tp; tp={mode:d[1],bpm:d[2]*128+d[3],follow:d[4],note:d[5],amp:d[6],ampMax:d[7],fx:d[8],fxMax:d[9],win:d[10], drv:ver20(d)?d[12]:0, v21:d[0]>=21&&d.length>14, tap:d[13]||0, eff:d[14]||0, v25:d[0]>=25&&d.length>16, five:d[15]||0, base:d[16]||0,
     v27:d[0]>=27&&d.length>22, lay:d.length>22?d[17]:d[15]?1:0, as:[...(d.length>22?[d[18]<<7|d[19],d[20]<<7|d[21]]:[2,4]),...(d.length>30?[d[26]<<7|d[27],d[28]<<7|d[29]]:[256,512])], v30:d[0]>=30&&d.length>30, tails:d.length>30&&!!(d[30]&1), kv:d.length>22?d[22]:0, v32:d[0]>=32&&d.length>31, v36:d[0]>=36&&d.length>31, out:d.length>31?d[31]&3:0,
     v29:d[0]>=29, trip:d[0]>=28&&d.length>25?d[24]<<7|d[25]:0, dApart:d.length>25&&!!(d[23]&4), cApart:d.length>25&&!!(d[23]&8)};
@@ -2845,10 +2845,10 @@ const opOk=v=>{ const t=opT(v), a=opA(v); return Number.isInteger(v) && v>=0 && 
 const opSets=v=>[...SW_BLK.filter((_,i)=>v>>i&1),...(v&NBIT?["NAM"]:[])];
 function opMerge(){ if (!op||opBusy||!nb) return; let ch=false; op.forEach((x,j)=>[0,1].forEach(w=>{ const t=opT(x[w]), v=(x[w]&0x3FFF)|((t===1||t===2)&&nb.bits>>j*2+w&1?NBIT:0); if (v!==x[w]){ x[w]=v; ch=true; } })); if (ch) opPaint(); }
 function opSend(what,a,v){ if (output) try { output.send([...HDR,CMD.STATE,OP_READ,LP_REPLY,4,what,a,v>>7&127,v&127,0xF7]); } catch(e){ diag("Switches: "+e.message); } }
-function opReply(d){ if (opBusy) return; const n=[]; for (let j=0;j<10;j++){ const g=i=>d[2+6*j+2*i]<<7|d[3+6*j+2*i], q=w=>{ const v=g(w), t=opT(v); return (t===1||t===2)&&nb&&nb.bits>>j*2+w&1?v|NBIT:v; }; n.push([q(0),q(1),g(2)]); } const ch=JSON.stringify(n)!==JSON.stringify(op); op=n; if (ch) opPaint(); }
-function opSet(j,w,v){ if (!op||opBusy) return; op[j][w]=v; opSend(13,j*3+w,v&0x3FFF); if (w<2 && nbOk()){ const k=j*2+w, on=v&NBIT?1:0; if ((nb.bits>>k&1)!==on){ nb.bits^=1<<k; tpSend(17,k,on); } } opPaint(); }
-function opAll(t){ op=t.map(x=>x.slice()); const id=opBusy=Date.now()+Math.random(), all=op.flat(); let i=0;
-  const st=()=>{ if (opBusy!==id) return; if (i<30){ opSend(13,i,all[i]&0x3FFF); i++; setTimeout(st,12); } else if (i<50 && nbOk()){ const k=i-30, v=op[k>>1][k&1]&NBIT?1:0; nb.bits=v?nb.bits|1<<k:nb.bits&~(1<<k); tpSend(17,k,v); i++; setTimeout(st,12); } else setTimeout(()=>{ if (opBusy===id){ opBusy=0; opSend(14,0,0); } },150); }; st(); opPaint(); }
+function opReply(d){ if (opBusy) return; const n=[]; for (let j=0;j<10;j++){ const g=i=>d[2+6*j+2*i]<<7|d[3+6*j+2*i], q=w=>{ const v=g(w), t=opT(v); return (t===1||t===2)&&nb&&nb.bits>>j*2+w&1?v|NBIT:v; }; n.push([q(0),q(1),g(2),d.length>=92?d[62+3*j]<<7|d[63+3*j]:0,d.length>=92?d[64+3*j]:0]); } const ch=JSON.stringify(n)!==JSON.stringify(op); op=n; if (ch) opPaint(); }
+function opSet(j,w,v){ if (!op||opBusy) return; op[j][w]=v; opSend(13,w<3?j*3+w:w*10+j,v&0x3FFF); if (w<2 && nbOk()){ const k=j*2+w, on=v&NBIT?1:0; if ((nb.bits>>k&1)!==on){ nb.bits^=1<<k; tpSend(17,k,on); } } opPaint(); }
+function opAll(t){ op=t.map(x=>x.slice()); const id=opBusy=Date.now()+Math.random(), all=op.flatMap((x,j)=>[0,1,2].map(w=>[j*3+w,x[w]&0x3FFF])), hl=v41()?op.flatMap((x,j)=>[[30+j,x[3]||0],[40+j,x[4]||0]]):[]; let i=0, h=0;
+  const st=()=>{ if (opBusy!==id) return; if (i<30){ opSend(13,...all[i]); i++; setTimeout(st,12); } else if (h<hl.length){ opSend(13,...hl[h]); h++; setTimeout(st,12); } else if (i<50 && nbOk()){ const k=i-30, v=op[k>>1][k&1]&NBIT?1:0; nb.bits=v?nb.bits|1<<k:nb.bits&~(1<<k); tpSend(17,k,v); i++; setTimeout(st,12); } else setTimeout(()=>{ if (opBusy===id){ opBusy=0; opSend(14,0,0); } },150); }; st(); opPaint(); }
 function opName(v,short){
   const t=opT(v), a=opA(v), s=opSets(v);
   if (t===1||t===2) return (t===2?"swap ":"")+(!s.length?"no effect":short&&s.length>2?s.length+" effects":s.join(" + "));
@@ -2861,10 +2861,10 @@ function opArt(){
   const chip=(y,tag,v,off)=>{ const pr=opPre(v), cur=pr!=null&&pr===curSlot, t=off?"+ "+tag.toLowerCase():opName(v,1), sub=pr!=null?cut(names[pr]||"",15):"";
     return `<rect x="-45" y="${y}" width="90" height="36" rx="8" fill="${off?"none":cur?"#ffb648":pr!=null?"#3a2f1c":"#20303c"}" stroke="${off?"#4a5264":cur?"#ffe0a8":pr!=null?"#a98544":"#4f8199"}" ${off?'stroke-dasharray="4 4"':""}/>`+
       `<text y="${y+(sub?16:23)}" font-size="${off?11.5:t.length>11?10.5:t.length>8?12:15}" font-weight="${off?500:800}" fill="${off?"#7d8594":cur?"#171009":pr!=null?"#ffd9a0":"#cfeafc"}">${esc(cut(t,15))}</text>`+(sub?`<text y="${y+29}" font-size="10" fill="${cur?"#171009":"#c9b48c"}">${esc(sub)}</text>`:"")+(off?"":`<text x="-45" y="${y-3}" font-size="8.5" font-weight="700" text-anchor="start" letter-spacing=".8" fill="#7d8594">${tag}</text>`); };
-  const one=j=>{ const [p,h,l]=op[j], [c,r]=OP_POS[j], x=53+98.5*c, y=r?258:98, on=j===opSel, H=opT(h)>0, L=OP_LED.map((n,i)=>l>>i&1?n:"").filter(Boolean);
+  const one=j=>{ const [p,h,l,hl]=op[j], [c,r]=OP_POS[j], x=53+98.5*c, y=r?258:98, on=j===opSel, H=opT(h)>0, L=OP_LED.map((n,i)=>l>>i&1?n:"").filter(Boolean);
     return `<g class="opsw" data-j="${j}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${esc(OP_SW[j]+": press "+opName(p)+", hold "+(H?opName(h):"off"))}" transform="translate(${x} ${y})"><rect x="-48.5" y="-76" width="97" height="152" rx="12" fill="${on?"rgba(255,182,72,.14)":"rgba(255,255,255,.03)"}" stroke="${on?"#ffb648":"#343b49"}" stroke-width="${on?2:1}"/>`+
       chip(-58,"PRESS",p,!opT(p))+`<circle r="19" cy="3" fill="url(#s5r)" stroke="#2a2d33"/><circle r="12.5" cy="3" fill="url(#s5c)" stroke="#8d929b" stroke-width=".6"/>`+
-      L.slice(0,3).map((n,i)=>`<circle cx="${29+(i%2)*9}" cy="${-4+i*7}" r="3.6" fill="#ff4a3d" stroke="#ffb3ab" stroke-width=".8"/>`).join("")+chip(34,"HOLD",h,!H)+`</g>`; };
+      L.slice(0,3).map((n,i)=>`<circle cx="${29+(i%2)*9}" cy="${-4+i*7}" r="3.6" fill="#ff4a3d" stroke="#ffb3ab" stroke-width=".8"/>`).join("")+(H?OP_LED.filter((n,i)=>hl>>i&1).slice(0,3).map((n,i)=>`<circle cx="${-29-(i%2)*9}" cy="${-4+i*7}" r="3.6" fill="none" stroke="#ff8a7d" stroke-width="1.8"/>`).join(""):"")+chip(34,"HOLD",h,!H)+`</g>`; };
   return `<svg class="art" viewBox="0 0 500 344" role="group" aria-label="Ten free footswitches, choose one" text-anchor="middle" font-family="${FONT_SANS.replace(/"/g,"'")}"><defs>`+
     `<radialGradient id="s5r" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#e9ecf1"/><stop offset=".55" stop-color="#9aa0aa"/><stop offset="1" stop-color="#4c515a"/></radialGradient>`+
     `<radialGradient id="s5c" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#a9aeb7"/></radialGradient></defs>`+
@@ -2875,7 +2875,6 @@ function opWarn(){
   const w=[], use=OP_LED.map((_,i)=>op.map((x,j)=>x[2]>>i&1?j:-1).filter(j=>j>=0)), T=op.flatMap(x=>[x[0],x[1]]).map(opT);
   // presets of this and the next bank share A B C on purpose; any other shared light cannot be told apart
   use.forEach((l,i)=>{ const o=l.filter(j=>opPre(op[j][0])==null); if (l.length>1&&o.length) w.push("Light "+OP_LED[i]+" is used by "+l.map(j=>OP_SW[j]).join(", ")+". You won't see which of them is on."); });
-  if (!T.some(t=>t>=5&&t<=8)) w.push("No switch changes the bank. The other presets are reached by turning SELECT on the pedal.");
   op.forEach((x,j)=>{ if ((opT(x[0])===1||opT(x[0])===2)&&!opSets(x[0]).length) w.push(OP_SW[j]+": choose at least one effect."); });
   return w;
 }
@@ -2890,14 +2889,20 @@ function opFnRow(w){
     q.value=String(a); q.onchange=()=>opSet(j,w,opVal(t,+q.value)); box.append(q); }
   return box;
 }
+const OP_STY=["As usual","Lit","Blink slowly","Blink fast","Blink in tempo","Lit when it is off"];
+const OP_STN="As usual: the lights are lit while the job is on, a lone DELAY blinks in tempo, bank switches blink while a bank waits. TAP with \"Blink in tempo\" shows the tempo all the time. No light chosen = the switch shows nothing.";
 function opPanel(){
-  const j=opSel, [p,h,l]=op[j], H=opT(h)>0, out=[], T=opT(p);
+  const j=opSel, [p,h,l,hl,st]=op[j], H=opT(h)>0, out=[], T=opT(p), F=v41();
+  const lamps=(w,m)=>el("div",{class:"swset opled"},...OP_LED.map((n,i)=>{ const b=el("button",{type:"button",class:m>>i&1?"on":"","aria-pressed":m>>i&1?"true":"false"},el("i",{}),n); b.onclick=()=>opSet(j,w,m^1<<i); return b; }));
+  const style=k=>{ const s=el("select",{class:"opst","aria-label":k?"How the lights of the hold shine":"How the lights of the press shine"}); OP_STY.forEach((n,i)=>s.append(el("option",{value:i},n))); s.value=String(st>>3*k&7); s.onchange=()=>opSet(j,4,st&~(7<<3*k)|+s.value<<3*k); return s; };
   out.push(el("div",{class:"opttl"},el("b",{},OP_SW[j]),el("span",{},H?"reacts when you lift your foot":"reacts at once")));
   out.push(el("div",{class:"oprow"},el("label",{},"PRESS"),opFnRow(0)));
   const sw=el("button",{type:"button",class:"optg"+(H?" on":""),"aria-pressed":H?"true":"false"},H?"ON":"OFF"); sw.onclick=()=>opSet(j,1,H?0:opVal(j===5?6:j===4?11:j===9?10:5,0));
   out.push(el("div",{class:"oprow"},el("label",{},"HOLD"),el("div",{class:"ophold"},sw,...(H?[opFnRow(1)]:[el("span",{class:"note"},"Not used, so the press reacts at once.")]))));
-  out.push(el("div",{class:"oprow"},el("label",{},"LIGHTS"),el("div",{class:"swset opled"},...OP_LED.map((n,i)=>{ const b=el("button",{type:"button",class:l>>i&1?"on":"","aria-pressed":l>>i&1?"true":"false"},el("i",{}),n); b.onclick=()=>opSet(j,2,l^1<<i); return b; }))));
-  out.push(el("div",{class:"note"},T===1?"First press: all of them on, next press: all off. The lights are on when all of them are on.":T===2?"Each press turns every chosen effect the other way: what is on goes off and what is off goes on. The lights are on when the first of them is on.":T===3||T===4?"The lights are on when this preset plays."+(tp.v36&&H&&opPre(h)!=null?" They blink when the preset of the hold plays.":""):T===12?"Swaps the main effect and the second one of this preset. The lights are on while the second one plays.":T===5||T===6?"The lights blink while the new bank waits for a preset.":"The lights are on only while you hold the switch down."));
+  out.push(el("div",{class:"oprow"},el("label",{},"LIGHTS"),el("div",{},lamps(2,l),...(F?[style(0)]:[]))));
+  if (F && H) out.push(el("div",{class:"oprow"},el("label",{},"LIGHTS OF THE HOLD"),el("div",{},lamps(3,hl),style(1))));
+  if (F) out.push(el("div",{class:"note"},OP_STN));
+  out.push(el("div",{class:"note"},T===1?"First press: all of them on, next press: all off. The lights are on when all of them are on.":T===2?"Each press turns every chosen effect the other way: what is on goes off and what is off goes on. The lights are on when the first of them is on.":T===3||T===4?"The lights are on when this preset plays."+(tp.v36&&H&&opPre(h)!=null?(F&&(hl||st>>3)?"":" They blink when the preset of the hold plays."):""):T===12?"Swaps the main effect and the second one of this preset. The lights are on while the second one plays.":T===5||T===6?"The lights blink while the new bank waits for a preset.":"The lights are on only while you hold the switch down."));
   return out;
 }
 // nothing is assigned yet, the way the pedal starts
@@ -2909,7 +2914,7 @@ function opBody(){
   pic.querySelectorAll(".opsw").forEach(g=>{ const f=()=>{ opSel=+g.dataset.j; opPaint(); }; g.onclick=f; g.onkeydown=e=>{ if (e.key==="Enter"||e.key===" "){ e.preventDefault(); f(); } }; });
   const w=opWarn(), bt=(t,f,c)=>{ const b=el("button",{type:"button",...(c?{class:c}:{})},t); b.onclick=f; return b; }, old=()=>{ opUndo=op.map(x=>x.slice()); };
   const file=el("input",{type:"file",accept:".json,application/json",style:"display:none"});
-  file.onchange=async()=>{ try { const t=JSON.parse(await file.files[0].text()), s=t&&t.switches; if (t.type!=="trident-switches"||!Array.isArray(s)||s.length!==10||!s.every(x=>Array.isArray(x)&&x.length===3&&opOk(x[0])&&opOk(x[1])&&Number.isInteger(x[2])&&x[2]>=0&&x[2]<256)) throw new Error("this is not a switch layout"); old(); opAll(s); toast("Layout loaded"); } catch(e){ toast("✗ "+e.message,"bad"); } };
+  file.onchange=async()=>{ try { const t=JSON.parse(await file.files[0].text()), s=t&&t.switches; if (t.type!=="trident-switches"||!Array.isArray(s)||s.length!==10||!s.every(x=>Array.isArray(x)&&(x.length===3||(x.length===5&&x[3]>=0&&x[3]<256&&(x[4]&7)<6&&x[4]>>3<6))&&opOk(x[0])&&opOk(x[1])&&Number.isInteger(x[2])&&x[2]>=0&&x[2]<256)) throw new Error("this is not a switch layout"); old(); opAll(s.map(x=>[...x,0,0].slice(0,5))); toast("Layout loaded"); } catch(e){ toast("✗ "+e.message,"bad"); } };
   return [...(opFresh()?[el("div",{class:"note warn",id:"opfresh"},el("b",{},"All ten switches are free. "),"Tap any of them and put anything on it: any preset, one or more effects, a second effect, bank, tap tempo, tuner or looper. A hold can do something else, or stay off.")]:[]), pic, el("div",{class:"oppan"},...opPanel()), ...(w.length?[el("div",{class:"note opwarn"},...w.map(x=>el("div",{},"⚠ "+x)))]:[]),
     el("div",{class:"cl"},el("span",{},"OR START FROM A READY LAYOUT")), el("div",{class:"swset"},...OP_ORD().map(i=>[OP_READY[i],i]).map(([n,i])=>bt(n,()=>{ old(); opBusy=0; opSend(16,i,0); if (nbOk()) nbAsk(); toast(n+" copied"); })), ...(opUndo?[bt("↩ Undo",()=>{ const u=opUndo; opUndo=null; opAll(u); },"pri")]:[])),
     el("div",{class:"swset"}, bt("Save layout to a file",()=>shareFile(JSON.stringify({type:"trident-switches",version:1,switches:op}),"trident-switches.json","application/json")), bt("Load layout…",()=>file.click()), file),
@@ -3033,7 +3038,7 @@ const alHex=r=>r.map(x=>x.toString(16).padStart(2,"0")).join(""), alUnhex=t=>typ
 const alFromNam=n=>{ if (!n) return null; const r=Array(31).fill(0); r[0]=0xA1; r[1]=11+n[1]; for (let i=0;i<4;i++) r[6+i]=n[3+i]; return r; };
 // what the preset stores: the main effects in its 182 bytes, the second ones in the record
 function alSplit(b){ const m=b.slice(), r=Array(31).fill(0); r[0]=0xA0; AL_ID.forEach((_,j)=>{ if (!alHas("def",j)||!al.oth[j]) return; const l=alBytes(b,j), o=al.oth[j], a=alHas("act",j); if (a) alPut(m,j,o,b[AL_TY[j]]&64); if (!alSame(j,l,o)) alEnc(j,a?l:o,r); }); return {main:m, rec:(r[0]&31)?r:null}; }
-const alAsk=()=>tpSend(18,63), alSnap=()=>alOk()?al.act:undefined;
+const alAsk=()=>{ tpSend(18,63); trAsk(); }, alSnap=()=>alOk()?al.act:undefined;
 function alReply(d){ // d = the answer that nbReply already took apart
   if (d.length<33 || !v39()) return; const o=al, n={def:d[26],act:d[27],mask:d[28],led:d[29],loop:d[30],diff:d[31],free:d[32],tun:d[11],pre:d[20],oth:o&&o.pre===d[20]?o.oth:[]};
   if (o && Date.now()-alT<200) return; al=n;
@@ -3111,6 +3116,23 @@ function lmPaint(){ const e=$("lmbox"); if (!e || !v39()) return; const m=lm39, 
   e.replaceChildren(el("div",{class:"lmst"},el("b",{},busy?m.st===5?"LOADING":"SAVING":m.has?"SAVED · "+s(m.len)+(m.drum?" · with drums":""):"NOTHING SAVED"),busy?el("div",{class:"lpbar"},el("i",{style:"width:"+m.p+"%"})):""),
     busy?el("div",{class:"swset"},el("button",{type:"button",onclick:()=>lmAsk(4)},"Stop")):el("div",{class:"swset"},go(1,"Save this loop",!now,!!m.has),go(2,"Load it",!m.has,now),go(3,"Delete",!m.has,true)),
     el("div",{class:"note"},busy?"Leave the looper alone until it is done. Your guitar plays on.":""+(lp.ver>=40?"On the pedal: hold PARAM in the looper. ":"On the pedal: GLOBAL → LOOP MEMORY. ")+"Keeps one loop of up to 30 s in the pedal, even without power, with the drum style, tempo and all the settings below. Overdubs are joined into one layer. Saving takes about as long as the loop itself and stops it; loading takes about a second.")); }
+// ---------- LEVEL of the added effects that have no knob for it, only in the editor (NEW LIGHT 41) ----------
+// The 182 bytes of a preset have no room left, so the pedal keeps these next to it. 0-100, 50 = unchanged, the whole range is 24 dB.
+// "15 00 4C 04 1B <0 FX, 1 MOD, other = only ask> <value>" sets the effect that plays now, answered by 4D 09: version, preset, FX now, FX other, MOD now, MOD other.
+// 1C <preset> reads and 1D <preset> <FX main, FX second, MOD main, MOD second> writes what a preset stores, answered by 4D 0A.
+const TR_FX={FX:["MONO SYNTH","AUTO SWELL","AUTO WAH"],MOD:["POLY OCT","POLY SYNTH"]};
+let trm=null, trT=0; const trWait=new Map(), v41=()=>!!(cfw && lp && lp.ver>=41);
+const trAsk=()=>{ if (v41()) tpSend(27,99); }, trValid=a=>Array.isArray(a)&&a.length===4&&a.every(x=>Number.isInteger(x)&&x>=0&&x<=100), trNil=a=>!a||a.every(x=>x===50), trHit=(k,v)=>{ const f=trWait.get(k); if (f){ trWait.delete(k); f(v); } };
+function trReply(d){ if (d.length<6) return; const v=d.slice(2,6), o=trm; if (o && Date.now()-trT<350) return; trm={pre:d[1],v}; trHit("now",v);
+  if ((!o || o.pre!==trm.pre || o.v.join()!==v.join()) && blob) ["FX","MOD"].forEach((id,b)=>{ const e=$("trim-"+id), r=e&&e.querySelector("input[type=range]"); if (r && !isTouching() && +r.value!==v[2*b]) e.replaceWith(trCtl(id)); }); }
+function trCtl(id){ const b=id==="FX"?0:1, m=TR_FX[id]&&modelOf(id,blockState(id).model); if (!v41() || !m || !TR_FX[id].includes(m.name)) return null; if (!trm) trAsk();
+  const w=el("div",{id:"trim-"+id,class:"trim"}, renderControl({label:"LEVEL (editor only)",min:0,max:100},trm?trm.v[2*b]:50,v=>{ if (!trm) trm={pre:curSlot,v:[50,50,50,50]}; trm.v[2*b]=v; trT=Date.now(); tpSend(27,b,v); }), el("div",{class:"note"},"The pedal has no knob for the level of this effect. 50 leaves it as it is, 100 is 12 dB more, 0 is 12 dB less. It belongs to the preset, so save it."));
+  return w; }
+async function trNow(){ for (let k=0;k<4;k++){ const r=await new Promise(res=>{ trT=0; trWait.set("now",res); trAsk(); setTimeout(()=>res(null),500); }); if (r) return r; } throw new Error("the effect levels cannot be read"); }
+// what plays now, sorted as main and second
+const trSplit=()=>{ if (!v41() || !trm) return null; const v=trm.v, a=j=>al&&al.act>>j&1; return [v[a(1)?1:0],v[a(1)?0:1],v[a(2)?3:2],v[a(2)?2:3]]; };
+async function trRead(slot){ for (let k=0;k<4;k++){ const r=await new Promise(res=>{ trWait.set("p"+slot,res); tpSend(28,slot); setTimeout(()=>res(null),700); }); if (r) return r; } throw new Error("the effect levels of preset "+sn(slot)+" cannot be read"); }
+async function trWrite(slot,a){ const v=trValid(a)?a:[50,50,50,50]; for (let k=0;k<3;k++){ output.send([...HDR,CMD.STATE,OP_READ,LP_REPLY,4,29,slot,...v,0xF7]); await sleep(60); if ((await trRead(slot)).join()===v.join()) return true; } return false; }
 // ---------- Order by dragging ----------
 // With ✎ Order on, a block can be picked up in the chain, in the chips of the header or in the list and dropped anywhere. A mouse picks it up at once,
 // a finger after a short hold (a quick swipe still scrolls). Near an edge the chain scrolls on by itself. Blocks that belong together move together.
@@ -3636,6 +3658,7 @@ function renderBlock(id){
   else if (model) model.controls.forEach((c,i)=>{ body.append(renderControl(c, blob[c.off], (v)=>{
     sendRow(c.row, v, (model.name+" "+c.label+" = "+fmt(c,v)), {off:c.off, expect:v});
   })); if (id==="MOD" && i===0) body.append(...modSync(model)); });
+  const tl=trCtl(id); if (tl) body.append(tl);
   if (id==="CAB") body.append(renderIr(st.model));
   if (id==="DLY" && model) { const tr=tempoRow(model); if (tr) body.append(tr); }
   if (body.childNodes.length) p.append(body);
@@ -3829,7 +3852,7 @@ let lpTok=0;
 function lpSend(what,a=0,b=0,c=0,tok=0){ if (output) try { output.send([...HDR,CMD.STATE,OP_READ,LP_REPLY,what,a,b,c,tok,0xF7]); } catch(e){ diag("Looper: "+e.message); } }
 function lpProbe(n=0){ lpSend(0); clearTimeout(lpTimer); lpTimer=setTimeout(()=>{ if (lp) lpPoll(); else if (n<2 && cfw && output) lpProbe(n+1); else diag("Looper: no reply (needs firmware version 8)"); }, 900); }
 let lmSig="";
-function lpOff(){ al=null; lm39=null; alHist.clear(); alSwap=null; tpOff(); clearTimeout(lpTimer); cancelAnimationFrame(lpRaf); lpRaf=0; lp=null; lpWant=null; lpMiss=0; const c=document.querySelector(".pedal[data-id='LOOPER']"); if (c) c.remove(); lpEl=null; }
+function lpOff(){ al=null; trm=null; lm39=null; alHist.clear(); alSwap=null; tpOff(); clearTimeout(lpTimer); cancelAnimationFrame(lpRaf); lpRaf=0; lp=null; lpWant=null; lpMiss=0; const c=document.querySelector(".pedal[data-id='LOOPER']"); if (c) c.remove(); lpEl=null; }
 function lpPoll(){
   clearTimeout(lpTimer); if (!output || !lp) return;
   const busy=lp.rec||lp.play||lp.pend, open=openId==="LOOPER";
@@ -3968,7 +3991,7 @@ async function savePreset(dest){
     if (b.length!==182) throw new Error("preset has "+b.length+" B");
     const nm = cleanName(nameDraft!==null ? nameDraft : presetName(b));
     for (let i=0;i<16;i++) b[0x9F+i] = i<nm.length ? nm.charCodeAt(i) : 0;
-    let up=b, rec; if (v39()){ await alFresh(); const s=alSplit(b); rec=s.rec; if (dest!==cur) up=s.main; b.main=s.main; } // the preset itself keeps the main effects
+    let up=b, rec; if (v39()){ await alFresh(); const s=alSplit(b); rec=s.rec; if (dest!==cur) up=s.main; b.main=s.main; } let lvl; if (v41()){ await trNow(); lvl=trSplit(); } // the preset itself keeps the main effects
     if (dest!==cur){
       const m7=[...HDR, CMD.SAVE, 0x01, cur, dest, 0,0,0,0,0,0, 0xF7];
       diag("→ "+hx(m7)); output.send(m7); await sleep(150);
@@ -3980,6 +4003,7 @@ async function savePreset(dest){
     const rb = r.slice(7,-1);
     const want=b.main||b, diff=[]; for (let i=0;i<182;i++) if (rb[i]!==want[i]) diff.push(i);
     if (rec!==undefined && !(dest===cur ? JSON.stringify(await alRead(dest))===JSON.stringify(rec) : await alWrite(dest,rec))) diff.push("second effects");
+    if (lvl && !(dest===cur ? (await trRead(dest)).join()===lvl.join() : await trWrite(dest,lvl))) diff.push("effect levels");
     if (nam!==undefined && !await nbWrite(dest,nam)) diff.push("NAM");
     if (!diff.length){ names[dest]=nm; nameDraft=null; if (dest===cur) resetHistory(); $("sheet").hidden=true; toast("✓ Saved to "+sn(dest)+" "+nm,"ok"); }
     else { toast("✗ Save not confirmed","bad"); diag("Save: bytes differ "+diff.slice(0,20).join(",")); }
@@ -4396,7 +4420,7 @@ async function pfWrite(rec, dest, prog){
     await irStorePut(dest, rec.ir.name, rec.ir.fb); irPre[dest]=rec.ir.name;
   }
   prog("preset…");
-  return await writePreset(dest, rec.data, null, null);
+  return await writePreset(dest, rec.data, null, null, null);
 }
 async function pfImport(items, btn){
   if (pfBusy || !output){ diag(".tridentpatch: "+(pfBusy?"already uploading":"not connected")); return; } pfBusy=true; let ok=0, bad=[];
@@ -4477,7 +4501,7 @@ async function readAllPresets(progress){
     let m=null;
     for (let tries=0;tries<3 && !m;tries++){ try { m=await request(CMD.PRESET, OP_READ, [i,0,0,0,0,0,0,0], 1500); } catch(e){ if (tries===2) throw new Error("preset "+(i+1)+": "+e.message); } }
     const b=m.slice(7,-1); if (b.length<182) throw new Error("preset "+(i+1)+" has "+b.length+" B");
-    out.push({slot:i, name:presetName(b), data:b.slice(0,182).map(x=>x.toString(16).padStart(2,"0")).join(""), ...(nbOk()?{nam:await nbRead(i)}:{}), ...(v39()?{alt:(r=>r&&alHex(r))(await alRead(i))}:{})});
+    out.push({slot:i, name:presetName(b), data:b.slice(0,182).map(x=>x.toString(16).padStart(2,"0")).join(""), ...(nbOk()?{nam:await nbRead(i)}:{}), ...(v39()?{alt:(r=>r&&alHex(r))(await alRead(i))}:{}), ...(v41()?(r=>trNil(r)?{}:{lvl:r})(await trRead(i)):{})});
     names[i]=presetName(b); progress(i+1);
   }
   return out;
@@ -4535,7 +4559,7 @@ function unb64u(t){ const s=atob(t.replace(/-/g,"+").replace(/_/g,"/")); return 
 function shareLink(){
   if (!blob || blob.length<182) return null;
   const sp=alOk()&&al.def?alSplit(blob.slice(0,182)):null, alt=sp&&sp.rec;
-  return location.origin+location.pathname+"#preset="+b64u((sp?sp.main:blob.slice(0,182)).map(x=>x&0x7F))+(nbSnap()?"&nam="+nbSnap().join("."):"")+(alt?"&alt="+alHex(alt):"");
+  return location.origin+location.pathname+"#preset="+b64u((sp?sp.main:blob.slice(0,182)).map(x=>x&0x7F))+(nbSnap()?"&nam="+nbSnap().join("."):"")+(alt?"&alt="+alHex(alt):"")+(trNil(trSplit())?"":"&lvl="+trSplit().join("."));
 }
 async function sharePreset(){
   const url=shareLink(); if (!url){ toast("✗ No preset loaded","bad"); return; }
@@ -4549,7 +4573,7 @@ function showIncomingIntro(){ if (!incoming || blob) return; const old=document.
 setTimeout(showIncomingIntro,0);
 (function readShared(){
   const m=/[#&]preset=([A-Za-z0-9_-]+)/.exec(location.hash); if (!m) return;
-  try { const d=unb64u(m[1]); if (d.length!==182 || d.some(x=>x>127)) throw 0; incoming=d; const n=/[#&]nam=([\d.]+)/.exec(location.hash), a=n?n[1].split(".").map(Number):null; if (a && nbValid(a)) incoming.nam=a; const al_=/[#&]alt=([0-9a-f]{62})/i.exec(location.hash), r=al_&&alUnhex(al_[1]); if (alValid(r)) incoming.alt=r; } catch(e){ incoming=null; }
+  try { const d=unb64u(m[1]); if (d.length!==182 || d.some(x=>x>127)) throw 0; incoming=d; const n=/[#&]nam=([\d.]+)/.exec(location.hash), a=n?n[1].split(".").map(Number):null; if (a && nbValid(a)) incoming.nam=a; const al_=/[#&]alt=([0-9a-f]{62})/i.exec(location.hash), r=al_&&alUnhex(al_[1]); if (alValid(r)) incoming.alt=r; const lv=/[#&]lvl=([\d.]+)/.exec(location.hash), la=lv?lv[1].split(".").map(Number):null; if (trValid(la)) incoming.lvl=la; } catch(e){ incoming=null; }
 })();
 let incomingDest=null;
 function renderIncoming(){
@@ -4561,7 +4585,7 @@ function renderIncoming(){
     ds.value=String(incomingDest!==null?incomingDest:curSlot); ds.onchange=()=>{ incomingDest=+ds.value; };
     const go=confirmButton("Load into the pedal","Tap again to overwrite that slot",async()=>{
       const dest=+ds.value; go.disabled=true; go.textContent="Uploading…";
-      let ok=false; try { ok=await writePreset(dest, incoming, incoming.nam||null, incoming.alt||alFromNam(incoming.nam)); } catch(e){ diag("Shared preset: "+e.message); }
+      let ok=false; try { ok=await writePreset(dest, incoming, incoming.nam||null, incoming.alt||alFromNam(incoming.nam), incoming.lvl||null); } catch(e){ diag("Shared preset: "+e.message); }
       if (ok){ toast("✓ \""+nm+"\" saved to "+sn(dest),"ok"); incoming=null; history.replaceState(null,"",location.pathname+location.search); selectPreset(dest); renderPresetBar(); }
       else { toast("✗ Upload not confirmed","bad"); go.disabled=false; go.textContent="Load into the pedal"; }
     });
@@ -4571,16 +4595,16 @@ function renderIncoming(){
   }
   return c;
 }
-async function writePreset(slot, data, nam, alt){ // nam: 7 values of the NAM block, alt: the record of the second effects; null = none, undefined = leave what the slot has
+async function writePreset(slot, data, nam, alt, lvl){ // nam: 7 values of the NAM block, alt: the record of the second effects; null = none, undefined = leave what the slot has
   await waitIdle(); if (nbOk() && nam===undefined) nam=await nbRead(slot);
-  if (v39()){ if (alt===undefined) alt=nam?alFromNam(nam):await alRead(slot); if (slot===curSlot) await alMain(); }
+  if (v39()){ if (alt===undefined) alt=nam?alFromNam(nam):await alRead(slot); if (v41() && lvl===undefined) lvl=await trRead(slot); if (slot===curSlot) await alMain(); }
   const mw=[...HDR, CMD.PRESET, 0x01, slot, ...data, 0xF7];
   output.send(mw); diag("→ 0B 01 "+slot+" ("+mw.length+" B)");
   await sleep(450);
   const r=await request(CMD.PRESET, OP_READ, [slot,0,0,0,0,0,0,0], 1500);
   const rb=r.slice(7,-1); for (let i=0;i<182;i++) if (rb[i]!==data[i]) return false;
   if (nbOk() && !await nbWrite(slot,nam)) return false;
-  if (v39()){ if (!await alWrite(slot,alt)) return false; if (slot===curSlot) setTimeout(alAsk,150); }
+  if (v39()){ if (!await alWrite(slot,alt)) return false; if (v41() && !await trWrite(slot,lvl)) return false; if (slot===curSlot) setTimeout(alAsk,150); }
   names[slot]=presetName(rb); return true;
 }
 async function doRestore(list, btn){
@@ -4589,7 +4613,7 @@ async function doRestore(list, btn){
     for (const [k,p] of list.entries()){
       if (!output) throw new Error("pedal disconnected");
       btn.textContent="Uploading "+(k+1)+" / "+list.length+"…";
-      if (await writePreset(p.dest, bytesOf(p.data), p.nam===undefined?null:p.nam, p.alt?alUnhex(p.alt):alFromNam(p.nam))) ok++; else bad.push(sn(p.dest));
+      if (await writePreset(p.dest, bytesOf(p.data), p.nam===undefined?null:p.nam, p.alt?alUnhex(p.alt):alFromNam(p.nam), p.lvl||null)) ok++; else bad.push(sn(p.dest));
     }
     toast(bad.length ? "✗ Not confirmed: "+bad.join(", ") : "✓ Uploaded: "+ok+(ok===1?" preset":" presets"), bad.length?"bad":"ok");
   } catch(e){ toast("✗ Restore failed: "+e.message,"bad"); diag("Restore: "+e.message); }
