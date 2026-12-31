@@ -3040,19 +3040,19 @@ const alFromNam=n=>{ if (!n) return null; const r=Array(31).fill(0); r[0]=0xA1; 
 function alSplit(b){ const m=b.slice(), r=Array(31).fill(0); r[0]=0xA0; AL_ID.forEach((_,j)=>{ if (!alHas("def",j)||!al.oth[j]) return; const l=alBytes(b,j), o=al.oth[j], a=alHas("act",j); if (a) alPut(m,j,o,b[AL_TY[j]]&64); if (!alSame(j,l,o)) alEnc(j,a?l:o,r); }); return {main:m, rec:(r[0]&31)?r:null}; }
 const alAsk=()=>{ tpSend(18,63); trAsk(); }, alSnap=()=>alOk()?al.act:undefined;
 function alReply(d){ // d = the answer that nbReply already took apart
-  if (d.length<33 || !v39()) return; const o=al, n={def:d[26],act:d[27],mask:d[28],led:d[29],loop:d[30],diff:d[31],free:d[32],tun:d[11],pre:d[20],oth:o&&o.pre===d[20]?o.oth:[]};
+  if (d.length<33 || !v39()) return; const o=al, n={def:d[26],act:d[27],mask:d[28],led:d[29],loop:d[30],diff:d[31],free:d[32],wait:d[33]||0,tun:d[11],pre:d[20],oth:o&&o.pre===d[20]?o.oth:[]};
   if (o && Date.now()-alT<200) return; al=n;
   AL_ID.forEach((_,j)=>{ if (!alHas("def",j)) n.oth[j]=null; else if (!n.oth[j] || !o || o.act!==n.act || o.def!==n.def) tpSend(25,j); });
   if (!o){ if (blob) render(curSlot); return; }
   if (o.pre!==n.pre) alHist.clear();
   else if (o.act!==n.act){ alHist.set(o.act,{undoStack,snapA,snapB,abSide}); const h=alHist.get(n.act); alSwap=h||{undoStack:[],snapA:null,snapB:null,abSide:"A"}; }
   if (o.act!==n.act || o.def!==n.def || o.pre!==n.pre) scheduleRead(30);
-  if (["def","act","mask","led","loop","tun","free"].some(k=>o[k]!==n[k]) && blob && !nbBusyUi()) render(curSlot);
+  if (["def","act","mask","led","loop","tun","free","wait"].some(k=>o[k]!==n[k]) && blob && !nbBusyUi()) render(curSlot);
 }
 let alSwap=null; // undo and A/B belong to the effects that play; the other set comes back with them
 function alAfterRead(){ if (!alSwap) return; const h=alSwap; alSwap=null; ({undoStack,snapA,snapB,abSide}=h); if (!snapA) snapA=snap(); updateTools(); }
 function alOther(d){ const j=d[1]; if (!al||j>4) return; const n=d.slice(2,22); for (let i=0;i<AL_NT[j];i++) n[i]=(n[i]&64)|(n[i]&63)+AL_OF[j][i]; const c=JSON.stringify(n)!==JSON.stringify(al.oth[j]); al.oth[j]=n; if (c && blob && !nbBusyUi()) render(curSlot); }
-function alSet(f,v){ alT=Date.now(); if (f===0) al.mask=v; else if (f===1) al.led=v; else al.loop=v; tpSend(22,f,v); setTimeout(()=>{ alAsk(); refreshSettings(); },260); }
+function alSet(f,v){ alT=Date.now(); if (f===0) al.mask=v; else if (f===1) al.led=v; else if (f===3) al.wait=v; else al.loop=v; tpSend(22,f,v); setTimeout(()=>{ alAsk(); refreshSettings(); },260); }
 function alGo(id,on){ const j=alJ(id), first=!alHas("def",j); if (alHas("act",j)===on) return; tpSend(21,j,on); if (first) toast("Second "+id+" added. Choose its type and settings, then save the preset.","ok"); setTimeout(alAsk,90); }
 const alName=(id,o)=>{ if (!o) return "…"; const st=blockStateFrom(id,alPut(blob.slice(),alJ(id),o)), m=modelOf(id,st.model); return m?m.name:"?"; };
 // the two effects on the card of the block
@@ -3100,6 +3100,8 @@ function alSettings(sec){
   const T=["HOLD BOOST","HOLD MOD","BOOST + C"], L=["HOLD FX","MOD + FX"];
   out.push(sec("TUNER AND LOOPER SWITCH"), picBox("tunpic",tunArt()), renderControl({label:"TUNER",kind:"select",options:T},al.tun,v=>{ al.tun=nb.tun=v; alT=Date.now(); tpSend(18,9,v); setTimeout(()=>{ alAsk(); refreshSettings(); },260); }), renderControl({label:"LOOPER",kind:"select",options:L},al.loop,v=>alSet(2,v)),
     el("div",{class:"note"},(lay===4?lp.ver>=41?"In OPEN the pairs BOOST + C and MOD + FX work too. A single hold does what you gave it above. ":"In OPEN both are where you put them above. In the other layouts: ":"")+["Hold BOOST for 1 second to open the tuner.","Hold MOD (0.6 s) to open the tuner; a press of MOD reacts when you lift your foot.","Hold BOOST and press C to open the tuner, which frees the hold of BOOST for the second BST."][al.tun]+" "+(al.loop?"Press MOD and FX together to open the looper, which frees the hold of FX for the second FX."+(lay>1?" Hold FX first, then press MOD.":"")+" Effects and preset stay as they were.":"Hold FX for 1 second to open the looper.")));
+  if (lp.ver>=41){ const pair=al.tun===2||al.loop; out.push(renderControl({label:"WAIT FOR THE SECOND SWITCH",kind:"select",options:["Off","20 ms","30 ms","40 ms"]},al.wait||0,v=>alSet(3,v)),
+    el("div",{class:"note"},pair?(al.wait?"Press both within this time and the first switch does nothing on its own. The price: "+(al.tun===2&&al.loop?"BOOST, C, MOD and FX react":al.loop?"MOD and FX react":"BOOST and C react")+" that much later. The other switches stay as fast as before.":"Off: every switch reacts at once. The first one of a pair does its job for a moment and the pedal takes it back, but a preset it has chosen stays."):"Works only with BOOST + C or MOD + FX, chosen above.")); }
   return out;
 }
 // ---------- one loop kept in the pedal ----------
