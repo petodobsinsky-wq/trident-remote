@@ -22,7 +22,7 @@ function tpSend(what,a=0,b=0){ if (output) try { output.send([...HDR,CMD.STATE,O
 function tpOff(){ tp=null; tpShown=""; const e=$("dsp"); if (e) e.hidden=true; }
 const ver20=d=>d[0]>=20 && d.length>12; // state of the NAM drive: 1 plays, 2 paused (no processor time), 3 empty slot
 function tpReply(m){
-  const d=m.slice(6,-1); if (cfw && m[5]===4){ nbReply(d); return; } if (cfw && m[5]===5){ nbRec(d); return; } if (d.length<12 || !cfw) return; if (d.length>=62 && m[5]===3){ opReply(d); return; }
+  const d=m.slice(6,-1); if (cfw && m[5]===4){ nbReply(d); return; } if (cfw && m[5]===5){ nbRec(d); return; } if (cfw && m[5]===6){ alRec(d); return; } if (cfw && m[5]===7){ alOther(d); alHit("o"+d[1]); return; } if (cfw && m[5]===8){ lmReply(d); return; } if (d.length<12 || !cfw) return; if (d.length>=62 && m[5]===3){ opReply(d); return; }
   const old=tp; tp={mode:d[1],bpm:d[2]*128+d[3],follow:d[4],note:d[5],amp:d[6],ampMax:d[7],fx:d[8],fxMax:d[9],win:d[10], drv:ver20(d)?d[12]:0, v21:d[0]>=21&&d.length>14, tap:d[13]||0, eff:d[14]||0, v25:d[0]>=25&&d.length>16, five:d[15]||0, base:d[16]||0,
     v27:d[0]>=27&&d.length>22, lay:d.length>22?d[17]:d[15]?1:0, as:[...(d.length>22?[d[18]<<7|d[19],d[20]<<7|d[21]]:[2,4]),...(d.length>30?[d[26]<<7|d[27],d[28]<<7|d[29]]:[256,512])], v30:d[0]>=30&&d.length>30, tails:d.length>30&&!!(d[30]&1), kv:d.length>22?d[22]:0, v32:d[0]>=32&&d.length>31, v36:d[0]>=36&&d.length>31, out:d.length>31?d[31]&3:0,
     v29:d[0]>=29, trip:d[0]>=28&&d.length>25?d[24]<<7|d[25]:0, dApart:d.length>25&&!!(d[23]&4), cApart:d.length>25&&!!(d[23]&8)};

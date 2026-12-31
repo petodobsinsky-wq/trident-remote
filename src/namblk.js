@@ -7,7 +7,7 @@ const NB=10, NBIT=0x4000, NB_CTL=["LEVEL","GAIN","BASS","TREBLE"], NB_SW=["OFF",
 let nb=null, nbT=0; const nbWait=new Map();
 BLOCK_NAME.NAM="NAM drive"; BLOCK_COLOR.NAM=["#46306b","#251a3a"]; const BLOCK11=[...BLOCK_ORDER,"NAM"];
 DATA.blocks.NAM={models:Array.from({length:DRV_N},(_,i)=>({id:i,drv:i,name:"NAM DRIVE "+(i+1),slotName:"",controls:NB_CTL.map((l,k)=>({label:l,off:900+k,min:0,max:100}))}))};
-const nbOk=()=>!!(cfw && lp && lp.ver>=35 && nb), offVal=o=>o>=900?(nb?nb.p[o-900]:50):blob[o];
+const nbOk=()=>!!(cfw && lp && lp.ver>=35 && lp.ver<39 && nb), offVal=o=>o>=900?(nb?nb.p[o-900]:50):blob[o];
 const nbSet=(f,v)=>{ if (!nb) return; nbT=Date.now(); if (f===10){ nb.cfg=nb.on=0; } else if (f<7) nb.cfg=1;
   if (f===0) nb.on=v; else if (f===1) nb.slot=v; else if (f===2) nb.pos=v; else if (f<7) nb.p[f-3]=v; else if (f===7) nb.sw=v; else if (f===8) nb.md=v; else if (f===9) nb.tun=v; tpSend(18,f,v); };
 const nbAsk=()=>tpSend(18,63);
@@ -18,6 +18,7 @@ function nbBusyUi(){ const a=document.activeElement; return isTouching() || (a &
 function nbReply(d){
   if (d.length<21 || !cfw) return; const o=nb, n={cfg:d[1],on:d[2],slot:d[3],pos:d[4],p:d.slice(5,9),sw:d[9],md:d[10],tun:d[11],inBst:d[12],act:d[13],lv:d.length>25?d[21]:50,miss:d.length>25?d[22]<<7|d[23]:0,top:d.length>25?d[24]|d[25]<<7:0,bits:d[14]|d[15]<<7|d[16]<<14|d[17]<<21,saved:d[18],at:d[19]-1,pre:d[20]};
   if (o && Date.now()-nbT<250 && isTouching()) return;   // the slider under the finger is newer than this answer
+  if (v39()){ nb=Object.assign(n,{cfg:0,on:0,bits:0,sw:0,md:0}); alReply(d); alHit("st"); const mi=$("missbox"); if (mi) mi.replaceChildren(...missBody()); const ol=$("outlv"); if (ol && !isTouching() && (!o || o.lv!==n.lv)) outPaint(); return; }
   nb=n; if (op) opMerge();
   if (snapA && snapA.nam===undefined && n.pre===curSlot && abSide==="A") snapA.nam=nbGet();
   if (!blob) return; const k=x=>[x.cfg,x.on,x.slot,x.pos,x.inBst,...x.p].join(), s=x=>[x.sw,x.md,x.tun,x.act,x.bits].join();
@@ -59,7 +60,7 @@ function renderNamBlock(){
 const NB_TXT=["Each press turns the switch's effect and NAM on or off together.","The switch turns only NAM on and off, its effect stays as it is in the preset.","Each press swaps the effect and NAM: one goes off, the other on. The light is on for the effect and blinks for NAM.",
   "Presses go round: effect, NAM, both off. The light is on for the effect and blinks for NAM.","A press controls the effect as usual, a hold (0.6 s) turns NAM on or off, so any combination is possible. The light is on for the effect, blinks slowly for NAM and quickly for both. The press reacts when you lift your foot."];
 function nbSwitches(sec){
-  if (!nbOk()) return []; const again=()=>setTimeout(()=>{ nbAsk(); refreshSettings(); },160);
+  if (v39()) return alSettings(sec); if (!nbOk()) return []; const again=()=>setTimeout(()=>{ nbAsk(); refreshSettings(); },160);
   const hold=(s,t)=>(s===1&&t!==0)||(s===3&&t!==1)||s===5;                       // the hold of that switch is free
   const pick=(label,opts,v,dis,f)=>{ const w=renderControl({label,kind:"select",options:opts},v,f); w.querySelectorAll("option").forEach((o,i)=>{ if (dis(i) && i!==v) o.disabled=true; }); return w; };
   const s=nb.sw, bad=s && nb.md===4 && !hold(s,nb.tun), out=[sec("NAM SWITCH"), picBox("nbpic",nbArt()),

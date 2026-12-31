@@ -253,6 +253,21 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
 .lpair{border-left:3px solid var(--line);border-radius:4px;padding-left:9px;margin:12px 0}
 .lpair.par{border-left-color:var(--acc)}
 .lpair .lp-h{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;letter-spacing:.8px;color:var(--mute)}
+.altsw{margin:2px 0 14px;padding:10px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.12)}
+.altbt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.altbt button{display:flex;align-items:center;gap:9px;text-align:left;min-height:52px;padding:7px 10px;border-radius:9px;min-width:0}
+.altbt button>i{flex:none;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;background:rgba(255,255,255,.12)}
+.altbt button span{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:700;line-height:1.2}
+.altbt button small{display:block;font-size:10.5px;letter-spacing:.09em;opacity:.72;font-weight:700}
+.altbt button.on{background:#f0a030;border-color:#ffd08a;color:#171009}
+.altbt button.on>i{background:#171009;color:#ffd08a}
+.altbt button.add{border-style:dashed}
+.altft{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}.altft .note{flex:1 1 180px;margin:0}.altsw>.note{margin:8px 0 0}
+.altrm{font-size:13px;min-height:36px;padding:6px 11px}
+.alttag{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}
+.alttag em{font-style:normal;font-size:10px;font-weight:800;line-height:15px;width:15px;text-align:center;border-radius:4px;background:rgba(255,255,255,.14);color:#c9ced6}
+.alttag em.on{background:#f0a030;color:#171009}
+#lmbox .lmst{display:flex;align-items:center;gap:12px;margin:4px 0 8px}#lmbox .lmst .lpbar{flex:1}#lmbox .lmst b{letter-spacing:.04em}
 .dr-warn{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#2a2016;color:#ffe9c8;border:1px solid rgba(240,160,48,.6);border-radius:11px;padding:9px 12px;margin:10px 0;font-size:13.5px;line-height:1.4}
 .dr-warn span{flex:1 1 210px}
 .plink{background:#1f2229;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;margin:10px 0}
@@ -682,7 +697,8 @@ async function readPreset(first){
   const orderChanged = await readOrder();
   const typing = document.activeElement && document.activeElement.classList.contains("name");
   const slotChanged = slot!==curSlot;
-  if (slotChanged || !snapA) { curSlot=slot; resetHistory(); if (nbOk()) nbAsk(); setTimeout(()=>irAsk(slot,true),150); }
+  if (slotChanged) alSwap=null; alAfterRead();
+  if (slotChanged || !snapA) { curSlot=slot; resetHistory(); if (nbOk()||v39()) nbAsk(); setTimeout(()=>irAsk(slot,true),150); }
   if ((changed || orderChanged || slotChanged) && !isTouching() && !typing && !document.querySelector("button.warn")) render(slot);
   updateTools();
 }
@@ -745,7 +761,7 @@ function noteUndo(key){
   if (abSide==="A" && snapA){ snapB=null; } else if (abSide==="B") { /* editing B */ }
   updateTools();
 }
-function resetHistory(){ undoStack=[]; snapA=blob?snap():null; snapB=null; abSide="A"; updateTools(); }
+function resetHistory(){ alHist.clear(); undoStack=[]; snapA=blob?snap():null; snapB=null; abSide="A"; updateTools(); }
 function updateTools(){
   const t=$("tools"); if (!t) return; t.hidden=!blob;
   $("btnUndo").disabled=!undoStack.length || applying;
@@ -2666,7 +2682,7 @@ function tpSend(what,a=0,b=0){ if (output) try { output.send([...HDR,CMD.STATE,O
 function tpOff(){ tp=null; tpShown=""; const e=$("dsp"); if (e) e.hidden=true; }
 const ver20=d=>d[0]>=20 && d.length>12; // state of the NAM drive: 1 plays, 2 paused (no processor time), 3 empty slot
 function tpReply(m){
-  const d=m.slice(6,-1); if (cfw && m[5]===4){ nbReply(d); return; } if (cfw && m[5]===5){ nbRec(d); return; } if (d.length<12 || !cfw) return; if (d.length>=62 && m[5]===3){ opReply(d); return; }
+  const d=m.slice(6,-1); if (cfw && m[5]===4){ nbReply(d); return; } if (cfw && m[5]===5){ nbRec(d); return; } if (cfw && m[5]===6){ alRec(d); return; } if (cfw && m[5]===7){ alOther(d); alHit("o"+d[1]); return; } if (cfw && m[5]===8){ lmReply(d); return; } if (d.length<12 || !cfw) return; if (d.length>=62 && m[5]===3){ opReply(d); return; }
   const old=tp; tp={mode:d[1],bpm:d[2]*128+d[3],follow:d[4],note:d[5],amp:d[6],ampMax:d[7],fx:d[8],fxMax:d[9],win:d[10], drv:ver20(d)?d[12]:0, v21:d[0]>=21&&d.length>14, tap:d[13]||0, eff:d[14]||0, v25:d[0]>=25&&d.length>16, five:d[15]||0, base:d[16]||0,
     v27:d[0]>=27&&d.length>22, lay:d.length>22?d[17]:d[15]?1:0, as:[...(d.length>22?[d[18]<<7|d[19],d[20]<<7|d[21]]:[2,4]),...(d.length>30?[d[26]<<7|d[27],d[28]<<7|d[29]]:[256,512])], v30:d[0]>=30&&d.length>30, tails:d.length>30&&!!(d[30]&1), kv:d.length>22?d[22]:0, v32:d[0]>=32&&d.length>31, v36:d[0]>=36&&d.length>31, out:d.length>31?d[31]&3:0,
     v29:d[0]>=29, trip:d[0]>=28&&d.length>25?d[24]<<7|d[25]:0, dApart:d.length>25&&!!(d[23]&4), cApart:d.length>25&&!!(d[23]&8)};
@@ -2814,13 +2830,13 @@ function swSettings(sec){
 // Function = type<<10 | argument. Types: 0 off, 1 effects (mask) on/off together, 2 effects each swapped, 3 preset 0-5 = A B C of this and the next bank,
 // 4 fixed preset, 5 bank up, 6 bank down, 7 next, 8 previous preset, 9 tap, 10 tuner, 11 looper.
 const OP_SW=["BANK ▲","REVERB","DELAY","MOD","FX","BANK ▼","A","B","C","BOOST"], OP_POS=[[0,0],[1,0],[2,0],[3,0],[4,0],[0,1],[1,1],[2,1],[3,1],[4,1]];
-const OP_FN=["Nothing","Effects on / off","Swap effects","Preset of the bank","One fixed preset","Bank up","Bank down","Next preset","Previous preset","Tap tempo","Tuner","Looper"];
+const OP_FN=["Nothing","Effects on / off","Swap effects","Preset of the bank","One fixed preset","Bank up","Bank down","Next preset","Previous preset","Tap tempo","Tuner","Looper","Second effect"], OP_FNS=()=>OP_FN.slice(0,v39()?13:12);
 const OP_BPR=["A of this bank","B of this bank","C of this bank","A of the next bank","B of the next bank","C of the next bank"];
 const OP_LED=["A","B","C","BOOST","FX","MOD","DELAY","REVERB"], OP_LEDSW=[6,7,8,9,4,3,2,1];   // light -> the switch it sits at
 const OP_READY=["Original","5 presets","6 presets","6 + 4","Original + 2","10 presets","20 presets","Empty"], OP_ORD=()=>tp.v36?[7,5,6,0,1,2,3,4]:[0,1,2,3,4];   // the last three since NEW LIGHT 36
 let op=null, opSel=6, opUndo=null, opBusy=0;   // opBusy: a whole layout is on its way, answers in between show it half done
 const opVal=(t,a)=>t<<10|a, opT=v=>v>>10&15, opA=v=>v&1023;   // bit 14 = NAM belongs to the effects (NEW LIGHT 35)
-const opOk=v=>{ const t=opT(v), a=opA(v); return Number.isInteger(v) && v>=0 && v<0x8000 && (!(v&NBIT) || t===1 || t===2) && t<12 && (t===3?a<6:t===4?a<96:t===1||t===2||a===0); };
+const opOk=v=>{ const t=opT(v), a=opA(v); return Number.isInteger(v) && v>=0 && v<0x8000 && (!(v&NBIT) || t===1 || t===2) && t<(v39()?13:12) && (t===12?a<5:t===3?a<6:t===4?a<96:t===1||t===2||a===0); };
 const opSets=v=>[...SW_BLK.filter((_,i)=>v>>i&1),...(v&NBIT?["NAM"]:[])];
 function opMerge(){ if (!op||opBusy||!nb) return; let ch=false; op.forEach((x,j)=>[0,1].forEach(w=>{ const t=opT(x[w]), v=(x[w]&0x3FFF)|((t===1||t===2)&&nb.bits>>j*2+w&1?NBIT:0); if (v!==x[w]){ x[w]=v; ch=true; } })); if (ch) opPaint(); }
 function opSend(what,a,v){ if (output) try { output.send([...HDR,CMD.STATE,OP_READ,LP_REPLY,4,what,a,v>>7&127,v&127,0xF7]); } catch(e){ diag("Switches: "+e.message); } }
@@ -2832,7 +2848,7 @@ function opName(v,short){
   const t=opT(v), a=opA(v), s=opSets(v);
   if (t===1||t===2) return (t===2?"swap ":"")+(!s.length?"no effect":short&&s.length>2?s.length+" effects":s.join(" + "));
   if (t===3){ const b=tp.base, k=(b+(a>2?1:0))%32; return sn(k*3+a%3).replace(/(\d+)/,"$1-"); }
-  return t===4?sn(a).replace(/(\d+)/,"$1-"):["–","","","","","BANK ▲","BANK ▼","PRESET +","PRESET –","TAP","TUNER","LOOPER"][t];
+  return t===4?sn(a).replace(/(\d+)/,"$1-"):["–","","","","","BANK ▲","BANK ▼","PRESET +","PRESET –","TAP","TUNER","LOOPER","2ND "+AL_ID[a]][t];
 }
 const opPre=v=>opT(v)===4?opA(v):opT(v)===3?((tp.base+(opA(v)>2?1:0))%32)*3+opA(v)%3:null;
 function opArt(){
@@ -2860,10 +2876,11 @@ function opWarn(){
 }
 function opFnRow(w){
   const j=opSel, v=op[j][w], t=opT(v), a=opA(v), box=el("div",{class:"opfn"}), s=el("select",{"aria-label":w?"Function when held":"Function when pressed"});
-  OP_FN.forEach((n,i)=>{ if (w&&!i) return; s.append(el("option",{value:i},n)); }); s.value=String(t);
-  s.onchange=()=>{ const n=+s.value; opSet(j,w,opVal(n,n===1||n===2?(t===1||t===2?a:2):n===4?curSlot:0)|((n===1||n===2)&&(t===1||t===2)?v&NBIT:0)); }; box.append(s);
+  OP_FNS().forEach((n,i)=>{ if (w&&!i) return; s.append(el("option",{value:i},n)); }); s.value=String(t);
+  s.onchange=()=>{ const n=+s.value; opSet(j,w,opVal(n,n===1||n===2?(t===1||t===2?a:2):n===4?curSlot:n===12?2:0)|((n===1||n===2)&&(t===1||t===2)?v&NBIT:0)); }; box.append(s);
   if (t===1||t===2) box.append(el("div",{class:"swset opfx"},...SW_BLK.map((n,i)=>{ const b=el("button",{type:"button",class:a>>i&1?"on":"","aria-pressed":a>>i&1?"true":"false"},n); b.onclick=()=>opSet(j,w,v^1<<i); return b; }),
     ...(nbOk()?[(()=>{ const b=el("button",{type:"button",class:v&NBIT?"on":"","aria-pressed":v&NBIT?"true":"false"},"NAM"); b.onclick=()=>opSet(j,w,v^NBIT); return b; })()]:[])));
+  if (t===12){ const q=el("select",{"aria-label":"Which effect"}); AL_ID.forEach((n,i)=>q.append(el("option",{value:i},n))); q.value=String(a); q.onchange=()=>opSet(j,w,opVal(12,+q.value)); box.append(q); }
   if (t===3||t===4){ const q=el("select",{"aria-label":"Preset"}); if (t===3) OP_BPR.forEach((n,i)=>q.append(el("option",{value:i},n))); else for (let i=0;i<96;i++) q.append(el("option",{value:i},sn(i)+"  "+(names[i]||"—")));
     q.value=String(a); q.onchange=()=>opSet(j,w,opVal(t,+q.value)); box.append(q); }
   return box;
@@ -2875,7 +2892,7 @@ function opPanel(){
   const sw=el("button",{type:"button",class:"optg"+(H?" on":""),"aria-pressed":H?"true":"false"},H?"ON":"OFF"); sw.onclick=()=>opSet(j,1,H?0:opVal(j===5?6:j===4?11:j===9?10:5,0));
   out.push(el("div",{class:"oprow"},el("label",{},"HOLD"),el("div",{class:"ophold"},sw,...(H?[opFnRow(1)]:[el("span",{class:"note"},"Not used, so the press reacts at once.")]))));
   out.push(el("div",{class:"oprow"},el("label",{},"LIGHTS"),el("div",{class:"swset opled"},...OP_LED.map((n,i)=>{ const b=el("button",{type:"button",class:l>>i&1?"on":"","aria-pressed":l>>i&1?"true":"false"},el("i",{}),n); b.onclick=()=>opSet(j,2,l^1<<i); return b; }))));
-  out.push(el("div",{class:"note"},T===1?"First press: all of them on, next press: all off. The lights are on when all of them are on.":T===2?"Each press turns every chosen effect the other way: what is on goes off and what is off goes on. The lights are on when the first of them is on.":T===3||T===4?"The lights are on when this preset plays."+(tp.v36&&H&&opPre(h)!=null?" They blink when the preset of the hold plays.":""):T===5||T===6?"The lights blink while the new bank waits for a preset.":"The lights are on only while you hold the switch down."));
+  out.push(el("div",{class:"note"},T===1?"First press: all of them on, next press: all off. The lights are on when all of them are on.":T===2?"Each press turns every chosen effect the other way: what is on goes off and what is off goes on. The lights are on when the first of them is on.":T===3||T===4?"The lights are on when this preset plays."+(tp.v36&&H&&opPre(h)!=null?" They blink when the preset of the hold plays.":""):T===12?"Swaps the main effect and the second one of this preset. The lights are on while the second one plays.":T===5||T===6?"The lights blink while the new bank waits for a preset.":"The lights are on only while you hold the switch down."));
   return out;
 }
 // nothing is assigned yet, the way the pedal starts
@@ -2888,7 +2905,7 @@ function opBody(){
   const w=opWarn(), bt=(t,f,c)=>{ const b=el("button",{type:"button",...(c?{class:c}:{})},t); b.onclick=f; return b; }, old=()=>{ opUndo=op.map(x=>x.slice()); };
   const file=el("input",{type:"file",accept:".json,application/json",style:"display:none"});
   file.onchange=async()=>{ try { const t=JSON.parse(await file.files[0].text()), s=t&&t.switches; if (t.type!=="trident-switches"||!Array.isArray(s)||s.length!==10||!s.every(x=>Array.isArray(x)&&x.length===3&&opOk(x[0])&&opOk(x[1])&&Number.isInteger(x[2])&&x[2]>=0&&x[2]<256)) throw new Error("this is not a switch layout"); old(); opAll(s); toast("Layout loaded"); } catch(e){ toast("✗ "+e.message,"bad"); } };
-  return [...(opFresh()?[el("div",{class:"note warn",id:"opfresh"},el("b",{},"All ten switches are free. "),"Tap any of them and put anything on it: any preset, one or more effects, bank, tap tempo, tuner or looper. A hold can do something else, or stay off.")]:[]), pic, el("div",{class:"oppan"},...opPanel()), ...(w.length?[el("div",{class:"note opwarn"},...w.map(x=>el("div",{},"⚠ "+x)))]:[]),
+  return [...(opFresh()?[el("div",{class:"note warn",id:"opfresh"},el("b",{},"All ten switches are free. "),"Tap any of them and put anything on it: any preset, one or more effects, a second effect, bank, tap tempo, tuner or looper. A hold can do something else, or stay off.")]:[]), pic, el("div",{class:"oppan"},...opPanel()), ...(w.length?[el("div",{class:"note opwarn"},...w.map(x=>el("div",{},"⚠ "+x)))]:[]),
     el("div",{class:"cl"},el("span",{},"OR START FROM A READY LAYOUT")), el("div",{class:"swset"},...OP_ORD().map(i=>[OP_READY[i],i]).map(([n,i])=>bt(n,()=>{ old(); opBusy=0; opSend(16,i,0); if (nbOk()) nbAsk(); toast(n+" copied"); })), ...(opUndo?[bt("↩ Undo",()=>{ const u=opUndo; opUndo=null; opAll(u); },"pri")]:[])),
     el("div",{class:"swset"}, bt("Save layout to a file",()=>shareFile(JSON.stringify({type:"trident-switches",version:1,switches:op}),"trident-switches.json","application/json")), bt("Load layout…",()=>file.click()), file),
     el("div",{class:"note"},"The layout is the same for all presets and the pedal keeps it. On the pedal: GLOBAL → OPEN SWITCHES, step on a switch and choose with SELECT and PARAM.")];
@@ -2924,7 +2941,7 @@ const NB=10, NBIT=0x4000, NB_CTL=["LEVEL","GAIN","BASS","TREBLE"], NB_SW=["OFF",
 let nb=null, nbT=0; const nbWait=new Map();
 BLOCK_NAME.NAM="NAM drive"; BLOCK_COLOR.NAM=["#46306b","#251a3a"]; const BLOCK11=[...BLOCK_ORDER,"NAM"];
 DATA.blocks.NAM={models:Array.from({length:DRV_N},(_,i)=>({id:i,drv:i,name:"NAM DRIVE "+(i+1),slotName:"",controls:NB_CTL.map((l,k)=>({label:l,off:900+k,min:0,max:100}))}))};
-const nbOk=()=>!!(cfw && lp && lp.ver>=35 && nb), offVal=o=>o>=900?(nb?nb.p[o-900]:50):blob[o];
+const nbOk=()=>!!(cfw && lp && lp.ver>=35 && lp.ver<39 && nb), offVal=o=>o>=900?(nb?nb.p[o-900]:50):blob[o];
 const nbSet=(f,v)=>{ if (!nb) return; nbT=Date.now(); if (f===10){ nb.cfg=nb.on=0; } else if (f<7) nb.cfg=1;
   if (f===0) nb.on=v; else if (f===1) nb.slot=v; else if (f===2) nb.pos=v; else if (f<7) nb.p[f-3]=v; else if (f===7) nb.sw=v; else if (f===8) nb.md=v; else if (f===9) nb.tun=v; tpSend(18,f,v); };
 const nbAsk=()=>tpSend(18,63);
@@ -2935,6 +2952,7 @@ function nbBusyUi(){ const a=document.activeElement; return isTouching() || (a &
 function nbReply(d){
   if (d.length<21 || !cfw) return; const o=nb, n={cfg:d[1],on:d[2],slot:d[3],pos:d[4],p:d.slice(5,9),sw:d[9],md:d[10],tun:d[11],inBst:d[12],act:d[13],lv:d.length>25?d[21]:50,miss:d.length>25?d[22]<<7|d[23]:0,top:d.length>25?d[24]|d[25]<<7:0,bits:d[14]|d[15]<<7|d[16]<<14|d[17]<<21,saved:d[18],at:d[19]-1,pre:d[20]};
   if (o && Date.now()-nbT<250 && isTouching()) return;   // the slider under the finger is newer than this answer
+  if (v39()){ nb=Object.assign(n,{cfg:0,on:0,bits:0,sw:0,md:0}); alReply(d); alHit("st"); const mi=$("missbox"); if (mi) mi.replaceChildren(...missBody()); const ol=$("outlv"); if (ol && !isTouching() && (!o || o.lv!==n.lv)) outPaint(); return; }
   nb=n; if (op) opMerge();
   if (snapA && snapA.nam===undefined && n.pre===curSlot && abSide==="A") snapA.nam=nbGet();
   if (!blob) return; const k=x=>[x.cfg,x.on,x.slot,x.pos,x.inBst,...x.p].join(), s=x=>[x.sw,x.md,x.tun,x.act,x.bits].join();
@@ -2976,7 +2994,7 @@ function renderNamBlock(){
 const NB_TXT=["Each press turns the switch's effect and NAM on or off together.","The switch turns only NAM on and off, its effect stays as it is in the preset.","Each press swaps the effect and NAM: one goes off, the other on. The light is on for the effect and blinks for NAM.",
   "Presses go round: effect, NAM, both off. The light is on for the effect and blinks for NAM.","A press controls the effect as usual, a hold (0.6 s) turns NAM on or off, so any combination is possible. The light is on for the effect, blinks slowly for NAM and quickly for both. The press reacts when you lift your foot."];
 function nbSwitches(sec){
-  if (!nbOk()) return []; const again=()=>setTimeout(()=>{ nbAsk(); refreshSettings(); },160);
+  if (v39()) return alSettings(sec); if (!nbOk()) return []; const again=()=>setTimeout(()=>{ nbAsk(); refreshSettings(); },160);
   const hold=(s,t)=>(s===1&&t!==0)||(s===3&&t!==1)||s===5;                       // the hold of that switch is free
   const pick=(label,opts,v,dis,f)=>{ const w=renderControl({label,kind:"select",options:opts},v,f); w.querySelectorAll("option").forEach((o,i)=>{ if (dis(i) && i!==v) o.disabled=true; }); return w; };
   const s=nb.sw, bad=s && nb.md===4 && !hold(s,nb.tun), out=[sec("NAM SWITCH"), picBox("nbpic",nbArt()),
@@ -2989,6 +3007,101 @@ function nbSwitches(sec){
     el("div",{class:"note"},[tp.lay===4?"In OPEN the tuner is where you put it above.":"Hold BOOST for 1 second to open the tuner.","Hold MOD (0.6 s) to open the tuner. A press of MOD then reacts when you lift your foot.","Hold BOOST and press C: the tuner opens, the preset and BST stay as they were. If C comes first, its preset is chosen before the tuner opens."][nb.tun]+(tp.lay===4&&nb.tun===1?" In OPEN the tuner is where you put it above.":"")));
   return out;
 }
+// ---------- ALTERNATE: a second effect in the same preset, TUNER and LOOPER SWITCH, one loop kept in the pedal (NEW LIGHT 39) ----------
+// BST, FX, MOD, DLY and RVB can each hold a second effect. The bytes that "0C" reads are what plays now; the other one waits in the pedal.
+// "15 00 4C 04 12 63" asks for the state (4D 04, since 39 bytes 26-32: has a second effect, plays it, allowed, light, looper switch, really different, hold free).
+// 15 <block> <0 main, 1 second, 2 remove>, 16 <0 allowed (mask) | 1 light | 2 looper switch> <value>, 17 <preset> reads and 18 <preset> <31 x 7 bits> <5 x high bits>
+// writes the stored record (4D 06), 19 <block> = the 20 bytes that do not play now (4D 07), 1A <0 state, 1 save, 2 load, 3 delete, 4 stop> = loop memory (4D 08).
+const AL_ID=["BST","FX","MOD","DLY","RVB"], AL_TY=[15,16,23,26,29], AL_NT=[1,3,3,3,3], AL_RA=[42,46,112,128,145], AL_RL=[4,17,16,17,13], AL_PR=[6,10,16,22,27];
+const AL_PO=[[0],[2,9,13],[2,9,12],[2,8,13],[2,5,9]], AL_PC=[[4],[6,3,4],[6,2,4],[5,4,4],[2,4,4]], AL_OF=[[1],[1,4,6],[1,10,11],[1,3,4],[1,2,4]], AL_KEY=["BOOST","FX","MOD","DELAY","REVERB"];
+let al=null, alT=0, lm39=null; const alWait=new Map(), alHist=new Map();
+const v39=()=>!!(cfw && lp && lp.ver>=39), alOk=()=>v39() && !!al, alJ=id=>AL_ID.indexOf(id), alHas=(k,j)=>al[k]>>j&1;
+const alBytes=(b,j)=>[...b.slice(AL_TY[j],AL_TY[j]+AL_NT[j]),...Array(3-AL_NT[j]).fill(0),...b.slice(AL_RA[j],AL_RA[j]+AL_RL[j])];
+const alPut=(b,j,o,on)=>{ for (let i=0;i<AL_NT[j];i++) b[AL_TY[j]+i]=on===undefined?o[i]:(o[i]&63)|on; for (let i=0;i<AL_RL[j];i++) b[AL_RA[j]+i]=o[3+i]; return b; };
+// AL_OF: over USB the types of a block are numbered through all its groups, inside the pedal (records, 4D 07) every group starts at 0
+const alGr=(j,o)=>j&&o[3]<3?o[3]:0;
+const alSame=(j,a,b)=>{ const g=alGr(j,a); return g===alGr(j,b) && !((a[g]^b[g])&63) && [...Array(AL_PC[j][g]).keys()].every(i=>a[3+AL_PO[j][g]+i]===b[3+AL_PO[j][g]+i]); };
+const alEnc=(j,o,r)=>{ const g=alGr(j,o); r[0]|=1<<j; r[1+j]=(o[g]&63)-AL_OF[j][g]|g<<6; for (let i=0;i<AL_PC[j][g];i++) r[AL_PR[j]+i]=o[3+AL_PO[j][g]+i]; };
+const alValid=r=>Array.isArray(r)&&r.length===31&&r.every(x=>Number.isInteger(x)&&x>=0&&x<256)&&(r[0]&0xE0)===0xA0&&(r[0]&31)>0;
+const alHex=r=>r.map(x=>x.toString(16).padStart(2,"0")).join(""), alUnhex=t=>typeof t==="string"&&/^([0-9a-f]{2}){31}$/i.test(t)?t.match(/../g).map(x=>parseInt(x,16)):null;
+// a NAM block from NEW LIGHT 35 to 38 becomes the second effect of BST
+const alFromNam=n=>{ if (!n) return null; const r=Array(31).fill(0); r[0]=0xA1; r[1]=11+n[1]; for (let i=0;i<4;i++) r[6+i]=n[3+i]; return r; };
+// what the preset stores: the main effects in its 182 bytes, the second ones in the record
+function alSplit(b){ const m=b.slice(), r=Array(31).fill(0); r[0]=0xA0; AL_ID.forEach((_,j)=>{ if (!alHas("def",j)||!al.oth[j]) return; const l=alBytes(b,j), o=al.oth[j], a=alHas("act",j); if (a) alPut(m,j,o,b[AL_TY[j]]&64); if (!alSame(j,l,o)) alEnc(j,a?l:o,r); }); return {main:m, rec:(r[0]&31)?r:null}; }
+const alAsk=()=>tpSend(18,63), alSnap=()=>alOk()?al.act:undefined;
+function alReply(d){ // d = the answer that nbReply already took apart
+  if (d.length<33 || !v39()) return; const o=al, n={def:d[26],act:d[27],mask:d[28],led:d[29],loop:d[30],diff:d[31],free:d[32],tun:d[11],pre:d[20],oth:o&&o.pre===d[20]?o.oth:[]};
+  if (o && Date.now()-alT<200) return; al=n;
+  AL_ID.forEach((_,j)=>{ if (!alHas("def",j)) n.oth[j]=null; else if (!n.oth[j] || !o || o.act!==n.act || o.def!==n.def) tpSend(25,j); });
+  if (!o){ if (blob) render(curSlot); return; }
+  if (o.pre!==n.pre) alHist.clear();
+  else if (o.act!==n.act){ alHist.set(o.act,{undoStack,snapA,snapB,abSide}); const h=alHist.get(n.act); alSwap=h||{undoStack:[],snapA:null,snapB:null,abSide:"A"}; }
+  if (o.act!==n.act || o.def!==n.def || o.pre!==n.pre) scheduleRead(30);
+  if (["def","act","mask","led","loop","tun","free"].some(k=>o[k]!==n[k]) && blob && !nbBusyUi()) render(curSlot);
+}
+let alSwap=null; // undo and A/B belong to the effects that play; the other set comes back with them
+function alAfterRead(){ if (!alSwap) return; const h=alSwap; alSwap=null; ({undoStack,snapA,snapB,abSide}=h); if (!snapA) snapA=snap(); updateTools(); }
+function alOther(d){ const j=d[1]; if (!al||j>4) return; const n=d.slice(2,22); for (let i=0;i<AL_NT[j];i++) n[i]=(n[i]&64)|(n[i]&63)+AL_OF[j][i]; const c=JSON.stringify(n)!==JSON.stringify(al.oth[j]); al.oth[j]=n; if (c && blob && !nbBusyUi()) render(curSlot); }
+function alSet(f,v){ alT=Date.now(); if (f===0) al.mask=v; else if (f===1) al.led=v; else al.loop=v; tpSend(22,f,v); setTimeout(()=>{ alAsk(); refreshSettings(); },260); }
+function alGo(id,on){ const j=alJ(id), first=!alHas("def",j); if (alHas("act",j)===on) return; tpSend(21,j,on); if (first) toast("Second "+id+" added. Choose its type and settings, then save the preset.","ok"); setTimeout(alAsk,90); }
+const alName=(id,o)=>{ if (!o) return "…"; const st=blockStateFrom(id,alPut(blob.slice(),alJ(id),o)), m=modelOf(id,st.model); return m?m.name:"?"; };
+// the two effects on the card of the block
+function alCard(id){
+  const j=alJ(id); if (!alOk() || j<0 || !(alHas("mask",j)||alHas("def",j))) return null; const a=alHas("act",j), has=alHas("def",j), cur=modelOf(id,blockState(id).model), nm=[a?alName(id,al.oth[j]):cur?cur.name:"?", has?a?cur?cur.name:"?":alName(id,al.oth[j]):"+ Add a second effect"];
+  const b=[0,1].map(k=>{ const x=el("button",{type:"button",class:(a===k?"on":"")+(k&&!has?" add":""),"aria-pressed":a===k?"true":"false"},el("i",{},String(k+1)),el("span",{},el("small",{},k?"ALTERNATE":"MAIN"),nm[k])); b0(x,()=>alGo(id,k)); return x; });
+  const w=el("div",{class:"altsw","data-alt":id},el("div",{class:"altbt"},...b)); const lay=tp?tp.lay:0;
+  const how=lay===4?"In OPEN put \"Second effect\" on any switch to swap them.":!alHas("free",j)?"⚠ The hold of "+AL_KEY[j]+" is taken by the "+(j===1?"looper":"tuner")+". Move it in Settings to swap by foot.":!alHas("mask",j)?"⚠ Swapping by foot is off for "+id+". Turn it on in Settings.":lay>1?"Hold BOOST or FX on the pedal, whichever controls "+id+".":"Hold "+AL_KEY[j]+" on the pedal to swap them. A press turns the one that plays on or off.";
+  if (has){ const x=el("button",{type:"button",class:"altrm"},"Remove the second"); let t=0; b0(x,()=>{ if (Date.now()<t){ tpSend(21,j,2); setTimeout(alAsk,90); toast("Second "+id+" removed. Save the preset to keep it that way."); } else { t=Date.now()+3000; x.textContent="Tap again to remove"; x.classList.add("warn"); setTimeout(()=>{ if (x.isConnected){ x.textContent="Remove the second"; x.classList.remove("warn"); } },3050); } }); w.append(el("div",{class:"altft"},el("span",{class:"note"},how),x)); }
+  else w.append(el("div",{class:"note"},"Both live in this preset. "+how));
+  return w;
+}
+function b0(b,f){ b.addEventListener("click",e=>{ e.stopPropagation(); f(); }); return b; }
+// small 1 | 2 on a tile of the chain
+function alTag(id){ const j=alJ(id); if (!alOk()||j<0||!alHas("def",j)) return null; const a=alHas("act",j); return el("span",{class:"alttag",title:a?"The second effect plays":"The main effect plays"},el("em",{class:a?"":"on"},"1"),el("em",{class:a?"on":""},"2")); }
+async function alFresh(){ // the state and both sets of bytes, read now
+  if (!alOk()) return; alT=0; for (let k=0;k<4;k++){ const r=new Promise(res=>{ alWait.set("st",res); setTimeout(()=>res(0),500); }); alAsk(); if (await r) break; if (k===3) throw new Error("the second effects cannot be read"); }
+  for (let j=0;j<5;j++) if (alHas("def",j)) for (let k=0;k<4;k++){ const r=new Promise(res=>{ alWait.set("o"+j,res); setTimeout(()=>res(0),500); }); tpSend(25,j); if (await r) break; if (k===3) throw new Error("the second "+AL_ID[j]+" cannot be read"); }
+}
+const alHit=k=>{ const f=alWait.get(k); if (f){ alWait.delete(k); f(1); } };
+function alRec(d){ const f=alWait.get("r"+d[1]); if (!f) return; alWait.delete("r"+d[1]); const r=d.slice(3,34).map((x,i)=>x|(d[34+Math.floor(i/7)]>>i%7&1)<<7); f({r:d[2]&&alValid(r)?r:null}); }
+async function alRead(slot){ for (let k=0;k<4;k++){ const r=await new Promise(res=>{ alWait.set("r"+slot,res); tpSend(23,slot); setTimeout(()=>res(null),700); }); if (r) return r.r; } throw new Error("the second effects of preset "+sn(slot)+" cannot be read"); }
+async function alWrite(slot,rec){ const r=alValid(rec)?rec:null, b=r||[0xA0,...Array(30).fill(0)], hi=[0,0,0,0,0]; b.forEach((x,i)=>{ hi[Math.floor(i/7)]|=(x>>7)<<i%7; });
+  for (let k=0;k<3;k++){ output.send([...HDR,CMD.STATE,OP_READ,LP_REPLY,4,24,slot,...b.map(x=>x&127),...hi,0xF7]); await sleep(60); if (JSON.stringify(await alRead(slot))===JSON.stringify(r)) return true; } return false; }
+async function alMain(){ if (!alOk()) return; await alFresh(); for (let j=0;j<5;j++) if (alHas("act",j)){ tpSend(21,j,0); await sleep(30); } if (al.act){ await sleep(120); await alFresh(); } }
+// ---------- settings ----------
+function altArt(){
+  const x=[["MAIN","CHORUS","#8fc3a5"],["ALTERNATE","POLY SYNTH",PNAM]], card=(X,i)=>PBOX(X,24,142,78,i?"rgba(167,139,234,.14)":"rgba(143,195,165,.12)",x[i][2],10)+PTX(X+71,48,x[i][0],11,x[i][2],700)+PTX(X+71,78,x[i][1],16,"#fff",800);
+  return PIC(158,"Alternate effect",card(18,0)+card(340,1)+`<circle cx="250" cy="66" r="24" fill="url(#alr)" stroke="#2a2d33"/><circle cx="250" cy="66" r="15" fill="#cfd4dc" stroke="#8d929b"/><defs><radialGradient id="alr" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#e9ecf1"/><stop offset="1" stop-color="#5a606b"/></radialGradient></defs>`+
+    `<path d="M168 50 H214 M286 50 H332 M332 82 H286 M214 82 H168" fill="none" stroke="${PDRY}" stroke-width="2.5"/><path d="M332 50 l-9 -5 v10 z M168 82 l9 -5 v10 z" fill="${PDRY}"/>`+PTX(250,30,"HOLD",12,"#ffd9a0",800)+PTX(250,110,"MOD",12,"#e9edf4",700)+
+    PTX(250,142,"same preset, one hold swaps the effect, the next one brings it back",12.5,PMUT,500));
+}
+function alSettings(sec){
+  if (!alOk()) return []; const lay=tp.lay, out=[sec("ALTERNATE EFFECT"), picBox("altpic",altArt())];
+  out.push(el("div",{class:"swset",id:"altset"},...AL_ID.map((n,j)=>{ const on=alHas("mask",j), b=el("button",{type:"button",class:on?"on":"","aria-pressed":on?"true":"false"},n); b.onclick=()=>alSet(0,al.mask^1<<j); return b; })));
+  out.push(el("div",{class:"note"},"Choose which effects can have a second one. You set it up per preset on the card of the effect, or on the pedal: hold the switch, change the effect that plays now and save the preset. A preset always starts with the main effects."));
+  const bad=lay<4?AL_ID.map((n,j)=>alHas("mask",j)&&!alHas("free",j)&&(lay<2||j<2)?n:"").filter(Boolean):[];
+  if (bad.length) out.push(el("div",{class:"note warn"},"⚠ "+bad.map(n=>n+": hold "+AL_KEY[alJ(n)]+" opens the "+(n==="FX"?"looper":"tuner")).join(", ")+". Move "+(bad.length>1?"them":"it")+" below, otherwise the swap does not work."));
+  if (al.mask) out.push(el("div",{class:"note"},lay===4?"In OPEN the swap is a job of its own: give \"Second effect\" to any press or hold above.":lay>1?"In this layout hold BOOST or FX: it swaps those of the chosen effects that the switch controls.":"Hold the switch of the effect for 0.6 s. Its press then reacts when you lift your foot."));
+  out.push(renderControl({label:"LIGHT OF THE SECOND EFFECT",kind:"select",options:["Stays lit","Blinks slowly"]},al.led,v=>alSet(1,v)));
+  const T=["HOLD BOOST","HOLD MOD","BOOST + C"], L=["HOLD FX","MOD + FX"];
+  out.push(sec("TUNER AND LOOPER SWITCH"), picBox("tunpic",tunArt()), renderControl({label:"TUNER",kind:"select",options:T},al.tun,v=>{ al.tun=nb.tun=v; alT=Date.now(); tpSend(18,9,v); setTimeout(()=>{ alAsk(); refreshSettings(); },260); }), renderControl({label:"LOOPER",kind:"select",options:L},al.loop,v=>alSet(2,v)),
+    el("div",{class:"note"},(lay===4?"In OPEN both are where you put them above. In the other layouts: ":"")+["Hold BOOST for 1 second to open the tuner.","Hold MOD (0.6 s) to open the tuner; a press of MOD reacts when you lift your foot.","Hold BOOST and press C to open the tuner, which frees the hold of BOOST for the second BST."][al.tun]+" "+(al.loop?"Press MOD and FX together to open the looper, which frees the hold of FX for the second FX."+(lay>1?" Hold FX first, then press MOD.":"")+" Effects and preset stay as they were.":"Hold FX for 1 second to open the looper.")));
+  return out;
+}
+// ---------- one loop kept in the pedal ----------
+const lmAsk=(a=0)=>tpSend(26,a);
+function lmReply(d){ const o=lm39; lm39={st:d[1],res:d[2],has:d[3],len:d[4]<<7|d[5],cur:d[6]<<7|d[7],p:d[8],drum:d[9]};
+  if (o && o.st && !lm39.st && lm39.res){ const r=lm39.res; toast(["","✓ Loop saved in the pedal","✓ Loop loaded, press PLAY","","✗ The loop was not saved, try again","✗ Stopped, the looper was used meanwhile","✗ Nothing to do"][r],r<4?"ok":"bad"); lpPoll(); }
+  if (o && !o.st && !lm39.st && o.has && !lm39.has && lm39.res===3) toast("Saved loop deleted");
+  if (lm39.st) setTimeout(()=>lmAsk(),250); lmPaint(); }
+let lmSure=0, lmSureT=0;
+function lmPaint(){ const e=$("lmbox"); if (!e || !v39()) return; const m=lm39, s=v=>(v/100).toFixed(1)+" s"; if (!m){ e.replaceChildren(el("div",{class:"note"},"Reading…")); return; }
+  const sure=k=>lmSure===k&&Date.now()<lmSureT, go=(k,t,dis,ask)=>{ const b=el("button",{type:"button",class:sure(k)?"warn":""},sure(k)?"Tap again":t); b.disabled=dis; b.onclick=()=>{ if (ask && !sure(k)){ lmSure=k; lmSureT=Date.now()+3000; setTimeout(lmPaint,3050); lmPaint(); return; } lmSure=0; lmAsk(k); setTimeout(lmAsk,120); }; return b; };
+  const busy=!!m.st, now=!!(lp&&!lp.empty&&!lp.rec&&lp.len);
+  const g=JSON.stringify([m.st,m.has,m.len,m.drum,m.st?m.p:0,now,lmSure,sure(lmSure)]); if (e.firstChild && e.dataset.g===g) return; e.dataset.g=g; // a button under the finger is not replaced
+  e.replaceChildren(el("div",{class:"lmst"},el("b",{},busy?m.st===5?"LOADING":"SAVING":m.has?"SAVED · "+s(m.len)+(m.drum?" · with drums":""):"NOTHING SAVED"),busy?el("div",{class:"lpbar"},el("i",{style:"width:"+m.p+"%"})):""),
+    busy?el("div",{class:"swset"},el("button",{type:"button",onclick:()=>lmAsk(4)},"Stop")):el("div",{class:"swset"},go(1,"Save this loop",!now,!!m.has),go(2,"Load it",!m.has,now),go(3,"Delete",!m.has,true)),
+    el("div",{class:"note"},busy?"Leave the looper alone until it is done. Your guitar plays on.":"Keeps one loop of up to 30 s in the pedal, even without power, with the drum style, tempo and all the settings below. Overdubs are joined into one layer. Saving takes about as long as the loop itself and stops it; loading takes about a second.")); }
 // ---------- Order by dragging ----------
 // With ✎ Order on, a block can be picked up in the chain, in the chips of the header or in the list and dropped anywhere. A mouse picks it up at once,
 // a finger after a short hold (a quick swipe still scrolls). Near an edge the chain scrolls on by itself. Blocks that belong together move together.
@@ -3277,7 +3390,7 @@ function renderChain(){
     const st=blockState(id), col=BLOCK_COLOR[id];
     if (box && i===q.first) c.append(box);
     if (lk && i===l0) c.append(lk);
-    (box && (i===q.first || i===q.first+1) ? box : lk && i>=l0 && i<=l1 ? lk : c).append(el("button",{type:"button",class:"chip"+(st.enabled?" on":"")+(openId===id?" act":""),"data-id":id,style:`--pc:${col[0]};--pc2:${col[1]}`,onclick:e=>chipTap(e,id)}, el("i"), label(id)));
+    (box && (i===q.first || i===q.first+1) ? box : lk && i>=l0 && i<=l1 ? lk : c).append(el("button",{type:"button",class:"chip"+(st.enabled?" on":"")+(openId===id?" act":""),"data-id":id,style:`--pc:${col[0]};--pc2:${col[1]}`,onclick:e=>chipTap(e,id)}, el("i"), label(id), alTag(id)||""));
   }
   c.scrollLeft=cl; document.body.classList.toggle("ordering",orderEdit);
   $("btnOrder").classList.toggle("act",orderEdit);
@@ -3377,6 +3490,7 @@ function chainTile(id, i, ids, sel, small){
     l.addEventListener("click",e=>{ e.stopPropagation(); moveInChain(id,-1); }); r.addEventListener("click",e=>{ e.stopPropagation(); moveInChain(id,1); });
     h.append(el("div",{class:"ct-ord"},l,r));
   }
+  const tg=alTag(id); if (tg) h.append(tg);
   t.append(h);
   const a=el("div",{class:"ct-art"});
   let art=null;
@@ -3491,6 +3605,7 @@ function renderBlock(id){
   if (B.models.length>1) head=[sel, sw]; else head=[el("div",{class:"mname"},model?model.name:BLOCK_NAME[id]), sw];
   const p=pedalShell(id, id==="SR"?"S/R":id, BLOCK_COLOR[id], st.enabled, head);
   const body=el("div",{class:"pb"});
+  const ac=alCard(id); if (ac) body.append(ac);
   const art=artFor(id, model, st); if (art) body.append(art);
   if (id==="AMP" && cfw && namIdx(st.model)>=0) body.append(renderNam(namIdx(st.model)));
   if (id==="BST" && cfw && drvIdx(st.model)>=0) body.append(renderNam(drvIdx(st.model)));
@@ -3704,14 +3819,15 @@ let lp=null, lpAt=0, lpTimer=null, lpDrawn="", lpWant=null, lpEl=null, lpRaf=0, 
 let lpTok=0;
 function lpSend(what,a=0,b=0,c=0,tok=0){ if (output) try { output.send([...HDR,CMD.STATE,OP_READ,LP_REPLY,what,a,b,c,tok,0xF7]); } catch(e){ diag("Looper: "+e.message); } }
 function lpProbe(n=0){ lpSend(0); clearTimeout(lpTimer); lpTimer=setTimeout(()=>{ if (lp) lpPoll(); else if (n<2 && cfw && output) lpProbe(n+1); else diag("Looper: no reply (needs firmware version 8)"); }, 900); }
-function lpOff(){ tpOff(); clearTimeout(lpTimer); cancelAnimationFrame(lpRaf); lpRaf=0; lp=null; lpWant=null; lpMiss=0; const c=document.querySelector(".pedal[data-id='LOOPER']"); if (c) c.remove(); lpEl=null; }
+let lmSig="";
+function lpOff(){ al=null; lm39=null; alHist.clear(); alSwap=null; tpOff(); clearTimeout(lpTimer); cancelAnimationFrame(lpRaf); lpRaf=0; lp=null; lpWant=null; lpMiss=0; const c=document.querySelector(".pedal[data-id='LOOPER']"); if (c) c.remove(); lpEl=null; }
 function lpPoll(){
   clearTimeout(lpTimer); if (!output || !lp) return;
   const busy=lp.rec||lp.play||lp.pend, open=openId==="LOOPER";
   lpTimer=setTimeout(lpPoll, open ? (lp.pend?80:busy?200:500) : 2000);
   if (document.hidden || pending.length || lm.busy || namBusy) return;
   if (++lpMiss===12){ diag("Looper: the pedal stopped answering"); }
-  lpSend(0); if (lp.ver>=19) tpSend(0);
+  lpSend(0); if (lp.ver>=19) tpSend(0); if (v39()){ if (!busy) alAsk(); if (open && !(lm39&&lm39.st)) lmAsk(); }
 }
 function lpParse(m){
   const d=m.slice(6,-1); if (d.length<21 || d[0]<8) return null; const f=d[11], g=d[12];
@@ -3758,6 +3874,7 @@ function lpSettings(){
   const box=lpEl.set; box.innerHTML="";
   const sec=t=>box.append(el("div",{class:"setsec"},el("span",{},t)));
   const add=(k,c)=>{ const e=renderControl(c,lp[k],v=>lpWrite(k,v)); box.append(e); return e; };
+  if (v39()){ sec("LOOP MEMORY"); box.append(el("div",{id:"lmbox"})); }
   sec("DRUMS");
   add("on",{label:"DRUM",kind:"toggle",min:0,max:1});
   add("style",{label:"STYLE",kind:"select",options:LP_STYLES});
@@ -3773,7 +3890,7 @@ function lpSettings(){
   sec("LOOP");
   add("pos",{label:"POSITION",kind:"select",options:["PRE effects","POST effects"]});
   add("level",{label:"LOOP LEVEL",min:0,max:100,def:50});
-  lpDrawn=lpSig();
+  lpDrawn=lpSig(); lmPaint();
 }
 function lpPaint(){
   const E=lpEl; if (!E || !lp) return;
@@ -3792,6 +3909,7 @@ function lpPaint(){
     if (has && lp.quant && lp.len){ const n=Math.round(lp.len/(6000/lp.bpm*lp.bars)); if (n<33) for (let i=1;i<n;i++) E.bar.append(el("em",{style:"left:"+(i/n*100)+"%"})); }
   }
   if (lpDrawn!==lpSig() && !isTouching() && !lpWant) lpSettings();
+  if (!lm39 && v39()) lmAsk(); if (lmSig!==(lp.empty+"."+lp.rec+"."+(lp.len>0))){ lmSig=lp.empty+"."+lp.rec+"."+(lp.len>0); lmPaint(); }
   lpTick(); if (!lpRaf) lpRaf=requestAnimationFrame(lpLoop);
 }
 function lpTick(){
@@ -3841,16 +3959,18 @@ async function savePreset(dest){
     if (b.length!==182) throw new Error("preset has "+b.length+" B");
     const nm = cleanName(nameDraft!==null ? nameDraft : presetName(b));
     for (let i=0;i<16;i++) b[0x9F+i] = i<nm.length ? nm.charCodeAt(i) : 0;
+    let up=b, rec; if (v39()){ await alFresh(); const s=alSplit(b); rec=s.rec; if (dest!==cur) up=s.main; b.main=s.main; } // the preset itself keeps the main effects
     if (dest!==cur){
       const m7=[...HDR, CMD.SAVE, 0x01, cur, dest, 0,0,0,0,0,0, 0xF7];
       diag("→ "+hx(m7)); output.send(m7); await sleep(150);
     }
-    const mw=[...HDR, CMD.PRESET, 0x01, dest, ...b, 0xF7];
+    const mw=[...HDR, CMD.PRESET, 0x01, dest, ...up, 0xF7];
     diag("→ 0B 01 "+dest+" ("+mw.length+" B)"); output.send(mw);
     await sleep(500);
     const r = await request(CMD.PRESET, OP_READ, [dest,0,0,0,0,0,0,0], 1500);
     const rb = r.slice(7,-1);
-    const diff=[]; for (let i=0;i<182;i++) if (rb[i]!==b[i]) diff.push(i);
+    const want=b.main||b, diff=[]; for (let i=0;i<182;i++) if (rb[i]!==want[i]) diff.push(i);
+    if (rec!==undefined && !(dest===cur ? JSON.stringify(await alRead(dest))===JSON.stringify(rec) : await alWrite(dest,rec))) diff.push("second effects");
     if (nam!==undefined && !await nbWrite(dest,nam)) diff.push("NAM");
     if (!diff.length){ names[dest]=nm; nameDraft=null; if (dest===cur) resetHistory(); $("sheet").hidden=true; toast("✓ Saved to "+sn(dest)+" "+nm,"ok"); }
     else { toast("✗ Save not confirmed","bad"); diag("Save: bytes differ "+diff.slice(0,20).join(",")); }
@@ -4267,7 +4387,7 @@ async function pfWrite(rec, dest, prog){
     await irStorePut(dest, rec.ir.name, rec.ir.fb); irPre[dest]=rec.ir.name;
   }
   prog("preset…");
-  return await writePreset(dest, rec.data, null);
+  return await writePreset(dest, rec.data, null, null);
 }
 async function pfImport(items, btn){
   if (pfBusy || !output){ diag(".tridentpatch: "+(pfBusy?"already uploading":"not connected")); return; } pfBusy=true; let ok=0, bad=[];
@@ -4348,7 +4468,7 @@ async function readAllPresets(progress){
     let m=null;
     for (let tries=0;tries<3 && !m;tries++){ try { m=await request(CMD.PRESET, OP_READ, [i,0,0,0,0,0,0,0], 1500); } catch(e){ if (tries===2) throw new Error("preset "+(i+1)+": "+e.message); } }
     const b=m.slice(7,-1); if (b.length<182) throw new Error("preset "+(i+1)+" has "+b.length+" B");
-    out.push({slot:i, name:presetName(b), data:b.slice(0,182).map(x=>x.toString(16).padStart(2,"0")).join(""), ...(nbOk()?{nam:await nbRead(i)}:{})});
+    out.push({slot:i, name:presetName(b), data:b.slice(0,182).map(x=>x.toString(16).padStart(2,"0")).join(""), ...(nbOk()?{nam:await nbRead(i)}:{}), ...(v39()?{alt:(r=>r&&alHex(r))(await alRead(i))}:{})});
     names[i]=presetName(b); progress(i+1);
   }
   return out;
@@ -4405,7 +4525,8 @@ function b64u(bytes){ let s=""; bytes.forEach(b=>s+=String.fromCharCode(b)); ret
 function unb64u(t){ const s=atob(t.replace(/-/g,"+").replace(/_/g,"/")); return [...s].map(c=>c.charCodeAt(0)); }
 function shareLink(){
   if (!blob || blob.length<182) return null;
-  return location.origin+location.pathname+"#preset="+b64u(blob.slice(0,182).map(x=>x&0x7F))+(nbSnap()?"&nam="+nbSnap().join("."):"");
+  const sp=alOk()&&al.def?alSplit(blob.slice(0,182)):null, alt=sp&&sp.rec;
+  return location.origin+location.pathname+"#preset="+b64u((sp?sp.main:blob.slice(0,182)).map(x=>x&0x7F))+(nbSnap()?"&nam="+nbSnap().join("."):"")+(alt?"&alt="+alHex(alt):"");
 }
 async function sharePreset(){
   const url=shareLink(); if (!url){ toast("✗ No preset loaded","bad"); return; }
@@ -4419,7 +4540,7 @@ function showIncomingIntro(){ if (!incoming || blob) return; const old=document.
 setTimeout(showIncomingIntro,0);
 (function readShared(){
   const m=/[#&]preset=([A-Za-z0-9_-]+)/.exec(location.hash); if (!m) return;
-  try { const d=unb64u(m[1]); if (d.length!==182 || d.some(x=>x>127)) throw 0; incoming=d; const n=/[#&]nam=([\d.]+)/.exec(location.hash), a=n?n[1].split(".").map(Number):null; if (a && nbValid(a)) incoming.nam=a; } catch(e){ incoming=null; }
+  try { const d=unb64u(m[1]); if (d.length!==182 || d.some(x=>x>127)) throw 0; incoming=d; const n=/[#&]nam=([\d.]+)/.exec(location.hash), a=n?n[1].split(".").map(Number):null; if (a && nbValid(a)) incoming.nam=a; const al_=/[#&]alt=([0-9a-f]{62})/i.exec(location.hash), r=al_&&alUnhex(al_[1]); if (alValid(r)) incoming.alt=r; } catch(e){ incoming=null; }
 })();
 let incomingDest=null;
 function renderIncoming(){
@@ -4431,7 +4552,7 @@ function renderIncoming(){
     ds.value=String(incomingDest!==null?incomingDest:curSlot); ds.onchange=()=>{ incomingDest=+ds.value; };
     const go=confirmButton("Load into the pedal","Tap again to overwrite that slot",async()=>{
       const dest=+ds.value; go.disabled=true; go.textContent="Uploading…";
-      let ok=false; try { ok=await writePreset(dest, incoming, incoming.nam||null); } catch(e){ diag("Shared preset: "+e.message); }
+      let ok=false; try { ok=await writePreset(dest, incoming, incoming.nam||null, incoming.alt||alFromNam(incoming.nam)); } catch(e){ diag("Shared preset: "+e.message); }
       if (ok){ toast("✓ \""+nm+"\" saved to "+sn(dest),"ok"); incoming=null; history.replaceState(null,"",location.pathname+location.search); selectPreset(dest); renderPresetBar(); }
       else { toast("✗ Upload not confirmed","bad"); go.disabled=false; go.textContent="Load into the pedal"; }
     });
@@ -4441,14 +4562,16 @@ function renderIncoming(){
   }
   return c;
 }
-async function writePreset(slot, data, nam){ // nam: 7 values of the NAM block, null = none, undefined = leave what the slot has
+async function writePreset(slot, data, nam, alt){ // nam: 7 values of the NAM block, alt: the record of the second effects; null = none, undefined = leave what the slot has
   await waitIdle(); if (nbOk() && nam===undefined) nam=await nbRead(slot);
+  if (v39()){ if (alt===undefined) alt=nam?alFromNam(nam):await alRead(slot); if (slot===curSlot) await alMain(); }
   const mw=[...HDR, CMD.PRESET, 0x01, slot, ...data, 0xF7];
   output.send(mw); diag("→ 0B 01 "+slot+" ("+mw.length+" B)");
   await sleep(450);
   const r=await request(CMD.PRESET, OP_READ, [slot,0,0,0,0,0,0,0], 1500);
   const rb=r.slice(7,-1); for (let i=0;i<182;i++) if (rb[i]!==data[i]) return false;
   if (nbOk() && !await nbWrite(slot,nam)) return false;
+  if (v39()){ if (!await alWrite(slot,alt)) return false; if (slot===curSlot) setTimeout(alAsk,150); }
   names[slot]=presetName(rb); return true;
 }
 async function doRestore(list, btn){
@@ -4457,7 +4580,7 @@ async function doRestore(list, btn){
     for (const [k,p] of list.entries()){
       if (!output) throw new Error("pedal disconnected");
       btn.textContent="Uploading "+(k+1)+" / "+list.length+"…";
-      if (await writePreset(p.dest, bytesOf(p.data), p.nam===undefined?null:p.nam)) ok++; else bad.push(sn(p.dest));
+      if (await writePreset(p.dest, bytesOf(p.data), p.nam===undefined?null:p.nam, p.alt?alUnhex(p.alt):alFromNam(p.nam))) ok++; else bad.push(sn(p.dest));
     }
     toast(bad.length ? "✗ Not confirmed: "+bad.join(", ") : "✓ Uploaded: "+ok+(ok===1?" preset":" presets"), bad.length?"bad":"ok");
   } catch(e){ toast("✗ Restore failed: "+e.message,"bad"); diag("Restore: "+e.message); }

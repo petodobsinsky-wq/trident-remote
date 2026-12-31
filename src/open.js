@@ -5,13 +5,13 @@
 // Function = type<<10 | argument. Types: 0 off, 1 effects (mask) on/off together, 2 effects each swapped, 3 preset 0-5 = A B C of this and the next bank,
 // 4 fixed preset, 5 bank up, 6 bank down, 7 next, 8 previous preset, 9 tap, 10 tuner, 11 looper.
 const OP_SW=["BANK ▲","REVERB","DELAY","MOD","FX","BANK ▼","A","B","C","BOOST"], OP_POS=[[0,0],[1,0],[2,0],[3,0],[4,0],[0,1],[1,1],[2,1],[3,1],[4,1]];
-const OP_FN=["Nothing","Effects on / off","Swap effects","Preset of the bank","One fixed preset","Bank up","Bank down","Next preset","Previous preset","Tap tempo","Tuner","Looper"];
+const OP_FN=["Nothing","Effects on / off","Swap effects","Preset of the bank","One fixed preset","Bank up","Bank down","Next preset","Previous preset","Tap tempo","Tuner","Looper","Second effect"], OP_FNS=()=>OP_FN.slice(0,v39()?13:12);
 const OP_BPR=["A of this bank","B of this bank","C of this bank","A of the next bank","B of the next bank","C of the next bank"];
 const OP_LED=["A","B","C","BOOST","FX","MOD","DELAY","REVERB"], OP_LEDSW=[6,7,8,9,4,3,2,1];   // light -> the switch it sits at
 const OP_READY=["Original","5 presets","6 presets","6 + 4","Original + 2","10 presets","20 presets","Empty"], OP_ORD=()=>tp.v36?[7,5,6,0,1,2,3,4]:[0,1,2,3,4];   // the last three since NEW LIGHT 36
 let op=null, opSel=6, opUndo=null, opBusy=0;   // opBusy: a whole layout is on its way, answers in between show it half done
 const opVal=(t,a)=>t<<10|a, opT=v=>v>>10&15, opA=v=>v&1023;   // bit 14 = NAM belongs to the effects (NEW LIGHT 35)
-const opOk=v=>{ const t=opT(v), a=opA(v); return Number.isInteger(v) && v>=0 && v<0x8000 && (!(v&NBIT) || t===1 || t===2) && t<12 && (t===3?a<6:t===4?a<96:t===1||t===2||a===0); };
+const opOk=v=>{ const t=opT(v), a=opA(v); return Number.isInteger(v) && v>=0 && v<0x8000 && (!(v&NBIT) || t===1 || t===2) && t<(v39()?13:12) && (t===12?a<5:t===3?a<6:t===4?a<96:t===1||t===2||a===0); };
 const opSets=v=>[...SW_BLK.filter((_,i)=>v>>i&1),...(v&NBIT?["NAM"]:[])];
 function opMerge(){ if (!op||opBusy||!nb) return; let ch=false; op.forEach((x,j)=>[0,1].forEach(w=>{ const t=opT(x[w]), v=(x[w]&0x3FFF)|((t===1||t===2)&&nb.bits>>j*2+w&1?NBIT:0); if (v!==x[w]){ x[w]=v; ch=true; } })); if (ch) opPaint(); }
 function opSend(what,a,v){ if (output) try { output.send([...HDR,CMD.STATE,OP_READ,LP_REPLY,4,what,a,v>>7&127,v&127,0xF7]); } catch(e){ diag("Switches: "+e.message); } }
@@ -23,7 +23,7 @@ function opName(v,short){
   const t=opT(v), a=opA(v), s=opSets(v);
   if (t===1||t===2) return (t===2?"swap ":"")+(!s.length?"no effect":short&&s.length>2?s.length+" effects":s.join(" + "));
   if (t===3){ const b=tp.base, k=(b+(a>2?1:0))%32; return sn(k*3+a%3).replace(/(\d+)/,"$1-"); }
-  return t===4?sn(a).replace(/(\d+)/,"$1-"):["–","","","","","BANK ▲","BANK ▼","PRESET +","PRESET –","TAP","TUNER","LOOPER"][t];
+  return t===4?sn(a).replace(/(\d+)/,"$1-"):["–","","","","","BANK ▲","BANK ▼","PRESET +","PRESET –","TAP","TUNER","LOOPER","2ND "+AL_ID[a]][t];
 }
 const opPre=v=>opT(v)===4?opA(v):opT(v)===3?((tp.base+(opA(v)>2?1:0))%32)*3+opA(v)%3:null;
 function opArt(){
@@ -51,10 +51,11 @@ function opWarn(){
 }
 function opFnRow(w){
   const j=opSel, v=op[j][w], t=opT(v), a=opA(v), box=el("div",{class:"opfn"}), s=el("select",{"aria-label":w?"Function when held":"Function when pressed"});
-  OP_FN.forEach((n,i)=>{ if (w&&!i) return; s.append(el("option",{value:i},n)); }); s.value=String(t);
-  s.onchange=()=>{ const n=+s.value; opSet(j,w,opVal(n,n===1||n===2?(t===1||t===2?a:2):n===4?curSlot:0)|((n===1||n===2)&&(t===1||t===2)?v&NBIT:0)); }; box.append(s);
+  OP_FNS().forEach((n,i)=>{ if (w&&!i) return; s.append(el("option",{value:i},n)); }); s.value=String(t);
+  s.onchange=()=>{ const n=+s.value; opSet(j,w,opVal(n,n===1||n===2?(t===1||t===2?a:2):n===4?curSlot:n===12?2:0)|((n===1||n===2)&&(t===1||t===2)?v&NBIT:0)); }; box.append(s);
   if (t===1||t===2) box.append(el("div",{class:"swset opfx"},...SW_BLK.map((n,i)=>{ const b=el("button",{type:"button",class:a>>i&1?"on":"","aria-pressed":a>>i&1?"true":"false"},n); b.onclick=()=>opSet(j,w,v^1<<i); return b; }),
     ...(nbOk()?[(()=>{ const b=el("button",{type:"button",class:v&NBIT?"on":"","aria-pressed":v&NBIT?"true":"false"},"NAM"); b.onclick=()=>opSet(j,w,v^NBIT); return b; })()]:[])));
+  if (t===12){ const q=el("select",{"aria-label":"Which effect"}); AL_ID.forEach((n,i)=>q.append(el("option",{value:i},n))); q.value=String(a); q.onchange=()=>opSet(j,w,opVal(12,+q.value)); box.append(q); }
   if (t===3||t===4){ const q=el("select",{"aria-label":"Preset"}); if (t===3) OP_BPR.forEach((n,i)=>q.append(el("option",{value:i},n))); else for (let i=0;i<96;i++) q.append(el("option",{value:i},sn(i)+"  "+(names[i]||"—")));
     q.value=String(a); q.onchange=()=>opSet(j,w,opVal(t,+q.value)); box.append(q); }
   return box;
@@ -66,7 +67,7 @@ function opPanel(){
   const sw=el("button",{type:"button",class:"optg"+(H?" on":""),"aria-pressed":H?"true":"false"},H?"ON":"OFF"); sw.onclick=()=>opSet(j,1,H?0:opVal(j===5?6:j===4?11:j===9?10:5,0));
   out.push(el("div",{class:"oprow"},el("label",{},"HOLD"),el("div",{class:"ophold"},sw,...(H?[opFnRow(1)]:[el("span",{class:"note"},"Not used, so the press reacts at once.")]))));
   out.push(el("div",{class:"oprow"},el("label",{},"LIGHTS"),el("div",{class:"swset opled"},...OP_LED.map((n,i)=>{ const b=el("button",{type:"button",class:l>>i&1?"on":"","aria-pressed":l>>i&1?"true":"false"},el("i",{}),n); b.onclick=()=>opSet(j,2,l^1<<i); return b; }))));
-  out.push(el("div",{class:"note"},T===1?"First press: all of them on, next press: all off. The lights are on when all of them are on.":T===2?"Each press turns every chosen effect the other way: what is on goes off and what is off goes on. The lights are on when the first of them is on.":T===3||T===4?"The lights are on when this preset plays."+(tp.v36&&H&&opPre(h)!=null?" They blink when the preset of the hold plays.":""):T===5||T===6?"The lights blink while the new bank waits for a preset.":"The lights are on only while you hold the switch down."));
+  out.push(el("div",{class:"note"},T===1?"First press: all of them on, next press: all off. The lights are on when all of them are on.":T===2?"Each press turns every chosen effect the other way: what is on goes off and what is off goes on. The lights are on when the first of them is on.":T===3||T===4?"The lights are on when this preset plays."+(tp.v36&&H&&opPre(h)!=null?" They blink when the preset of the hold plays.":""):T===12?"Swaps the main effect and the second one of this preset. The lights are on while the second one plays.":T===5||T===6?"The lights blink while the new bank waits for a preset.":"The lights are on only while you hold the switch down."));
   return out;
 }
 // nothing is assigned yet, the way the pedal starts
@@ -79,7 +80,7 @@ function opBody(){
   const w=opWarn(), bt=(t,f,c)=>{ const b=el("button",{type:"button",...(c?{class:c}:{})},t); b.onclick=f; return b; }, old=()=>{ opUndo=op.map(x=>x.slice()); };
   const file=el("input",{type:"file",accept:".json,application/json",style:"display:none"});
   file.onchange=async()=>{ try { const t=JSON.parse(await file.files[0].text()), s=t&&t.switches; if (t.type!=="trident-switches"||!Array.isArray(s)||s.length!==10||!s.every(x=>Array.isArray(x)&&x.length===3&&opOk(x[0])&&opOk(x[1])&&Number.isInteger(x[2])&&x[2]>=0&&x[2]<256)) throw new Error("this is not a switch layout"); old(); opAll(s); toast("Layout loaded"); } catch(e){ toast("✗ "+e.message,"bad"); } };
-  return [...(opFresh()?[el("div",{class:"note warn",id:"opfresh"},el("b",{},"All ten switches are free. "),"Tap any of them and put anything on it: any preset, one or more effects, bank, tap tempo, tuner or looper. A hold can do something else, or stay off.")]:[]), pic, el("div",{class:"oppan"},...opPanel()), ...(w.length?[el("div",{class:"note opwarn"},...w.map(x=>el("div",{},"⚠ "+x)))]:[]),
+  return [...(opFresh()?[el("div",{class:"note warn",id:"opfresh"},el("b",{},"All ten switches are free. "),"Tap any of them and put anything on it: any preset, one or more effects, a second effect, bank, tap tempo, tuner or looper. A hold can do something else, or stay off.")]:[]), pic, el("div",{class:"oppan"},...opPanel()), ...(w.length?[el("div",{class:"note opwarn"},...w.map(x=>el("div",{},"⚠ "+x)))]:[]),
     el("div",{class:"cl"},el("span",{},"OR START FROM A READY LAYOUT")), el("div",{class:"swset"},...OP_ORD().map(i=>[OP_READY[i],i]).map(([n,i])=>bt(n,()=>{ old(); opBusy=0; opSend(16,i,0); if (nbOk()) nbAsk(); toast(n+" copied"); })), ...(opUndo?[bt("↩ Undo",()=>{ const u=opUndo; opUndo=null; opAll(u); },"pri")]:[])),
     el("div",{class:"swset"}, bt("Save layout to a file",()=>shareFile(JSON.stringify({type:"trident-switches",version:1,switches:op}),"trident-switches.json","application/json")), bt("Load layout…",()=>file.click()), file),
     el("div",{class:"note"},"The layout is the same for all presets and the pedal keeps it. On the pedal: GLOBAL → OPEN SWITCHES, step on a switch and choose with SELECT and PARAM.")];
