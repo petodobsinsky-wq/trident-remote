@@ -140,7 +140,7 @@ details summary{cursor:pointer;color:var(--mute)}
 input.name{width:100%;box-sizing:border-box;font-size:18px;padding:10px 12px;border-radius:10px;border:1px solid #3a3f48;background:#0d0f13;color:#fff;letter-spacing:.05em;user-select:text;-webkit-user-select:text}
 .ctl > button.pri{width:100%;margin-top:8px;height:46px;font-size:16px}
 button.warn{background:#b3261e !important;border-color:#e0574f !important;color:#fff !important}
-.pedal{scroll-margin-top:var(--hh,180px)}
+.pedal,.chainview{scroll-margin-top:var(--hh,180px)}
 .ph{cursor:pointer}
 .ph .chev{flex:none;width:18px;text-align:center;color:#fff9;transition:transform .15s}
 .pedal.open .ph .chev{transform:rotate(90deg)}
@@ -273,6 +273,16 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
 .cnav[hidden]{display:none}
 .chint{text-align:center;padding:8px 0 2px}
 .cstrip{cursor:grab}
+/* order by dragging */
+body.ordering .ctile,body.ordering #chain .chip,body.ordering #pedals>.pedal .ph,body.ordering .lpair .ph{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.ordering .cstrip{scroll-snap-type:none}
+body.dragging,body.dragging *{cursor:grabbing!important}
+.dgsrc{opacity:.35!important}
+.dgcard{position:fixed;z-index:60;pointer-events:none;display:flex;border-radius:14px;overflow:hidden;border:2px solid var(--acc);box-shadow:0 12px 28px rgba(0,0,0,.6)}
+.dgcard>div{display:flex;align-items:center;gap:8px;padding:12px 14px;background:linear-gradient(180deg,var(--pc),var(--pc2));font-size:14px;white-space:nowrap}
+.dgcard i{width:9px;height:9px;border-radius:50%;background:#4a1d1d;flex:none}.dgcard .on i{background:#ff3b30;box-shadow:0 0 7px #ff3b30}
+.dgcard span{font-size:12.5px;opacity:.85}
+.dgmark{position:fixed;z-index:55;pointer-events:none;border-radius:3px;background:var(--acc);box-shadow:0 0 12px var(--acc)}
 .cdetail .pedal{margin-top:4px}
 .setsec{margin:18px 0 4px;padding-top:12px;border-top:1px solid rgba(0,0,0,.12);font-size:12px;font-weight:800;letter-spacing:1.4px;color:#6e5d3a}
 .setsec:first-child{border-top:0;margin-top:4px;padding-top:0}
@@ -408,7 +418,7 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
         <li>Every change is sent to the pedal immediately and checked. Tap <b>Save</b> to store it in a preset slot permanently.</li>
         <li><b>List</b> view shows all blocks one under another; <b>Chain</b> view shows the signal chain left → right – tap a block to edit it.</li>
         <li><b>Double-tap</b> a block (in the chain or its header in the list) to switch it on or off.</li>
-        <li><b>✎ Order</b> lets you move blocks in the chain.</li>
+        <li><b>✎ Order</b> lets you move blocks: drag one where you want it (with a finger, hold it for a moment first; near the edge the chain scrolls on), or use the arrows.</li>
         <li><b>Double-tap</b> a slider (or its value) to reset it: levels and gains to 0 dB, cut filters fully open, other knobs to the middle.</li>
         <li>Presets are numbered like on the pedal: <b>01A … 32C</b>.</li>
       </ul>
@@ -831,17 +841,23 @@ function el(tag, attrs={}, ...kids){ const e=document.createElement(tag); for (c
 function presetName(src){
   const bb=src||blob; let s=""; for (let i=0x9F;i<0x9F+16;i++){ const c=bb[i]; if (c<32||c>126) break; s+=String.fromCharCode(c); } return s.trim();
 }
-let stripKeepL=null;
+let keepYv=0;
+const plain=h=>h.replace(/\b(sc|tr)\d+/g,"$1"); // drawings number their clip paths, that is no difference
+// A new strip of tiles takes over the old one: what looks the same stays in place, so nothing flashes and the strip does not jump to its start.
+function reuseStrip(old, neu){
+  const have={}; old.querySelectorAll(".ctile").forEach(t=>{ have[t.dataset.id]=[t,plain(t.outerHTML)]; });
+  neu.querySelectorAll(".ctile").forEach(t=>{ const h=have[t.dataset.id]; if (h && h[1]===plain(t.outerHTML)) t.replaceWith(h[0]); });
+  old.className=neu.className; old.replaceChildren(...neu.childNodes);
+}
 function render(slot){
+  if (dg && dg.on){ dgLater=slot; return; } // a block is being carried, draw when it is dropped
   curSlot=slot;
   $("intro").style.display="none";
   $("preset").innerHTML = "";
   renderPresetBar();
   document.body.classList.add("loaded");
-  const box=$("pedals");
-  const keepY=window.scrollY, oldStrip=box.querySelector(".cstrip"), keepL=oldStrip?oldStrip.scrollLeft:null; stripKeepL=keepL;
-  box.style.minHeight=box.offsetHeight+"px"; box.innerHTML="";
-  requestAnimationFrame(()=>{ box.style.minHeight=""; if (Math.abs(window.scrollY-keepY)>2) window.scrollTo(0,keepY); });
+  const live=$("pedals"), box=document.createDocumentFragment();
+  const oldView=live.querySelector(".chainview"), oldStrip=oldView?oldView.querySelector(".cstrip"):null, keepL=oldStrip?oldStrip.scrollLeft:null; keepYv=window.scrollY;
   const ids = chainIds();
   const ii=document.getElementById("incIntro"); if (ii) ii.remove();
   const inc=renderIncoming(); if (inc) box.append(inc);
@@ -869,6 +885,14 @@ function render(slot){
   box.append(renderSettings());
   box.append(renderPatchFile());
   box.append(renderBackup());
+  live.style.minHeight=live.offsetHeight+"px";
+  const newView=box.querySelector(".chainview");
+  if (oldView && newView){
+    reuseStrip(oldStrip,newView.querySelector(".cstrip")); oldView.querySelector(".cdetail").replaceWith(newView.querySelector(".cdetail"));
+    const before=document.createDocumentFragment(); while (box.firstChild!==newView) before.append(box.firstChild); newView.remove();
+    while (live.firstChild!==oldView) live.firstChild.remove(); while (oldView.nextSibling) oldView.nextSibling.remove(); oldView.before(before); oldView.after(box); chainNavUpdate();
+  } else { live.replaceChildren(box); if (newView) placeStrip(newView.querySelector(".cstrip"),keepL); }
+  live.style.minHeight=""; if (Math.abs(window.scrollY-keepYv)>2) window.scrollTo(0,keepYv);
   renderChain();
   if (!$("sheet").hidden) renderSaveSheet();
   applyOpen(false);
@@ -975,15 +999,16 @@ function orderUnits(){
 }
 function renderChain(){
   $("chainbar").hidden=false;
-  const c=$("chain"); c.innerHTML="";
+  const c=$("chain"), cl=c.scrollLeft; c.innerHTML="";
   const ids=chainIds(), q=drPair(ids), box=q.near && q.par ? el("div",{class:"chpar",title:"DLY and RVB in parallel"}) : null;
   const ac=ampPair(ids), dk=docked(ids), l0=dk?ac.first-1:ac.first, l1=ac.linked?ac.first+1:ac.first, lk=l1>l0 ? el("div",{class:"chlink",title:dk?"The NAM drive plays right in front of AMP":"AMP and CAB linked"}) : null;
   for (const [i,id] of ids.entries()){
     const st=blockState(id), col=BLOCK_COLOR[id];
     if (box && i===q.first) c.append(box);
     if (lk && i===l0) c.append(lk);
-    (box && (i===q.first || i===q.first+1) ? box : lk && i>=l0 && i<=l1 ? lk : c).append(el("button",{type:"button",class:"chip"+(st.enabled?" on":"")+(openId===id?" act":""),"data-id":id,style:`--pc:${col[0]};--pc2:${col[1]}`,onclick:e=>blockTap(e,id)}, el("i"), label(id)));
+    (box && (i===q.first || i===q.first+1) ? box : lk && i>=l0 && i<=l1 ? lk : c).append(el("button",{type:"button",class:"chip"+(st.enabled?" on":"")+(openId===id?" act":""),"data-id":id,style:`--pc:${col[0]};--pc2:${col[1]}`,onclick:e=>chipTap(e,id)}, el("i"), label(id)));
   }
+  c.scrollLeft=cl; document.body.classList.toggle("ordering",orderEdit);
   $("btnOrder").classList.toggle("act",orderEdit);
   $("btnOrder").textContent = orderEdit ? "✓ Done" : "✎ Order";
 }
@@ -1013,6 +1038,16 @@ document.addEventListener("click",e=>{
   if (tapScroll){ const o=tapScroll; clearTimeout(o.t); tapScroll=null; o.f(); }
   const cb=document.querySelector(`#pedals .pedal[data-id="${a.id}"] .sw input`); if (cb && output) cb.click(); // the block's own switch sends and checks the change
 },true);
+// The chips in the header stay on the screen, so they also lead the way: a tap brings the chain (or the card in the list) back into view.
+function goTo(id){
+  const cv=view==="chain" && document.querySelector(".chainview"), t=cv || document.querySelector(`#pedals .pedal[data-id="${id}"]`); if (!t) return;
+  setHeaderVar(); const top=document.querySelector("header").getBoundingClientRect().bottom, r=t.getBoundingClientRect(), d=cv?cv.querySelector(".cdetail").getBoundingClientRect():r;
+  return r.top>=top-6 && d.top+Math.min(d.height,220)<=innerHeight ? null : t;
+}
+function chipTap(e, id){
+  const away=goTo(id); if (blockIsOpen(id) && away){ tap1=null; away.scrollIntoView({block:"start",behavior:"smooth"}); return; }
+  blockTap(e,id); if (view==="chain" && blockIsOpen(id)) requestAnimationFrame(()=>{ const t=goTo(id); if (t) t.scrollIntoView({block:"start",behavior:"smooth"}); });
+}
 function openBlock(id){
   if (view==="chain" && id && chainIds().includes(id)){ selectChain(id===chainSel?null:id); return; }
   if (view==="chain" && id===null && chainIds().includes(openId)){ selectChain(null); return; }
@@ -1043,7 +1078,10 @@ window.addEventListener("resize",chainNavUpdate);
 window.addEventListener("pointermove",e=>{ if (!cDrag) return; const dx=e.clientX-cDrag.x; if (Math.abs(dx)>4) cDrag.moved=true; cDrag.s.scrollLeft=cDrag.l-dx; });
 window.addEventListener("pointerup",()=>{ if (cDrag && cDrag.moved){ const s=cDrag.s; s.dataset.dragged="1"; setTimeout(()=>{ delete s.dataset.dragged; },50); } cDrag=null; });
 function moveInChain(id,d){ if (!validChain(chain)) return; if (!ampPair(chainIds()).near) setAmpPref(false); // when they meet again they stay separate until LINKED is chosen
-  const {u,at}=orderUnits(), i=at(id); if (i<0||i+d<0||i+d>=u.length) return; [u[i],u[i+d]]=[u[i+d],u[i]]; sendFull(nbTidy(u.flat(),id==="NAM"?d:-1)); }
+  const {u,at}=orderUnits(), i=at(id); if (i<0||i+d<0||i+d>=u.length) return; [u[i],u[i+d]]=[u[i+d],u[i]];
+  // the block stays under the finger and the rest moves, so the same arrow can be tapped again and again
+  const q=()=>document.querySelector(view==="chain"?`.cstrip .ctile[data-id="${id}"]`:`#pedals .pedal[data-id="${id}"]`), a=q(), r=a&&a.getBoundingClientRect(); sendFull(nbTidy(u.flat(),id==="NAM"?d:-1));
+  const b=q(); if (!r||!b) return; const n=b.getBoundingClientRect(); if (view==="chain"){ const s=b.closest(".cstrip"); s.style.scrollSnapType="none"; clearTimeout(snapT); s.scrollLeft+=n.left-r.left; snapT=setTimeout(()=>{ s.style.scrollSnapType=""; },1500); } else window.scrollBy(0,n.top-r.top); }
 function cableSvg(on){
   return `<svg viewBox="0 0 40 24" class="cab-svg"><rect x="0" y="9" width="7" height="6" rx="1.5" fill="#c9ced6"/><rect x="33" y="9" width="7" height="6" rx="1.5" fill="#c9ced6"/>
 <path d="M6 12 C14 22 26 2 34 12" fill="none" stroke="#0c0d10" stroke-width="4.5" stroke-linecap="round"/><path d="M6 12 C14 22 26 2 34 12" fill="none" stroke="${on?"#f0a030":"#5a5f69"}" stroke-width="1.6" stroke-linecap="round" class="${on?"cflow":""}"/></svg>`;
@@ -1103,12 +1141,12 @@ function renderChainView(ids){
   const upd=()=>chainNavUpdate();
   strip.addEventListener("scroll",upd,{passive:true});
   // drag with the mouse on a computer (touch scrolls natively)
-  strip.addEventListener("pointerdown",e=>{ if (e.pointerType!=="mouse") return; cDrag={s:strip,x:e.clientX,l:strip.scrollLeft,moved:false}; });
-  const wrap=el("div",{class:"chainview"}, el("div",{class:"cwrap"}, strip, L, R), el("div",{class:"cdetail"}, sel?chainDetail(sel, ids):el("div",{class:"note chint"},"Tap an effect in the chain to edit it.")));
-  const keepL=stripKeepL; stripKeepL=null;
-  setTimeout(()=>{ if (keepL!=null) strip.scrollLeft=keepL; else if (sel) centerTile(strip, sel, false); upd(); },0);
+  strip.addEventListener("pointerdown",e=>{ if (e.pointerType!=="mouse" || (orderEdit && dgFind(e))) return; cDrag={s:strip,x:e.clientX,l:strip.scrollLeft,moved:false}; });
+  const wrap=el("div",{class:"chainview"}, el("div",{class:"cwrap"}, strip, L, R), el("div",{class:"cdetail"}, sel?chainDetail(sel, ids):chainHint()));
   return wrap;
 }
+function placeStrip(strip, keepL){ if (keepL!=null) strip.scrollLeft=keepL; else if (chainSel) centerTile(strip, chainSel, false); chainNavUpdate(); }
+function chainHint(){ return el("div",{class:"note chint"},orderEdit?"Drag an effect where you want it – with a finger, hold it for a moment first. Or use ◀ ▶.":"Tap an effect in the chain to edit it."); }
 function chainDetail(id, ids){
   const p=renderBlock(id); p.classList.add("open");
   const i=ids.indexOf(id), prev=ids[(i-1+ids.length)%ids.length], next=ids[(i+1)%ids.length];
@@ -1120,9 +1158,8 @@ function selectChain(id){
   if (!strip||!det){ render(curSlot); return; }
   strip.querySelectorAll(".ctile").forEach(t=>t.classList.toggle("act",t.dataset.id===id));
   document.querySelectorAll("#chain .chip").forEach(c=>c.classList.toggle("act", c.dataset.id===id));
-  const keepY=window.scrollY; det.style.minHeight=det.offsetHeight+"px";
-  requestAnimationFrame(()=>{ det.style.minHeight=""; if (Math.abs(window.scrollY-keepY)>2) window.scrollTo(0,keepY); });
-  det.innerHTML=""; det.append(id?chainDetail(id, ids):el("div",{class:"note chint"},"Tap an effect in the chain to edit it."));
+  const keepY=window.scrollY; det.replaceChildren(id?chainDetail(id, ids):chainHint());
+  if (Math.abs(window.scrollY-keepY)>2) window.scrollTo(0,keepY);
   if (!id) return;
   afterTap(()=>{ const s=document.querySelector(".cstrip"); if (s && chainSel===id) centerTile(s, id, true); });
 }
