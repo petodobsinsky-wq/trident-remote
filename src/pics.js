@@ -37,9 +37,9 @@ function tunArt(){
 }
 // KNOB VIEW
 function kvArt(on){
-  const kn=(x,y,r,v,sv)=>{ const p=(a,q)=>{ const t=(a*2.7-135)*Math.PI/180; return [x+Math.sin(t)*q,y-Math.cos(t)*q]; }, [a,b]=p(v,r-5), [c,d]=p(sv,r+1); return `<circle cx="${x}" cy="${y}" r="${r}" fill="#e9edf4"/><path d="M${x} ${y} L${a} ${b}" stroke="#14171d" stroke-width="3.5" stroke-linecap="round"/>`+(sv!==null?`<rect x="${c-4}" y="${d-4}" width="8" height="8" rx="1.5" fill="${PDRY}" stroke="#14171d" stroke-width="1.5"/>`:""); };
+  const kn=(x,y,r,v,sv)=>{ const p=(a,q)=>{ const t=(a*2.7-135)*Math.PI/180; return [x+Math.sin(t)*q,y-Math.cos(t)*q]; }, [a,b]=p(v,r-5), [c,d]=p(sv,r+1); return `<circle cx="${x}" cy="${y}" r="${r}" fill="#e9edf4"/><path d="M${x} ${y} L${a} ${b}" stroke="#14171d" stroke-width="3.5" stroke-linecap="round"/>`+(sv!==null?`<circle cx="${c}" cy="${d}" r="4.5" fill="${PDRY}" stroke="#14171d" stroke-width="1.5"/>`:""); };
   return PIC(150,"Knob view "+(on?"on":"off"),`<circle cx="70" cy="68" r="34" fill="#3a404c" stroke="#7b8290" stroke-width="3"/><path d="M70 68 L92 48" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M36 38 A44 44 0 0 1 96 30" fill="none" stroke="${PDRY}" stroke-width="3"/><path d="M100 24 L98 39 L86 30 Z" fill="${PDRY}"/>`+PTX(70,128,"turn a knob",12.5)+PTX(152,75,"→",26,on?PDRY:"#4a5264",800)+
-    PBOX(190,22,292,90,"#0c0e13",on?PDRY:"#4a5264",8)+(on?PTX(214,42,"DLY",13,"#fff",800)+[["TIME",72,40],["FEEDBACK",35,35],["LEVEL",55,55]].map(([n,v,s],i)=>kn(250+86*i,70,17,v,s)+PTX(250+86*i,104,n,10.5,"#dfe4ec",700)).join(""):PTX(336,74,"01A  MY PRESET",18,"#c9ced6",800))+PTX(336,134,on?"its page opens, the yellow square is the saved value":"the display stays as it is",12.5,on?"#ffd9a0":PMUT));
+    PBOX(190,22,292,90,"#0c0e13",on?PDRY:"#4a5264",8)+(on?PTX(214,42,"DLY",13,"#fff",800)+[["TIME",72,40],["FEEDBACK",35,35],["LEVEL",55,55]].map(([n,v,s],i)=>kn(250+86*i,70,17,v,s)+PTX(250+86*i,104,n,10.5,"#dfe4ec",700)).join(""):PTX(336,74,"01A  MY PRESET",18,"#c9ced6",800))+PTX(336,134,on?"its page opens, the yellow dot is the saved value":"the display stays as it is",12.5,on?"#ffd9a0":PMUT));
 }
 // TEMPO
 function tempoArt(){
