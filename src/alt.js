@@ -21,7 +21,7 @@ const alFromNam=n=>{ if (!n) return null; const r=Array(31).fill(0); r[0]=0xA1; 
 function alSplit(b){ const m=b.slice(), r=Array(31).fill(0); r[0]=0xA0; AL_ID.forEach((_,j)=>{ if (!alHas("def",j)||!al.oth[j]) return; const l=alBytes(b,j), o=al.oth[j], a=alHas("act",j); if (a) alPut(m,j,o,b[AL_TY[j]]&64); if (!alSame(j,l,o)) alEnc(j,a?l:o,r); }); return {main:m, rec:(r[0]&31)?r:null}; }
 const alAsk=()=>{ tpSend(18,63); trAsk(); }, alSnap=()=>alOk()?al.act:undefined;
 function alReply(d){ // d = the answer that nbReply already took apart
-  if (d.length<33 || !v39()) return; const o=al, n={def:d[26],act:d[27],mask:d[28],led:d[29],loop:d[30],diff:d[31],free:d[32],wait:d[33]||0,tun:d[11],pre:d[20],oth:o&&o.pre===d[20]?o.oth:[]};
+  if (d.length<33 || !v39()) return; const o=al, n={def:d[26],act:d[27],mask:d[28],led:d[29],loop:d[30],diff:d[31],free:d[32],wait:d[33]||0,ls:d.length>=40?d.slice(34,40):null,tun:d[11],pre:d[20],oth:o&&o.pre===d[20]?o.oth:[]};
   if (o && Date.now()-alT<200) return; al=n;
   AL_ID.forEach((_,j)=>{ if (!alHas("def",j)) n.oth[j]=null; else if (!n.oth[j] || !o || o.act!==n.act || o.def!==n.def) tpSend(25,j); });
   if (!o){ if (blob) render(curSlot); return; }
@@ -29,6 +29,7 @@ function alReply(d){ // d = the answer that nbReply already took apart
   else if (o.act!==n.act){ alHist.set(o.act,{undoStack,snapA,snapB,abSide}); const h=alHist.get(n.act); alSwap=h||{undoStack:[],snapA:null,snapB:null,abSide:"A"}; }
   if (o.act!==n.act || o.def!==n.def || o.pre!==n.pre) scheduleRead(30);
   if (["def","act","mask","led","loop","tun","free","wait"].some(k=>o[k]!==n[k]) && blob && !nbBusyUi()) render(curSlot);
+  else lsPaint();
 }
 let alSwap=null; // undo and A/B belong to the effects that play; the other set comes back with them
 function alAfterRead(){ if (!alSwap) return; const h=alSwap; alSwap=null; ({undoStack,snapA,snapB,abSide}=h); if (!snapA) snapA=snap(); updateTools(); }
@@ -86,6 +87,11 @@ function alSettings(sec){
   return out;
 }
 // ---------- one loop kept in the pedal ----------
+// switches that control the drums while the looper is open (NEW LIGHT 42): "15 00 4C 04 16 <4-9> <0-4>"
+const LS_SW=["BANK UP","BANK DOWN","A","B","C","BOOST"], LS_JOB=["As before","Drums start: now / rec","Next style","Previous style","Drum on / off"];
+function lsPaint(){ const e=$("lsbox"); if (!e || !al || !al.ls) return; const g=al.ls.join(); if (e.dataset.g===g || e.contains(document.activeElement)) return; e.dataset.g=g;
+  e.replaceChildren(el("div",{class:"lsgrid"},...LS_SW.map((n,i)=>{ const s=el("select",{"aria-label":n}); LS_JOB.forEach((t,k)=>s.append(el("option",{value:k},t))); s.value=String(al.ls[i]); s.onchange=()=>{ al.ls[i]=+s.value; alT=Date.now(); e.dataset.g=al.ls.join(); tpSend(22,4+i,+s.value); s.blur(); setTimeout(alAsk,260); }; return el("label",{},el("b",{},n),s); })),
+    el("div",{class:"note"},"Works only while the looper is open, outside it the switches keep their usual jobs. Next style goes round: after METRO comes ROCK 1. A loop recorded with drums accepts only styles with the same meter, the others are skipped. On the pedal: GLOBAL → LOOPER SWITCHES.")); }
 const lmAsk=(a=0)=>tpSend(26,a);
 function lmReply(d){ const o=lm39; lm39={st:d[1],res:d[2],has:d[3],len:d[4]<<7|d[5],cur:d[6]<<7|d[7],p:d[8],drum:d[9]};
   if (o && o.st && !lm39.st && lm39.res){ const r=lm39.res; toast(["","✓ Loop saved in the pedal","✓ Loop loaded, press PLAY","","✗ The loop was not saved, try again","✗ Stopped, the looper was used meanwhile","✗ Nothing to do"][r],r<4?"ok":"bad"); lpPoll(); }
@@ -98,4 +104,4 @@ function lmPaint(){ const e=$("lmbox"); if (!e || !v39()) return; const m=lm39, 
   const g=JSON.stringify([m.st,m.has,m.len,m.drum,m.st?m.p:0,now,lmSure,sure(lmSure)]); if (e.firstChild && e.dataset.g===g) return; e.dataset.g=g; // a button under the finger is not replaced
   e.replaceChildren(el("div",{class:"lmst"},el("b",{},busy?m.st===5?"LOADING":"SAVING":m.has?"SAVED · "+s(m.len)+(m.drum?" · with drums":""):"NOTHING SAVED"),busy?el("div",{class:"lpbar"},el("i",{style:"width:"+m.p+"%"})):""),
     busy?el("div",{class:"swset"},el("button",{type:"button",onclick:()=>lmAsk(4)},"Stop")):el("div",{class:"swset"},go(1,"Save this loop",!now,!!m.has),go(2,"Load it",!m.has,now),go(3,"Delete",!m.has,true)),
-    el("div",{class:"note"},busy?"Leave the looper alone until it is done. Your guitar plays on.":""+(lp.ver>=40?"On the pedal: hold PARAM in the looper. ":"On the pedal: GLOBAL → LOOP MEMORY. ")+"Keeps one loop of up to 30 s in the pedal, even without power, with the drum style, tempo and all the settings below. Overdubs are joined into one layer. Saving takes about as long as the loop itself and stops it; loading takes about a second.")); }
+    el("div",{class:"note"},busy?"Leave the looper alone until it is done. Your guitar plays on.":""+(lp.ver>=40?"On the pedal: hold PARAM in the looper. ":"On the pedal: GLOBAL → LOOP MEMORY. ")+"Keeps one loop of up to 30 s in the pedal, even without power, with the drum style, tempo and all the settings below. Overdubs are joined into one layer. "+(lp.ver>=42?"Saving stops the loop and takes a few seconds: the pedal clears the place for the next one in advance, while nobody touches it. A loop saved before stays until the new one is complete, if both fit (about 36 s together).":"Saving takes about as long as the loop itself and stops it;")+" Loading takes about a second.")); }

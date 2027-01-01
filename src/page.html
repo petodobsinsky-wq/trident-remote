@@ -208,6 +208,7 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
 .setrow b{flex:1 1 auto;min-width:0}.setrow .sv{flex:0 1 auto;min-width:0;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:500;color:#6e5d3a}.setrow i{font-style:normal;font-size:19px;color:#8b7748;transition:transform .15s}
 .pedal[data-id="SETTINGS"] .pb > .setrow.act{background:var(--acc);border-color:#d99a3c;border-radius:11px 11px 0 0}.setrow.act i{transform:rotate(90deg)}.setrow.act .sv{color:#4a3a12}
 .setgrp{border:1px solid #dccfa8;border-top:0;border-radius:0 0 11px 11px;padding:10px 12px 12px;background:#fbf6e8}.setgrp[hidden],.setsec.only{display:none}
+.lsgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin:8px 0}.lsgrid label{display:flex;align-items:center;gap:8px}.lsgrid b{flex:0 0 86px;font-size:12px}.lsgrid select{flex:1;min-width:0}
 .vswitch{display:flex;align-items:center;gap:0;margin:10px 0 2px;width:max-content;border:1px solid rgba(255,255,255,.12);border-radius:11px;overflow:hidden;background:#1a1c21}
 .vswitch span{padding:0 10px;font-size:11px;font-weight:800;letter-spacing:1px;color:#8d93a0}
 .vswitch button{border:0;border-radius:0;min-height:36px;padding:0 14px;background:#22252b;color:#cfd3da;font-weight:700;font-size:13px}
@@ -1523,6 +1524,7 @@ function lpSettings(){
   const sec=t=>box.append(el("div",{class:"setsec"},el("span",{},t)));
   const add=(k,c)=>{ const e=renderControl(c,lp[k],v=>lpWrite(k,v)); box.append(e); return e; };
   if (v39()){ sec("LOOP MEMORY"); box.append(el("div",{id:"lmbox"})); }
+  if (al && al.ls){ sec("SWITCHES IN THE LOOPER"); box.append(el("div",{id:"lsbox"})); }
   sec("DRUMS");
   add("on",{label:"DRUM",kind:"toggle",min:0,max:1});
   add("style",{label:"STYLE",kind:"select",options:LP_STYLES});
@@ -1538,7 +1540,7 @@ function lpSettings(){
   sec("LOOP");
   add("pos",{label:"POSITION",kind:"select",options:["PRE effects","POST effects"]});
   add("level",{label:"LOOP LEVEL",min:0,max:100,def:50});
-  lpDrawn=lpSig(); lmPaint();
+  lpDrawn=lpSig(); lmPaint(); lsPaint();
 }
 function lpPaint(){
   const E=lpEl; if (!E || !lp) return;
