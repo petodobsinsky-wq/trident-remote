@@ -1816,7 +1816,7 @@ async function irUpload(){
     const {buf}=await irPrepare(irFile);
     const fb=new Uint8Array(buf.buffer);
     const nm=irName(irFile);
-    if (irOldFw()) await irSendName(slot, nm, lib); // before firmware 46 the sound chip keeps a factory cab when the data of an empty slot arrive before its name
+    if (!(cfw && lp && lp.ver>=49)) await irSendName(slot, nm, lib); // before firmware 49 the sound chip can keep a factory cab when the data of an empty slot arrive before its name
     await irSendData(slot, fb, lib, pct=>refreshIr("Uploading IR… "+pct+" %"));
     await irSendName(slot, nm, lib);
     if (!lib){ await irStorePut(slot, nm, fb); irPre[slot]=nm; }
