@@ -4263,6 +4263,10 @@ async function irPrepare(file){
   const g=irGain(buf); for (let i=0;i<IR_N;i++) buf[i]*=g;
   return {buf, rate:ab.sampleRate, len:ab.length, gain:g};
 }
+// Before NEW LIGHT 46, and in the original firmware too, the pedal looks at slot N+1 to decide whether library IR N is there. An IR with an empty neighbour
+// plays wrong until the preset is saved: saving copies it into the preset and switches the cab to USER.
+const irOldFw=()=>!(cfw && lp && lp.ver>=46);
+const irMuted=i=>irOldFw() && !!irLib && !!irLib[i] && (i===IRLIB_N-1 || irLib[i+1]==="");
 function irName(file){ return (file.name.replace(/\.[^.]*$/,"").replace(/[^\x20-\x7E]/g,"_")).slice(0,31); }
 // Copy of preset IRs on this device (like the original editor: NUX/Trident/IR….bin on the computer) – the pedal cannot send IRs back.
 let irStoreCache={};
@@ -4302,8 +4306,9 @@ async function irUpload(){
     await waitIdle();
     const {buf}=await irPrepare(irFile);
     const fb=new Uint8Array(buf.buffer);
-    await irSendData(slot, fb, lib, pct=>refreshIr("Uploading IR… "+pct+" %"));
     const nm=irName(irFile);
+    if (irOldFw()) await irSendName(slot, nm, lib); // before firmware 46 the sound chip keeps a factory cab when the data of an empty slot arrive before its name
+    await irSendData(slot, fb, lib, pct=>refreshIr("Uploading IR… "+pct+" %"));
     await irSendName(slot, nm, lib);
     if (!lib){ await irStorePut(slot, nm, fb); irPre[slot]=nm; }
     const where=lib?"IR library slot "+String(slot+1).padStart(2,"0"):"preset "+sn(slot);
@@ -4336,6 +4341,8 @@ function renderIr(model){
     box.append(go);
   }
   if (irProg) box.append(el("div",{class:"note"},irProg));
+  const cur=(DATA.blocks.CAB.models.find(m=>m.id===model)||{}).lib;
+  if (cur!==undefined && irMuted(cur)) box.append(el("div",{class:"note warn",id:"irnext"},"⚠ This library IR does not sound right yet. The firmware in the pedal checks the slot after it ("+(cur<IRLIB_N-1?String(cur+2).padStart(2,"0")+", now empty":"and there is none after 32")+"). Save the preset and it plays as it should: the pedal copies the IR into the preset and sets the cab to USER."+(cfw?" NEW LIGHT 46 does not need this.":"")));
   const kept=slotKnown?irStoreCache[curSlot]:null, loud=kept?irLoud(kept.fb):0;
   if (loud>3 && !irBusy) box.append(el("div",{class:"note warn"},"⚠ The IR \""+kept.name+"\" was uploaded to this preset about "+Math.round(loud)+" dB too loud by an older version of this page, so it can distort."),
     confirmButton("Correct the IR level","Tap again: send the IR again", irFixLevel));
