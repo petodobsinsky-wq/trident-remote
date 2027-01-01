@@ -8,13 +8,21 @@ const cpSnap=()=>cpGet()||undefined, cpDiffers=t=>{ const c=cpGet(); return !!(t
 const cpKey=()=>{ const c=cpGet(); return c?c.join():""; };
 function cpSet(f,v,quiet){ if (!trm || trm.v.length!==8) return; if (!quiet) noteUndo("cp"+f); if (f>1) v=Math.round(v/5)*5; trm.v[4+f]=v; trT=Date.now(); tpSend(27,2+f,v); updateTools(); }
 async function cpApply(t){ const c=cpGet(); let n=0; if (!c || !t.cmp) return 0; for (let f=0;f<4;f++) if (c[f]!==t.cmp[f]){ cpSet(f,t.cmp[f],true); n++; await sleep(15); } if (n) cpPaint(); return n; }
-function cpPaint(){ const e=$("cpbox"); if (e && !isTouching()) e.replaceWith(cpCard()); const ar=document.querySelector('.pedal[data-id="NG"] .artbox'); if (ar) ar.innerHTML=artDuo(blockState("NG").enabled,cpGet()); const t=document.querySelector('.ctile[data-id="NG"]'); if (t && !orderEdit && t.dataset.cp!==cpKey()){ const ids=chainIds(); t.replaceWith(chainTile("NG",ids.indexOf("NG"),ids,chainSel,false)); } }
-function cpCard(){ if (!v47()) return null; const c=cpGet()||CP_DEF, box=el("div",{id:"cpbox",class:"cpbox"}), row=el("div",{class:"qk"}); if (!cpGet()) trAsk();
-  CP_ST.forEach((s,i)=>{ const b=el("button",{type:"button",class:c[0]===i?"on":"","aria-pressed":c[0]===i?"true":"false"},s); b.onclick=()=>{ cpSet(0,i); cpPaint(); toast(i?"✓ Compressor: "+s:"✓ Compressor off","ok"); }; row.append(b); });
-  box.append(el("div",{class:"cpt"},el("b",{},"COMPRESSOR"),el("span",{},c[0]?"ON":"OFF")), row);
-  box.append(el("div",{class:"note"}, c[0]?CP_TX[c[0]]+" 50 on every knob is the style as tuned, its volume is matched automatically.":"Plays behind the gate without taking a block, so FX stays free. Pick a style to turn it on for this preset. It works with the gate off too."));
-  if (c[0]) [["SUSTAIN",1],["ATTACK",3],["LEVEL",2]].forEach(([l,f])=>box.append(renderControl({label:l,min:0,max:100,off:f===1?200:f===3?201:202,...(f>1?{step:5}:{})},c[f],v=>cpSet(f,v))));
+function cpPaint(){ const e=$("cpbox"); if (e && !isTouching()) e.replaceWith(cpCard()); const pd=document.querySelector('.pedal[data-id="NG"]'); if (pd && v47()) pd.classList.toggle("off",!blockState("NG").enabled && !cpOn()); const ar=document.querySelector('.pedal[data-id="NG"] .artbox'); if (ar) ar.innerHTML=artDuo(blockState("NG").enabled,cpGet()); const t=document.querySelector('.ctile[data-id="NG"]'); if (t && !orderEdit && t.dataset.cp!==cpKey()){ const ids=chainIds(); t.replaceWith(chainTile("NG",ids.indexOf("NG"),ids,chainSel,false)); } }
+const cpLast={};                     // the style to come back to when the switch goes on again
+function cpTitle(t, sub, sw){ return el("div",{class:"cpt"}, el("div",{}, el("b",{},t), el("small",{},sub)), sw); }
+function cpCard(){ if (!v47()) return null; const c=cpGet()||CP_DEF, on=!!c[0], box=el("div",{id:"cpbox",class:"duosec dc"+(on?"":" isoff")}), row=el("div",{class:"qk"}); if (!cpGet()) trAsk(); if (on) cpLast[curSlot]=c[0];
+  const cb=el("input",{type:"checkbox","aria-label":"Compressor on or off"}), sw=el("label",{class:"sw"},cb,el("span")); cb.checked=on;
+  const go=i=>{ cpSet(0,i); cpPaint(); toast(i?"✓ Compressor: "+CP_ST[i]:"✓ Compressor off","ok"); }; cb.onchange=()=>go(cb.checked?cpLast[curSlot]||1:0);
+  CP_ST.forEach((s,i)=>{ if (!i) return; const b=el("button",{type:"button",class:c[0]===i?"on":"","aria-pressed":c[0]===i?"true":"false"},s); b.onclick=()=>go(i); row.append(b); });
+  box.append(cpTitle("COMPRESSOR",on?CP_ST[c[0]]:"off",sw), el("div",{class:"cl"},el("span",{},"STYLE")), row, el("div",{class:"note"}, on?CP_TX[c[0]]:"Switch it on or pick a style. It takes no block, so FX stays free, and it works with the gate off too."));
+  [["SUSTAIN",1],["ATTACK",3],["LEVEL",2]].forEach(([l,f])=>box.append(renderControl({label:l,min:0,max:100,off:f===1?200:f===3?201:202,...(f>1?{step:5}:{})},c[f],v=>cpSet(f,v))));
   return box; }
+// the card of the double pedal: two halves, each with its own switch
+function duoCard(st, model, sw){ const g=el("div",{class:"duosec dg"+(st.enabled?"":" isoff")}, cpTitle("NOISE GATE",st.enabled?"on":"off",sw)), q=qkRow("NG",st.model); if (q) g.append(q);
+  model.controls.forEach(c=>g.append(renderControl(c,blob[c.off],v=>sendRow(c.row,v,model.name+" "+c.label+" = "+fmt(c,v),{off:c.off,expect:v}))));
+  sw.querySelector("input").setAttribute("aria-label","Noise gate on or off"); sw.addEventListener("change",()=>{ const o=sw.querySelector("input").checked; g.classList.toggle("isoff",!o); g.querySelector(".cpt small").textContent=o?"on":"off"; });
+  return el("div",{class:"duogrid"}, g, cpCard()); }
 // One pedal, two worlds: a broken bolt splits it. Left the gate, a castle at night with the portcullis down, the noise ends there.
 // Right the compressor, sunrise and a wave whose peaks get squeezed to one height. A half that is off goes dark.
 function artDuo(gOn, c){ const X=10, Y=6, W=300, H=178, on=!!(c&&c[0]), ID="NG";

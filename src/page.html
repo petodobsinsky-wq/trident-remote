@@ -278,7 +278,10 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
 .alttl button.on{background:#f0a030;color:#171009}
 .cpair.par .alttl{margin-left:8px;order:3}
 .qkw{margin:2px 0 12px}.qk{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}.qk button{min-height:38px;padding:7px 12px;border-radius:19px;font-size:14px;font-weight:600}.qk button.on{background:var(--accent,#ffb454);border-color:transparent;color:#1b1206}
-.cpbox{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.14)}.cpt{display:flex;justify-content:space-between;letter-spacing:.06em}.cpt span{opacity:.75}.altrm{font-size:13px;min-height:36px;padding:6px 11px}
+.duogrid{display:grid;gap:12px}@media (min-width:640px){.duogrid{grid-template-columns:1fr 1fr}}
+.duosec{min-width:0;padding:14px 14px 6px;border-radius:14px;border:1px solid rgba(255,255,255,.16)}.duosec.dg{background:linear-gradient(170deg,#25335fcc,#0f1630cc)}.duosec.dc{background:linear-gradient(170deg,#7a2413cc,#3a1210cc)}
+.duosec .ctl{transition:opacity .15s}.duosec.isoff .ctl,.duosec.isoff .qkw,.duosec.isoff>.qk{opacity:.5}
+.cpt{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.cpt b{display:block;font-size:17px;letter-spacing:.05em}.cpt small{font-size:13px;opacity:.8;letter-spacing:.04em}
 .alttag{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}
 .alttag em{font-style:normal;font-size:10px;font-weight:800;line-height:15px;width:15px;text-align:center;border-radius:4px;background:rgba(255,255,255,.14);color:#c9ced6}
 .alttag em.on{background:#f0a030;color:#171009}
@@ -1261,7 +1264,8 @@ function renderBlock(id){
     sendRow(B.typeRow, mid, BLOCK_NAME[id]+": "+(modelOf(id,mid)?.name||mid), {check:b=>blockStateFrom(id,b).model===mid});
   });
   if (B.models.length>1) head=[sel, sw]; else head=[el("div",{class:"mname"},model?model.name:BLOCK_NAME[id]), sw];
-  const p=pedalShell(id, id==="SR"?"S/R":id, BLOCK_COLOR[id], st.enabled, head);
+  const duo=id==="NG" && v47() && !!model; if (duo) head=[el("div",{class:"mname"},"GATE + COMP")];
+  const p=pedalShell(id, id==="SR"?"S/R":id, BLOCK_COLOR[id], st.enabled||(duo&&cpOn()), head);
   const body=el("div",{class:"pb"});
   const ac=alCard(id); if (ac) body.append(ac);
   const art=artFor(id, model, st); if (art) body.append(art);
@@ -1270,7 +1274,8 @@ function renderBlock(id){
   if (id==="AMP" && AMP_INFO[st.model]) body.append(el("div",{class:"ampinfo"}, AMP_INFO[st.model][1]));
   if (id==="FX" && FX_INFO[st.model]) body.append(el("div",{class:"ampinfo"}, FX_INFO[st.model]));
   if (id==="BST" && BST_INFO[st.model]) body.append(el("div",{class:"ampinfo"}, BST_INFO[st.model][1]));
-  { const qr=qkRow(id,st.model); if (qr) body.append(qr); }
+  if (duo) body.append(duoCard(st,model,sw));
+  else { const qr=qkRow(id,st.model); if (qr) body.append(qr); }
   if (id==="EQ"){
     const vals={}; for (let w=0;w<12;w++) vals[w]=eqWord(blob,w);
     const cs=eqControls(st.model), byW={}, rng={}; for (const c of cs) byW[c.w]=c;
@@ -1283,11 +1288,10 @@ function renderBlock(id){
       body.append(wrap);
     }
   }
-  else if (model) model.controls.forEach((c,i)=>{ body.append(renderControl(c, blob[c.off], (v)=>{
+  else if (model && !duo) model.controls.forEach((c,i)=>{ body.append(renderControl(c, blob[c.off], (v)=>{
     sendRow(c.row, v, (model.name+" "+c.label+" = "+fmt(c,v)), {off:c.off, expect:v});
   })); if (id==="MOD" && i===0) body.append(...modSync(model)); });
   const tl=trCtl(id); if (tl) body.append(tl);
-  if (id==="NG"){ const cb=cpCard(); if (cb) body.append(cb); }
   if (id==="CAB") body.append(renderIr(st.model));
   if (id==="DLY" && model) { const tr=tempoRow(model); if (tr) body.append(tr); }
   if (body.childNodes.length) p.append(body);
