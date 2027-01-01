@@ -278,8 +278,7 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
 .alttl button.on{background:#f0a030;color:#171009}
 .cpair.par .alttl{margin-left:8px;order:3}
 .qkw{margin:2px 0 12px}.qk{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}.qk button{min-height:38px;padding:7px 12px;border-radius:19px;font-size:14px;font-weight:600}.qk button.on{background:var(--accent,#ffb454);border-color:transparent;color:#1b1206}
-.cpbox{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.14)}.cpt{display:flex;justify-content:space-between;letter-spacing:.06em}.cpt span{opacity:.75}.cpduo{display:flex;flex-direction:column;width:100%;height:100%;align-items:center;justify-content:center}.ct-art .artbox .cpduo svg.art,.cpduo svg{flex:none;width:100%;height:auto;max-height:64%}.cpduo svg+svg{margin-top:-18%}
-.altrm{font-size:13px;min-height:36px;padding:6px 11px}
+.cpbox{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.14)}.cpt{display:flex;justify-content:space-between;letter-spacing:.06em}.cpt span{opacity:.75}.altrm{font-size:13px;min-height:36px;padding:6px 11px}
 .alttag{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}
 .alttag em{font-style:normal;font-size:10px;font-weight:800;line-height:15px;width:15px;text-align:center;border-radius:4px;background:rgba(255,255,255,.14);color:#c9ced6}
 .alttag em.on{background:#f0a030;color:#171009}
@@ -1153,7 +1152,7 @@ function chainTile(id, i, ids, sel, small){
   let art=null;
   if (id==="EQ"){ const vals={}; for (let w=0;w<12;w++) vals[w]=eqWord(blob,w); const g=eqGraph(st.model, vals, ()=>{}, ()=>{}); g.node.style.pointerEvents="none"; art=el("div",{class:"artbox"}, g.node); }
   else art=artFor(id, model, st);
-  if (id==="NG"){ t.dataset.cp=cpKey(); if (cpOn()){ cpArt(art,st); t.classList.remove("off"); t.classList.add("on"); nm.textContent=(st.enabled?"GATE + ":"")+"COMP "+CP_ST[cpGet()[0]]; } }
+  if (id==="NG"){ t.dataset.cp=cpKey(); if (cpOn()){ t.classList.remove("off"); t.classList.add("on"); nm.textContent=(st.enabled?"GATE + ":"")+"COMP "+CP_ST[cpGet()[0]]; } }
   if (art) a.append(art);
   t.append(a); if (!small) t.append(nm);
   t.addEventListener("click",e=>{ const s=t.closest(".cstrip"); if (s && s.dataset.dragged) return; blockTap(e,id); });

@@ -219,7 +219,6 @@ const PEDALS={
   "CLOUD":{a:"big",c:"#dfe9f3",k:"default",ink:"#3a5674",scene:"clouds"},
   "ROOM":{a:"mini",c:"#6a4a8a",k:"default",ink:"#f3ecff",scene:"lounge"},
   "HALL":{a:"compact",c:"#26306e",k:"boss",ink:"#e6e9ff",scene:"cathedral"},
-  "COMPRESSOR":{a:"util",c:"#8a5a1e",k:"default",ink:"#fff0d2",scene:"gauge"},
   "NOISE GATE":{a:"util",c:"#3a3f46",k:"default",ink:"#e6e9ee",scene:"castle"},
   "SEND RETURN":{a:"util",c:"#3a3f46",k:"default",ink:"#e6e9ee",scene:"highway"}
 };
@@ -770,6 +769,7 @@ function artFor(id, model, st){
     if (cMic){ const t=Math.min(3,blob[cMic.off]||0); box.insertAdjacentHTML("beforeend", artMic(t)); box.append(el("div",{class:"micname"},cMic.options[t]||"")); box.classList.add("withmic"); }
   }
   else if (id==="EQ") return null;
+  else if (id==="NG" && v47()) box.innerHTML=artDuo(st.enabled,cpGet());
   else if (PEDALS[name]?.a==="rocker") box.innerHTML=artRocker(name, model);
   else box.innerHTML=artPedal(id, model, st.enabled);
   const d=box.querySelector(".micdot");
