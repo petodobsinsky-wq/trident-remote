@@ -737,7 +737,8 @@ function artExp(v){
   let d=""; for (let i=0;i<=40;i++){ const t=i/40, out=mn+(mx-mn)*taperY(t,k); d+=(i?" L":"M")+(gx+t*gw).toFixed(1)+" "+(gy+gh-out/100*gh).toFixed(1); }
   c+=`<line x1="${gx}" y1="${gy+gh-mn/100*gh}" x2="${gx+gw}" y2="${gy+gh-mn/100*gh}" stroke="#4cc38a" stroke-dasharray="3 3" stroke-width=".8"/><line x1="${gx}" y1="${gy+gh-mx/100*gh}" x2="${gx+gw}" y2="${gy+gh-mx/100*gh}" stroke="#ef6b6b" stroke-dasharray="3 3" stroke-width=".8"/>`;
   c+=`<path d="${d}" fill="none" stroke="#f0a030" stroke-width="2.2" style="filter:drop-shadow(0 0 3px #f0a030)"/>`;
-  const pt = expPos===null?0:expPos/127, py=mn+(mx-mn)*taperY(pt,k);
+  // over USB the pedal sends the finished value 0..100, after the curve and the range: find the place on the curve that gives it
+  let pt=0; if (expPos!==null){ let b=1e9; for (let i=0;i<=100;i++){ const d=Math.abs(mn+(mx-mn)*taperY(i/100,k)-expPos); if (d<b-1e-9){ b=d; pt=i/100; } } } const py=mn+(mx-mn)*taperY(pt,k);
   c+=`<circle cx="${gx+pt*gw}" cy="${gy+gh-py/100*gh}" r="4.2" fill="#fff" stroke="#f0a030" stroke-width="2"/>`;
   c+=`<text x="${gx+gw/2}" y="${gy+gh+12}" text-anchor="middle" font-size="7.5" font-family="${FONT_SANS}" fill="#8d93a0">heel → toe</text>`;
   c+=`<text x="${gx+4}" y="${gy+gh-mn/100*gh-3}" font-size="7" font-family="${FONT_SANS}" fill="#4cc38a">MIN ${mn}</text><text x="${gx+4}" y="${gy+gh-mx/100*gh+9}" font-size="7" font-family="${FONT_SANS}" fill="#ef6b6b">MAX ${mx}</text>`;
@@ -965,7 +966,7 @@ function artUsb(g){
 }
 // ===== expression pedal calibration =====
 function artCal(mn,mx,live,step){
-  const W=320,H=112,F=FONT_SANS, raw=step>0&&step<3, pt=live==null?(step===2?1:0):Math.min(1,live/(raw?100:127));
+  const W=320,H=112,F=FONT_SANS, raw=step>0&&step<3, pt=live==null?(step===2?1:0):Math.min(1,live/100);
   const rock=rockerInner("#2b2d33","#f0a030",step===1?"HEEL DOWN":step===2?"TOE DOWN":"EXP",-(4+12*pt));
   let c=`<rect width="${W}" height="${H}" rx="10" fill="#15171c"/>`;
   c+=`<g transform="translate(-14 4) scale(.62)">${rock}</g>`;
