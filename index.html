@@ -778,7 +778,7 @@ function blockState(id){
 // 32 IR library slots (0x47f933: number - 30 = library slot), so the library follows USER in the cab list.
 (()=>{ const C=DATA.blocks.CAB, U=C.models.find(m=>m.name==="USER"); if (U && !C.models.some(m=>m.lib!==undefined))
   for (let i=0;i<32;i++) C.models.push({...U, id:30+i, name:"IR "+String(i+1).padStart(2,"0"), lib:i}); })();
-function modelOf(id, modelId){ return DATA.blocks[id].models.find(m=>m.id===modelId); }
+function modelOf(id, modelId){ if (id==="FX") psSync(); return DATA.blocks[id].models.find(m=>m.id===modelId); }
 function selectorFor(id, modelId){ const m=modelOf(id,modelId); return m?m.sel:0; }
 
 // ---------- Undo and A/B ----------
@@ -1075,6 +1075,7 @@ const PEDALS={
   "DROP TUNE":{a:"big",c:"#223a2e",k:"cream",ink:"#f2e6c4",fx:"plain",scene:"slack"},
   "MONO SYNTH":{a:"big",c:"#1d2430",k:"chrome",ink:"#ffb454",fx:"plain",scene:"synth"},
   "PITCH BENDER":{a:"rocker",c:"#b3261e",ink:"#ffffff",scene:"rocket"},
+  "PITCH SHIFT":{a:"rocker",c:"#b3261e",ink:"#ffffff",scene:"rocket"},
   "HARMONY":{a:"compact",c:"#1f8a96",k:"boss",ink:"#ffffff",scene:"wires"},
   "CE-1":{a:"big",c:"#c9ced6",k:"default",ink:"#20314f",metal:1,font:"serif",scene:"retro70"},
   "ST CHORUS":{a:"compact",c:"#5aa7df",k:"boss",ink:"#0c2340",scene:"mirror",nk:"#ffffff"},
@@ -1542,7 +1543,7 @@ function rockerInner(color, ink, label, angleDeg, scene){
 }
 function artRocker(name, model){
   const P=PEDALS[name]||{c:"#222222",ink:"#dddddd"};
-  const c=sliders(model)[0]; const v=c?offVal(c.off):50, min=c?.min??0, max=c?.max??100;
+  const ps=name==="PITCH SHIFT", c=ps?model.controls[0]:sliders(model)[0]; const v=c?offVal(c.off):50, min=c?.min??0, max=ps?24:c?.max??100; if (ps) name+=" "+(PS_SH[v]||"");
   return svg(320,170,rockerInner(P.c,P.ink,name,-(4+12*((v-min)/((max-min)||1))),P.scene),"art art-rocker");
 }
 
@@ -3299,22 +3300,40 @@ function chDraw(force){
   chNow();
 }
 function chNow(){ const A=$("chbox"); if (!A || !ch) return; const on=lp&&(lp.play||lp.rec||lp.on)&&ch.bar<64&&(ch.eng!==2||ch.loop===chLoop()); A.querySelectorAll(".chgrid button").forEach((b,i)=>b.classList.toggle("now",!!(on&&ch.on&&i===ch.bar))); }
+// ---------- PITCH SHIFT instead of PITCH BENDER, and what the EXP pedal does at the heel (NEW LIGHT 50) ----------
+// Same model number in the preset, but the firmware has a new engine: SHIFT 0..24 = -12..+12 semitones, MIX, TONE. The pedal itself converts presets saved with the old
+// knobs (SENS above 24). With the EXP pedal on FX the foot glides from 0 to SHIFT.
+// At the heel: bit kept with the compressor style (style + 9), "1B 06 <0 stays on, 1 off>".
+const v50=()=>!!(cfw && lp && lp.ver>=50);
+const PS_M=DATA.blocks.FX.models.find(m=>m.name==="PITCH BENDER"), PS_OLD=PS_M.controls, PS_SH=[...Array(25)].map((_,i)=>i===12?"0":(i>12?"+":"")+(i-12));
+const PS_NEW=[{k:1,label:"SHIFT",kind:"select",row:25,off:59,options:PS_SH},{k:2,label:"MIX",min:0,max:100,row:26,off:60},{k:3,label:"TONE",min:0,max:100,row:27,off:61}];
+function psSync(){ const n=v50(); if (n===(PS_M.name==="PITCH SHIFT")) return; PS_M.name=n?"PITCH SHIFT":"PITCH BENDER"; PS_M.controls=n?PS_NEW:PS_OLD; }
+const HL_MOD=[1,1,0,1,1,1,0];                 // the blocks that can switch off at the heel; AMP and VOLUME stay
+const hlGet=()=>!!(trm && trm.heel);
+function hlSet(v){ if (!trm) trm={pre:curSlot,v:trNorm()}; trm.heel=!!v; trT=Date.now(); tpSend(27,6,v?1:0); updateTools(); toast(v?"✓ Heel switches the effect off":"✓ The effect stays on at the heel","ok"); }
+function hlCard(mod){ if (!v50()) return null; if (!trm) trAsk(); const nm=EXP_MODULES[mod]&&EXP_MODULES[mod][0], box=el("div",{id:"heelbox"});
+  if (!HL_MOD[mod]){ box.append(el("div",{class:"note"},nm+" cannot switch off at the heel. BST, FX, MOD, DLY and RVB can.")); return box; }
+  box.append(renderControl({label:"AT THE HEEL",kind:"select",options:["Effect stays on","Effect switches off"]},hlGet()?1:0,v=>hlSet(v)),
+    el("div",{class:"note"},"Switches off: rest the pedal at the heel for a moment (0.3 s) and "+nm+" turns off, move it and "+nm+" is back at once. No footswitch needed, and a quick wah is not cut. It belongs to the preset, so save it."));
+  if (mod===1){ const m=modelOf("FX",blockState("FX").model); if (m===PS_M) box.append(el("div",{class:"note"},"PITCH SHIFT: the pedal glides from your normal pitch at the heel to SHIFT at the toe.")); }
+  return box; }
+function hlPaint(){ const e=$("heelbox"); if (e && blob && !isTouching() && !e.contains(document.activeElement)){ const n=hlCard(blob[DATA.exp.off]); if (n) e.replaceWith(n); } }
 // ---------- LEVEL of the added effects that have no knob for it, only in the editor (NEW LIGHT 41) ----------
 // The 182 bytes of a preset have no room left, so the pedal keeps these next to it. 0-100, 50 = unchanged, the whole range is 24 dB.
 // "15 00 4C 04 1B <0 FX, 1 MOD, other = only ask> <value>" sets the effect that plays now, answered by 4D 09: version, preset, FX now, FX other, MOD now, MOD other.
 // 1C <preset> reads and 1D <preset> <FX main, FX second, MOD main, MOD second> writes what a preset stores, answered by 4D 0A.
 const TR_FX={FX:["MONO SYNTH","AUTO SWELL","AUTO WAH"],MOD:["POLY OCT","POLY SYNTH"]};
 let trm=null, trT=0; const trWait=new Map(), v41=()=>!!(cfw && lp && lp.ver>=41);
-const trAsk=()=>{ if (v41()) tpSend(27,99); }, trValid=a=>Array.isArray(a)&&(a.length===4||a.length===8&&a[4]<9)&&a.every(x=>Number.isInteger(x)&&x>=0&&x<=100), trNil=a=>!a||a.every((x,i)=>x===(i===4?0:50)),
-  trNorm=a=>{ const v=trValid(a)?a.slice():[50,50,50,50]; if (!v47()) return v.slice(0,4); while (v.length<8) v.push(v.length===4?0:50); return v; }, trHit=(k,v)=>{ const f=trWait.get(k); if (f){ trWait.delete(k); f(v); } };
-function trReply(d){ if (d.length<6) return; const v=d.slice(2,v47()&&d.length>9?10:6), o=trm; if (o && Date.now()-trT<350) return; trm={pre:d[1],v}; trHit("now",v); if (v47() && blob && (!o || o.pre!==d[1] || o.v.slice(4).join()!==v.slice(4).join())){ if (snapA && abSide==="A" && !snapA.cmp && !undoStack.length) snapA.cmp=cpSnap(); cpPaint(); updateTools(); }
+const trAsk=()=>{ if (v41()) tpSend(27,99); }, trValid=a=>Array.isArray(a)&&(a.length===4||a.length===8&&a[4]<18)&&a.every(x=>Number.isInteger(x)&&x>=0&&x<=100), trNil=a=>!a||a.every((x,i)=>x===(i===4?0:50)),
+  trNorm=a=>{ const v=trValid(a)?a.slice():[50,50,50,50]; if (!v47()) return v.slice(0,4); while (v.length<8) v.push(v.length===4?0:50); if (!v50()) v[4]%=9; return v; }, trHit=(k,v)=>{ const f=trWait.get(k); if (f){ trWait.delete(k); f(v); } };
+function trReply(d){ if (d.length<6) return; const v=d.slice(2,v47()&&d.length>9?10:6), o=trm; if (o && Date.now()-trT<350) return; trm={pre:d[1],v,heel:v[4]>8}; if (v.length>4) v[4]%=9; trHit("now",v); if (!o || !!o.heel!==trm.heel || o.pre!==trm.pre) hlPaint(); if (v47() && blob && (!o || o.pre!==d[1] || o.v.slice(4).join()!==v.slice(4).join())){ if (snapA && abSide==="A" && !snapA.cmp && !undoStack.length) snapA.cmp=cpSnap(); cpPaint(); updateTools(); }
   if ((!o || o.pre!==trm.pre || o.v.join()!==v.join()) && blob) ["FX","MOD"].forEach((id,b)=>{ const e=$("trim-"+id), r=e&&e.querySelector("input[type=range]"); if (r && !isTouching() && +r.value!==v[2*b]) e.replaceWith(trCtl(id)); }); }
 function trCtl(id){ const b=id==="FX"?0:1, m=TR_FX[id]&&modelOf(id,blockState(id).model); if (!v41() || !m || !TR_FX[id].includes(m.name)) return null; if (!trm) trAsk();
   const w=el("div",{id:"trim-"+id,class:"trim"}, renderControl({label:"LEVEL (editor only)",min:0,max:100},trm?trm.v[2*b]:50,v=>{ if (!trm) trm={pre:curSlot,v:trNorm()}; trm.v[2*b]=v; trT=Date.now(); tpSend(27,b,v); }), el("div",{class:"note"},"The pedal has no knob for the level of this effect. 50 leaves it as it is, 100 is 12 dB more, 0 is 12 dB less. It belongs to the preset, so save it."));
   return w; }
 async function trNow(){ for (let k=0;k<4;k++){ const r=await new Promise(res=>{ trT=0; trWait.set("now",res); trAsk(); setTimeout(()=>res(null),500); }); if (r) return r; } throw new Error("the effect levels cannot be read"); }
 // what plays now, sorted as main and second
-const trSplit=()=>{ if (!v41() || !trm) return null; const v=trm.v, a=j=>al&&al.act>>j&1; return [v[a(1)?1:0],v[a(1)?0:1],v[a(2)?3:2],v[a(2)?2:3],...v.slice(4)]; };
+const trSplit=()=>{ if (!v41() || !trm) return null; const v=trm.v, a=j=>al&&al.act>>j&1; return [v[a(1)?1:0],v[a(1)?0:1],v[a(2)?3:2],v[a(2)?2:3],...v.slice(4).map((x,i)=>i||!trm.heel?x:x+9)]; };
 async function trRead(slot){ for (let k=0;k<4;k++){ const r=await new Promise(res=>{ trWait.set("p"+slot,res); tpSend(28,slot); setTimeout(()=>res(null),700); }); if (r) return r; } throw new Error("the effect levels of preset "+sn(slot)+" cannot be read"); }
 async function trWrite(slot,a){ const v=trNorm(a); for (let k=0;k<3;k++){ output.send([...HDR,CMD.STATE,OP_READ,LP_REPLY,4,29,slot,...v,0xF7]); await sleep(60); if ((await trRead(slot)).join()===v.join()) return true; } return false; }
 // ---------- COMPRESSOR next to the NOISE GATE (NEW LIGHT 47) ----------
@@ -3439,6 +3458,7 @@ const QK={
 "FX:10":["FUZZ OCTAVE","Classic octave fuzz|65 100","Plain fuzz|60 0","Rough mix|72 50","Ring|40 100"],
 "FX:12":["SHIFT MIX TONE","E flat tuning|0 100 50","D tuning|1 100 50","C sharp|2 100 52","C (heavy)|3 100 55","Octave down|11 100 45","Octaver (with your guitar)|11 50 40"],
 "FX:6":["SENS","Slight bend|25","Medium|50","Wide|80"],
+"FX:6n":["SHIFT MIX TONE","Octave up|24 100 45","Fifth up|19 100 48","Capo 2|14 100 50","12 string|24 45 55","Fifth below|7 45 50","Octave down|0 100 45"],
 "FX:7":["HARMO BALANCE","Third up (twin guitars)|5 50","Sixth up|8 48","Third down|4 50","Fifth up|7 45","Octave up|9 42","Octave down|0 50"],
 "MOD:1":["RATE DEPTH","Subtle|22 35","Classic|32 55","Wide|25 80","Fast shimmer|62 45"],
 "MOD:2":["RATE DEPTH","Subtle|20 32","Clean arpeggios|30 52","80s|38 70","Wide and slow|14 78"],
@@ -3481,7 +3501,7 @@ const QC47={1:["SENSITIVITY OUTPUT","CLEAN|25 18","JAZZ|12 23","FUNK|40 15","COU
 3:["THR LEVEL RATIO GAIN ATTACK RELEASE","CLEAN|50 35 30 50 40 50","JAZZ|55 34 15 40 55 60","FUNK|45 41 50 50 60 30","COUNTRY|42 67 70 55 15 45","BLUES|52 33 20 45 65 65","ROCK|46 46 45 50 45 40","LEAD|38 66 85 65 25 65","METAL|44 61 65 50 20 20"]};
 const QK_NG=["SENS DECAY","Light|20 45","Medium|38 40","High gain|55 32","Tight metal|68 15"];
 const nearIdx=(t,x)=>{ let k=0; t.forEach((v,i)=>{ if (v!==undefined && Math.abs(Math.log(v/x))<Math.abs(Math.log(t[k]/x))) k=i; }); return k; };
-function qkKey(id,mid){ if (id==="NG") return QK_NG; if (id==="CAB") return QK["CAB:*"]; if (id==="AMP" && namIdx(mid)>=0) return QK["AMP:nam"]; if (id==="BST" && drvIdx(mid)>=0) return QK["BST:nam"]; if (id==="FX" && mid<4) return QC47[mid]; return QK[id+":"+mid]; }
+function qkKey(id,mid){ if (id==="NG") return QK_NG; if (id==="CAB") return QK["CAB:*"]; if (id==="AMP" && namIdx(mid)>=0) return QK["AMP:nam"]; if (id==="BST" && drvIdx(mid)>=0) return QK["BST:nam"]; if (id==="FX" && mid<4) return QC47[mid]; if (id==="FX" && mid===6 && v50()) return QK["FX:6n"]; return QK[id+":"+mid]; }
 // a copy of what plays now with the knobs of one quick setting
 function qkBlob(id,mid,row){ const t=qkKey(id,mid), m=modelOf(id,mid); if (!t || !m || !blob) return null; const b=blob.slice(), put=(w,v)=>{ b[0x58+2*w]=(v>>7)&127; b[0x59+2*w]=v&127; };
   const a=t[row].split("|")[1].trim();
@@ -4387,6 +4407,7 @@ function renderExp(){
     if (blob && c.row!==11){ blob[o+c.i]=val; expLive(expPos); }
     if (c.row===11 && blob){ blob[o]=val; blob[o+1]=0; if (sysexOk===false) renderNoSysex(); else render(curSlot); }
   }));
+  const hl=hlCard(v[0]); if (hl) body.append(hl);
   p.append(body); return p;
 }
 // ---------- Saving (Trident.exe) ----------

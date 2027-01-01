@@ -52,6 +52,7 @@ const QK={
 "FX:10":["FUZZ OCTAVE","Classic octave fuzz|65 100","Plain fuzz|60 0","Rough mix|72 50","Ring|40 100"],
 "FX:12":["SHIFT MIX TONE","E flat tuning|0 100 50","D tuning|1 100 50","C sharp|2 100 52","C (heavy)|3 100 55","Octave down|11 100 45","Octaver (with your guitar)|11 50 40"],
 "FX:6":["SENS","Slight bend|25","Medium|50","Wide|80"],
+"FX:6n":["SHIFT MIX TONE","Octave up|24 100 45","Fifth up|19 100 48","Capo 2|14 100 50","12 string|24 45 55","Fifth below|7 45 50","Octave down|0 100 45"],
 "FX:7":["HARMO BALANCE","Third up (twin guitars)|5 50","Sixth up|8 48","Third down|4 50","Fifth up|7 45","Octave up|9 42","Octave down|0 50"],
 "MOD:1":["RATE DEPTH","Subtle|22 35","Classic|32 55","Wide|25 80","Fast shimmer|62 45"],
 "MOD:2":["RATE DEPTH","Subtle|20 32","Clean arpeggios|30 52","80s|38 70","Wide and slow|14 78"],
@@ -94,7 +95,7 @@ const QC47={1:["SENSITIVITY OUTPUT","CLEAN|25 18","JAZZ|12 23","FUNK|40 15","COU
 3:["THR LEVEL RATIO GAIN ATTACK RELEASE","CLEAN|50 35 30 50 40 50","JAZZ|55 34 15 40 55 60","FUNK|45 41 50 50 60 30","COUNTRY|42 67 70 55 15 45","BLUES|52 33 20 45 65 65","ROCK|46 46 45 50 45 40","LEAD|38 66 85 65 25 65","METAL|44 61 65 50 20 20"]};
 const QK_NG=["SENS DECAY","Light|20 45","Medium|38 40","High gain|55 32","Tight metal|68 15"];
 const nearIdx=(t,x)=>{ let k=0; t.forEach((v,i)=>{ if (v!==undefined && Math.abs(Math.log(v/x))<Math.abs(Math.log(t[k]/x))) k=i; }); return k; };
-function qkKey(id,mid){ if (id==="NG") return QK_NG; if (id==="CAB") return QK["CAB:*"]; if (id==="AMP" && namIdx(mid)>=0) return QK["AMP:nam"]; if (id==="BST" && drvIdx(mid)>=0) return QK["BST:nam"]; if (id==="FX" && mid<4) return QC47[mid]; return QK[id+":"+mid]; }
+function qkKey(id,mid){ if (id==="NG") return QK_NG; if (id==="CAB") return QK["CAB:*"]; if (id==="AMP" && namIdx(mid)>=0) return QK["AMP:nam"]; if (id==="BST" && drvIdx(mid)>=0) return QK["BST:nam"]; if (id==="FX" && mid<4) return QC47[mid]; if (id==="FX" && mid===6 && v50()) return QK["FX:6n"]; return QK[id+":"+mid]; }
 // a copy of what plays now with the knobs of one quick setting
 function qkBlob(id,mid,row){ const t=qkKey(id,mid), m=modelOf(id,mid); if (!t || !m || !blob) return null; const b=blob.slice(), put=(w,v)=>{ b[0x58+2*w]=(v>>7)&127; b[0x59+2*w]=v&127; };
   const a=t[row].split("|")[1].trim();

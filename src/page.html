@@ -778,7 +778,7 @@ function blockState(id){
 // 32 IR library slots (0x47f933: number - 30 = library slot), so the library follows USER in the cab list.
 (()=>{ const C=DATA.blocks.CAB, U=C.models.find(m=>m.name==="USER"); if (U && !C.models.some(m=>m.lib!==undefined))
   for (let i=0;i<32;i++) C.models.push({...U, id:30+i, name:"IR "+String(i+1).padStart(2,"0"), lib:i}); })();
-function modelOf(id, modelId){ return DATA.blocks[id].models.find(m=>m.id===modelId); }
+function modelOf(id, modelId){ if (id==="FX") psSync(); return DATA.blocks[id].models.find(m=>m.id===modelId); }
 function selectorFor(id, modelId){ const m=modelOf(id,modelId); return m?m.sel:0; }
 
 // ---------- Undo and A/B ----------
@@ -1617,6 +1617,7 @@ function renderExp(){
     if (blob && c.row!==11){ blob[o+c.i]=val; expLive(expPos); }
     if (c.row===11 && blob){ blob[o]=val; blob[o+1]=0; if (sysexOk===false) renderNoSysex(); else render(curSlot); }
   }));
+  const hl=hlCard(v[0]); if (hl) body.append(hl);
   p.append(body); return p;
 }
 // ---------- Saving (Trident.exe) ----------

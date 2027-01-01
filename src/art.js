@@ -187,6 +187,7 @@ const PEDALS={
   "DROP TUNE":{a:"big",c:"#223a2e",k:"cream",ink:"#f2e6c4",fx:"plain",scene:"slack"},
   "MONO SYNTH":{a:"big",c:"#1d2430",k:"chrome",ink:"#ffb454",fx:"plain",scene:"synth"},
   "PITCH BENDER":{a:"rocker",c:"#b3261e",ink:"#ffffff",scene:"rocket"},
+  "PITCH SHIFT":{a:"rocker",c:"#b3261e",ink:"#ffffff",scene:"rocket"},
   "HARMONY":{a:"compact",c:"#1f8a96",k:"boss",ink:"#ffffff",scene:"wires"},
   "CE-1":{a:"big",c:"#c9ced6",k:"default",ink:"#20314f",metal:1,font:"serif",scene:"retro70"},
   "ST CHORUS":{a:"compact",c:"#5aa7df",k:"boss",ink:"#0c2340",scene:"mirror",nk:"#ffffff"},
@@ -654,7 +655,7 @@ function rockerInner(color, ink, label, angleDeg, scene){
 }
 function artRocker(name, model){
   const P=PEDALS[name]||{c:"#222222",ink:"#dddddd"};
-  const c=sliders(model)[0]; const v=c?offVal(c.off):50, min=c?.min??0, max=c?.max??100;
+  const ps=name==="PITCH SHIFT", c=ps?model.controls[0]:sliders(model)[0]; const v=c?offVal(c.off):50, min=c?.min??0, max=ps?24:c?.max??100; if (ps) name+=" "+(PS_SH[v]||"");
   return svg(320,170,rockerInner(P.c,P.ink,name,-(4+12*((v-min)/((max-min)||1))),P.scene),"art art-rocker");
 }
 
