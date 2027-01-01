@@ -11,6 +11,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{margin:0;max-width:100%;overflow-x:clip;overscroll-behavior-x:none;touch-action:manipulation;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.mlink{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--acc);color:var(--acc);font-weight:700;text-decoration:none;white-space:nowrap}.mlink.on{background:var(--acc);color:#171009}
+.mbox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}.mbox div{flex:1 1 240px}.mbox b{display:block;font-size:17px}.mbox span{font-size:13.5px;opacity:.85}.mbox .mlink{flex:0 1 130px}
 header{position:sticky;top:0;z-index:10;background:#121316;border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 8px) 14px 10px}
 .top{display:flex;align-items:center;gap:10px}
 .brand{font-weight:700;letter-spacing:.5px}
@@ -408,6 +410,7 @@ body.dragging,body.dragging *{cursor:grabbing!important}
   <div class="top">
     <div class="brand"><span id="brandName">TRIDENT REMOTE</span><small id="brandSub">unofficial controller for NUX Trident</small></div>
     <div class="sp"></div>
+    <a id="manual" class="mlink" href="manual.html" target="_blank" rel="noopener">Manual</a>
     <button id="btnRead" disabled title="Reload">↻</button>
     <button id="btnConnect" class="pri">Connect</button>
   </div>
@@ -437,6 +440,7 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 <main>
   <div id="hero" hidden></div>
   <div id="intro" class="card">
+    <div class="mbox"><div><b>NEW LIGHT manual</b><span>The looper, chords, effects, footswitches and every change, with pictures.</span></div><a class="mlink on" href="manual.html" target="_blank" rel="noopener">English</a><a class="mlink on" href="prirucka.html" target="_blank" rel="noopener" lang="sk">Slovensky</a></div>
     <h2>WHICH FIRMWARE IS IN YOUR PEDAL?</h2>
     <div class="fwsw" role="group" aria-label="Firmware in your pedal"><button id="fwNux" type="button">Original NUX</button><button id="fwNew" type="button">NEW LIGHT</button></div>
     <div class="note" id="fwNote"></div>
