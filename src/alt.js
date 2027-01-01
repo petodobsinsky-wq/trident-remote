@@ -90,7 +90,7 @@ function alSettings(sec){
 }
 // ---------- one loop kept in the pedal ----------
 // switches that control the looper's drums (NEW LIGHT 42; holds of BANK UP and DOWN, sync and count-in from 44): "15 00 4C 04 16 <4-9, hold 11-12> <job>"
-const LS_SW=["BANK UP","BANK DOWN","A","B","C","BOOST","BANK UP","BANK DOWN"], LS_ORD=[0,6,1,7,2,3,4,5], LS_JOB=["As before","Drums start: now / rec","Next style","Previous style","Drum on / off","Sync on / off","Count-in off / 1 / 2 bars","Bank up or down","Bass on / off","Bass key up","Bass key down","Loop 1 / 2","Mute drums and bass","Mute the chosen loop","Bass half speed on / off"];
+const LS_SW=["BANK UP","BANK DOWN","A","B","C","BOOST","BANK UP","BANK DOWN"], LS_ORD=[0,6,1,7,2,3,4,5], LS_JOB=["As before","Drums start: now / rec","Next style","Previous style","Drum on / off","Sync on / off","Count-in off / 1 / 2 bars","Bank up or down","Bass on / off","Bass key up","Bass key down","Loop 1 / 2","Mute drums and bass","Mute the chosen loop","Bass half speed on / off","Chords on / off"];
 function lsPaint(){ const e=$("lsbox"); if (!e || !al || !al.ls) return; const g=al.ls.join(); if (e.dataset.g===g || e.contains(document.activeElement)) return; e.dataset.g=g;
   const v44=al.ls.length>6, v5=v45();
   e.replaceChildren(el("div",{class:"lsgrid"},...LS_ORD.filter(i=>i<al.ls.length).map(i=>{ const h=i>5, n=LS_SW[i], s=el("select",{"aria-label":n+(h?" hold":"")}); LS_JOB.slice(0,v5?15:h?8:v44?7:5).forEach((t,k)=>{ if (k!==7||h) s.append(el("option",{value:k},h&&!k?"Nothing":t)); }); s.value=String(al.ls[i]);

@@ -51,6 +51,7 @@ function l5Bass(box,sec){
   box.append(el("div",{class:"cl"},el("span",{},"KEY"),el("span",{class:"val"},L5_KEY[l5.key])),g, renderControl({label:"BASS LEVEL",min:0,max:100,def:70},l5.blev,v=>l5Set(15,v)),
     renderControl({label:"NOTES",kind:"select",options:["Full line","Root notes only"]},l5.notes&1,v=>l5Set(22,l5.notes&2|v)), renderControl({label:"SPEED",kind:"select",options:["Like the drums","Half, calmer under fast drums"]},l5.notes>>1,v=>l5Set(22,l5.notes&1|v<<1)),
     el("div",{class:"note"},"The bass plays its own line for every drum style"+(lp.style===9?", only METRO has none":"")+". A new key starts with the next bar, so the line never breaks in the middle."+(lp.on?"":" It plays with the drums switched off too.")));
+  if (v48()){ sec("CHORDS"); box.append(el("div",{id:"chbox"})); }
   if (!l5.ok) box.append(el("div",{class:"note"},"The pedal is still loading the sounds of the bass…"));
 }
 function l5Mute(box){ box.append(renderControl({label:"RETURN AFTER A MUTE",kind:"select",options:["At once","Fade in over 1 beat","Fade in over 1 bar"]},l5.ret,v=>l5Set(23,v)), el("div",{class:"note"},"Mute drums and bass works while you hold the switch. They keep counting silently and come back in time.")); }

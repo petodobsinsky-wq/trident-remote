@@ -386,6 +386,9 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 .lptabs{display:flex;gap:5px;margin:14px 0 4px}.lptabs button{flex:1 1 0;min-width:0;min-height:42px;padding:4px 3px;font-size:12px;font-weight:800;letter-spacing:.02em;border-radius:10px}.lptabs button.on{background:var(--acc);border-color:var(--acc);color:#171009}.lppane[hidden]{display:none}@media(max-width:480px){.lptabs button{font-size:10.5px;letter-spacing:-.1px}}
 .l5two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.l5l{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:6px 12px;text-align:left;border-radius:11px}.l5l b{font-size:26px;line-height:1}.l5l span{font-size:13px;font-weight:700}.l5l small{display:block;font-weight:400;opacity:.8}.l5l.sel{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}.l5l.on{background:#1f6b48}.l5l.rec{background:#8f1f1a}.l5m{width:100%;min-height:38px;margin-top:6px;font-size:12.5px}.l5m.on{background:var(--acc);border-color:var(--acc);color:#171009}
 .l5types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.l5types button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 6px;border-radius:12px;min-height:118px}.l5types svg{width:100%;max-width:130px;height:auto}.l5types b{font-size:13px}.l5types span{font-size:11.5px;font-weight:400;line-height:1.3;opacity:.85}.l5types button.on{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}.l5types button:disabled{opacity:.45}@media(max-width:480px){.l5types{gap:5px}.l5types b{font-size:11px}.l5types span{font-size:10.5px}}
+.chbars{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}.chbars .cl{flex:0 0 150px;margin:0}.chbars button{width:48px;min-height:44px;padding:0;font-size:20px;font-weight:800}.chbars select,.chrec{flex:1 1 130px;min-height:44px}.chrec{display:flex;align-items:center}@media(max-width:480px){.chbars .cl{flex:1 0 100%}}
+.chgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:10px 0}.chgrid button{position:relative;min-width:0;min-height:54px;padding:15px 2px 4px;border-radius:9px;border:2px solid transparent;background:rgba(0,0,0,.34);font-weight:800}.chgrid i{position:absolute;left:6px;top:3px;font:600 10px/1 system-ui;opacity:.6}.chgrid span{display:flex;justify-content:center;gap:2px}.chgrid em{flex:1 1 0;min-width:0;font-style:normal;font-size:15px;line-height:1.5;border-radius:5px}.chgrid .s2 em{font-size:13px}.chgrid .s4 em{font-size:10.5px;letter-spacing:-.4px;line-height:2}.chgrid em.k{opacity:.62}.chgrid em.h{opacity:.4}.chgrid em.q{background:var(--acc);color:#171009;opacity:1}.chgrid button.sel{border-color:var(--acc)!important;box-shadow:0 0 0 1px var(--acc)}.chgrid button.now{background:#8fd3a8;color:#10161a}@media(max-width:640px){.chgrid{grid-template-columns:repeat(4,1fr)}}
+.ched{padding:2px 12px 10px;margin:8px 0;border-radius:11px;background:rgba(0,0,0,.22)}.chk{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chk>*{flex:1 1 130px;min-height:44px;font-weight:700}.chk button.on{background:var(--acc);border-color:var(--acc);color:#171009}.chlearn{padding:12px;margin:10px 0;border-radius:11px;border:2px solid var(--acc)}.chlearn>b{display:block;font-size:18px;margin-bottom:4px}.chlearn>span{font-size:13px;opacity:.85}
 .swset b.l5b{flex:0 0 150px}@media(max-width:480px){.swset b.l5b{flex:1 0 100%}}
 .l5seq{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:52px;margin:8px 0;padding:8px;border-radius:11px;background:rgba(0,0,0,.3)}.l5seq button{width:38px;min-height:42px;padding:0;font-size:18px;font-weight:800;color:#10161a;border:2px solid transparent}.l5seq .s0,.l5add.s0{background:#8fd3a8}.l5seq .s1,.l5add.s1{background:#a78bea}.l5seq button:disabled{opacity:.75}.l5seq button.now{opacity:1;border-color:#fff;box-shadow:0 0 0 3px var(--acc)}
 .l5adds{display:flex;gap:8px;margin:8px 0}.l5adds button{flex:1;min-height:48px;font-weight:700}.l5adds .l5add{flex:1.5;font-size:20px;font-weight:800;color:#10161a}
@@ -1485,14 +1488,14 @@ let lpTok=0;
 function lpSend(what,a=0,b=0,c=0,tok=0){ if (output) try { output.send([...HDR,CMD.STATE,OP_READ,LP_REPLY,what,a,b,c,tok,0xF7]); } catch(e){ diag("Looper: "+e.message); } }
 function lpProbe(n=0){ lpSend(0); clearTimeout(lpTimer); lpTimer=setTimeout(()=>{ if (lp) lpPoll(); else if (n<2 && cfw && output) lpProbe(n+1); else diag("Looper: no reply (needs firmware version 8)"); }, 900); }
 let lmSig="";
-function lpOff(){ al=null; l5=null; l5Sig=""; trm=null; lm39=null; alHist.clear(); alSwap=null; tpOff(); clearTimeout(lpTimer); cancelAnimationFrame(lpRaf); lpRaf=0; lp=null; lpWant=null; lpMiss=0; const c=document.querySelector(".pedal[data-id='LOOPER']"); if (c) c.remove(); const tb=document.querySelector(".tool[data-tool=LOOPER]"); if (tb) tb.remove(); lpEl=null; }
+function lpOff(){ al=null; l5=null; ch=null; chView=-1; l5Sig=""; trm=null; lm39=null; alHist.clear(); alSwap=null; tpOff(); clearTimeout(lpTimer); cancelAnimationFrame(lpRaf); lpRaf=0; lp=null; lpWant=null; lpMiss=0; const c=document.querySelector(".pedal[data-id='LOOPER']"); if (c) c.remove(); const tb=document.querySelector(".tool[data-tool=LOOPER]"); if (tb) tb.remove(); lpEl=null; }
 function lpPoll(){
   clearTimeout(lpTimer); if (!output || !lp) return;
   const busy=lp.rec||lp.play||lp.pend, open=openId==="LOOPER";
   lpTimer=setTimeout(lpPoll, open ? (lp.pend?80:busy?200:500) : 2000);
   if (document.hidden || pending.length || lm.busy || namBusy) return;
   if (++lpMiss===12){ diag("Looper: the pedal stopped answering"); }
-  lpSend(0); if (lp.ver>=19) tpSend(0); if (v39()){ if (!busy) alAsk(); if (v45() && (open||!l5)) l5Ask(); if (open && !(lm39&&lm39.st)) lmAsk(); }
+  lpSend(0); if (lp.ver>=19) tpSend(0); if (v39()){ if (!busy) alAsk(); if (v45() && (open||!l5)) l5Ask(); if (v48() && open) chAsk(); if (open && !(lm39&&lm39.st)) lmAsk(); }
 }
 function lpParse(m){
   const d=m.slice(6,-1); if (d.length<21 || d[0]<8) return null; const f=d[11], g=d[12];
@@ -1558,11 +1561,11 @@ function lpSettings(){
   at(0); sec("TIMING");
   add("start",{label:"DRUMS START",kind:"select",options:["Right away","With recording"]});
   add("cnt",{label:"COUNT-IN",kind:"select",options:["OFF","1 bar","2 bars"]});
-  add("sync",{label:"SYNC – loop is always whole bars",kind:"toggle",min:0,max:1});
+  add("sync",{label:"SYNC – loop is always whole bars",kind:"toggle",min:0,max:1}); if (five && v48()) box.append(el("div",{id:"chlen"}));
   sec("LOOP");
   add("pos",{label:"POSITION",kind:"select",options:["PRE effects","POST effects"]});
   add("level",{label:"LOOP LEVEL",min:0,max:100,def:50});
-  lpDrawn=lpSig(); l5Sig=l5State(); lmPaint(); lsPaint(); l5Paint();
+  lpDrawn=lpSig(); l5Sig=l5State(); lmPaint(); lsPaint(); l5Paint(); chSig=""; chDraw();
 }
 function lpPaint(){
   const E=lpEl; if (!E || !lp) return;
