@@ -277,6 +277,8 @@ body.nl #toast{background:#241b47;border-color:rgba(255,214,160,.35)}
 .alttl button+button{border-left:1px solid rgba(255,255,255,.26)}
 .alttl button.on{background:#f0a030;color:#171009}
 .cpair.par .alttl{margin-left:8px;order:3}
+.qkw{margin:2px 0 12px}.qk{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}.qk button{min-height:38px;padding:7px 12px;border-radius:19px;font-size:14px;font-weight:600}.qk button.on{background:var(--accent,#ffb454);border-color:transparent;color:#1b1206}
+.cpbox{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.14)}.cpt{display:flex;justify-content:space-between;letter-spacing:.06em}.cpt span{opacity:.75}.cpduo{display:flex;width:100%;height:100%;gap:2px;align-items:center;justify-content:center}.cpduo svg{flex:1;min-width:0}
 .altrm{font-size:13px;min-height:36px;padding:6px 11px}
 .alttag{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}
 .alttag em{font-style:normal;font-size:10px;font-weight:800;line-height:15px;width:15px;text-align:center;border-radius:4px;background:rgba(255,255,255,.14);color:#c9ced6}
@@ -774,7 +776,7 @@ function selectorFor(id, modelId){ const m=modelOf(id,modelId); return m?m.sel:0
 // The pedal has no command that writes the edit buffer without storing it (Trident.exe writes presets only
 // with "0B 01 <slot>"), so going back re-sends the parameters that differ, as CCs, the way the sliders do.
 let undoStack=[], snapA=null, snapB=null, abSide="A", applying=false, lastUndoT=0, lastUndoKey="";
-function snap(){ return {blob:blob.slice(), chain:chain.slice(), nam:nbSnap()}; }
+function snap(){ return {blob:blob.slice(), chain:chain.slice(), nam:nbSnap(), cmp:cpSnap()}; }
 function noteUndo(key){
   if (applying || !blob) return;
   const now=Date.now(); if (key && key===lastUndoKey && now-lastUndoT<1500){ lastUndoT=now; return; }
@@ -787,7 +789,7 @@ function resetHistory(){ alHist.clear(); undoStack=[]; snapA=blob?snap():null; s
 function updateTools(){
   const t=$("tools"); if (!t) return; t.hidden=!blob;
   $("btnUndo").disabled=!undoStack.length || applying;
-  const differs = snapA && blob && (hx(snapA.blob)!==hx(blob) || nbDiffers(snapA));
+  const differs = snapA && blob && (hx(snapA.blob)!==hx(blob) || nbDiffers(snapA) || cpDiffers(snapA));
   $("btnA").classList.toggle("on",abSide==="A"); $("btnB").classList.toggle("on",abSide==="B");
   $("btnB").disabled = !(snapB || (abSide==="A" && differs));
   $("btnA").disabled = applying; 
@@ -813,7 +815,7 @@ async function applySnapshot(t, label){
       const m=modelOf(id,sT.model); if (!m) continue;
       for (const c of m.controls) if (newModel || t.blob[c.off]!==cur[c.off]) await send(c.row, t.blob[c.off]);
     }
-    n+=await nbApply(t);
+    n+=await nbApply(t); n+=await cpApply(t);
     const o=DATA.exp.off;
     if (t.blob[o]!==cur[o]) await send(11, t.blob[o]);
     for (let i=1;i<5;i++) if (t.blob[o]!==cur[o] || t.blob[o+i]!==cur[o+i]) await send(11+i, t.blob[o+i]);
@@ -838,7 +840,7 @@ $("btnUndo").onclick=()=>{ const t=undoStack.pop(); if (t){ if (abSide==="B") sn
 $("btnA").onclick=()=>{ if (abSide==="A" || !snapA) return; snapB=snap(); abSide="A"; applySnapshot(snapA,"A – saved preset"); };
 $("btnB").onclick=()=>{
   if (abSide==="B") return;
-  if (!snapB){ if (!snapA || (hx(snapA.blob)===hx(blob) && !nbDiffers(snapA))) return; snapB=snap(); abSide="B"; updateTools(); toast("This is B – your edits. Tap A for the saved sound.","ok"); return; }
+  if (!snapB){ if (!snapA || (hx(snapA.blob)===hx(blob) && !nbDiffers(snapA) && !cpDiffers(snapA))) return; snapB=snap(); abSide="B"; updateTools(); toast("This is B – your edits. Tap A for the saved sound.","ok"); return; }
   abSide="B"; applySnapshot(snapB,"B – your edits");
 };
 // ---------- Presets ----------
@@ -1151,6 +1153,7 @@ function chainTile(id, i, ids, sel, small){
   let art=null;
   if (id==="EQ"){ const vals={}; for (let w=0;w<12;w++) vals[w]=eqWord(blob,w); const g=eqGraph(st.model, vals, ()=>{}, ()=>{}); g.node.style.pointerEvents="none"; art=el("div",{class:"artbox"}, g.node); }
   else art=artFor(id, model, st);
+  if (id==="NG"){ t.dataset.cp=cpKey(); if (cpOn()){ cpArt(art,st); t.classList.remove("off"); t.classList.add("on"); nm.textContent=(st.enabled?"GATE + ":"")+"COMP "+CP_ST[cpGet()[0]]; } }
   if (art) a.append(art);
   t.append(a); if (!small) t.append(nm);
   t.addEventListener("click",e=>{ const s=t.closest(".cstrip"); if (s && s.dataset.dragged) return; blockTap(e,id); });
@@ -1268,6 +1271,7 @@ function renderBlock(id){
   if (id==="AMP" && AMP_INFO[st.model]) body.append(el("div",{class:"ampinfo"}, AMP_INFO[st.model][1]));
   if (id==="FX" && FX_INFO[st.model]) body.append(el("div",{class:"ampinfo"}, FX_INFO[st.model]));
   if (id==="BST" && BST_INFO[st.model]) body.append(el("div",{class:"ampinfo"}, BST_INFO[st.model][1]));
+  { const qr=qkRow(id,st.model); if (qr) body.append(qr); }
   if (id==="EQ"){
     const vals={}; for (let w=0;w<12;w++) vals[w]=eqWord(blob,w);
     const cs=eqControls(st.model), byW={}, rng={}; for (const c of cs) byW[c.w]=c;
@@ -1284,6 +1288,7 @@ function renderBlock(id){
     sendRow(c.row, v, (model.name+" "+c.label+" = "+fmt(c,v)), {off:c.off, expect:v});
   })); if (id==="MOD" && i===0) body.append(...modSync(model)); });
   const tl=trCtl(id); if (tl) body.append(tl);
+  if (id==="NG"){ const cb=cpCard(); if (cb) body.append(cb); }
   if (id==="CAB") body.append(renderIr(st.model));
   if (id==="DLY" && model) { const tr=tempoRow(model); if (tr) body.append(tr); }
   if (body.childNodes.length) p.append(body);
@@ -1442,8 +1447,8 @@ function renderControl(c, value, commit){
     cb.addEventListener("change",()=>{ const v=cb.checked?c.max:c.min; valEl.textContent=fmt(c,v); commit(v); });
     lab.lastChild.replaceWith(sw); return wrap;
   }
-  const min=c.min??0, max=c.max??100;
-  const r=el("input",{type:"range",min,max,step:1}); r.value=Math.min(max,Math.max(min,value));
+  const min=c.min??0, max=c.max??100, stp=c.step||1;
+  const r=el("input",{type:"range",min,max,step:stp}); r.value=Math.min(max,Math.max(min,value));
   const paint=()=>r.style.setProperty("--p", ((r.value-min)/(max-min||1)*100)+"%"); paint();
   const set=(v,send)=>{ v=Math.min(max,Math.max(min,v)); r.value=v; paint(); valEl.textContent=fmt(c,v); if (c.off!=null) artKnob(c.off,v); if (send) commit(v); };
   r.addEventListener("input",()=>{ valEl.textContent=fmt(c,+r.value); paint(); if (c.off!=null) artKnob(c.off,+r.value); });
@@ -1462,7 +1467,7 @@ function renderControl(c, value, commit){
     valEl.style.cursor="pointer"; valEl.title="Double-tap: reset to "+fmt(c,home);
   }
   const minus=el("button",{type:"button"},"−"), plus=el("button",{type:"button"},"+");
-  minus.addEventListener("click",()=>set(+r.value-1,true)); plus.addEventListener("click",()=>set(+r.value+1,true));
+  minus.addEventListener("click",()=>set(+r.value-stp,true)); plus.addEventListener("click",()=>set(+r.value+stp,true));
   wrap.append(el("div",{class:"row"}, minus, r, plus));
   return wrap;
 }
@@ -1944,7 +1949,7 @@ function renderSettings(){
   const customSection=()=>{
     body.append(el("div",{class:"setsec"},el("span",{},"CUSTOM FIRMWARE")));
     body.append(renderControl({label:"NEW LIGHT (IZ 43, 19)",kind:"toggle",min:0,max:1}, cfw?1:0, v=>setFirmware(v)));
-    body.append(el("div",{class:"note"}, cfw ? "Added: BIG FUZZ in BST, POLY OCT in MOD, SHIMMER+ and DUAL SHIMMER in RVB (firmware version 2 or newer), PING PONG (version 3) and REVERSE (version 4) in DLY, AUTO SWELL and AUTO WAH in FX and POLY SYNTH in MOD (version 5), CLOUD in RVB and the drum machine in the looper (version 7), the LOOPER card on this page (version 8), KLON CENTAUR and RAT in BST and OCTA FUZZ in FX (version 9), MONO SYNTH in FX (version 10), PIANO SYNTH in MOD (version 16), NAM amps (version 18), global tempo, modulation synced to the tempo, tap tempo in the looper and the processor load (version 19), JERICHO and six NAM drives in BST (version 20), a choice of what the tempo controls (version 21), AMP and CAB as two separate blocks in the chain (version 25), DROP TUNE in FX (version 47), and a button that stores these settings in the pedal. With DUAL SHIMMER the reverb is always on and the REVERB switch only turns the shimmer on and off. POLY SYNTH: 50 on TONE, SWEEP, ATTACK and MOTION is the chosen SOUND as designed. PIANO SYNTH: every pick strikes a key; LEVEL is the volume of the whole effect, DECAY above 50 works like a sustain pedal, and MOTION is the tremolo of RHODES, the wah of CLAVINET and the detuning of GRAND. AUTO WAH: SPEED 0 follows your picking, above 70 it follows the tapped tempo."
+    body.append(el("div",{class:"note"}, cfw ? "Added: BIG FUZZ in BST, POLY OCT in MOD, SHIMMER+ and DUAL SHIMMER in RVB (firmware version 2 or newer), PING PONG (version 3) and REVERSE (version 4) in DLY, AUTO SWELL and AUTO WAH in FX and POLY SYNTH in MOD (version 5), CLOUD in RVB and the drum machine in the looper (version 7), the LOOPER card on this page (version 8), KLON CENTAUR and RAT in BST and OCTA FUZZ in FX (version 9), MONO SYNTH in FX (version 10), PIANO SYNTH in MOD (version 16), NAM amps (version 18), global tempo, modulation synced to the tempo, tap tempo in the looper and the processor load (version 19), JERICHO and six NAM drives in BST (version 20), a choice of what the tempo controls (version 21), AMP and CAB as two separate blocks in the chain (version 25), DROP TUNE in FX and a compressor behind the NOISE GATE (version 47), and a button that stores these settings in the pedal. With DUAL SHIMMER the reverb is always on and the REVERB switch only turns the shimmer on and off. POLY SYNTH: 50 on TONE, SWEEP, ATTACK and MOTION is the chosen SOUND as designed. PIANO SYNTH: every pick strikes a key; LEVEL is the volume of the whole effect, DECAY above 50 works like a sustain pedal, and MOTION is the tremolo of RHODES, the wah of CLAVINET and the detuning of GRAND. AUTO WAH: SPEED 0 follows your picking, above 70 it follows the tapped tempo."
       : "Leave this off with the original NUX firmware. Turn it on only if your pedal runs the custom firmware NEW LIGHT (IZ 43, 19)."));
   };
   if (!gset){

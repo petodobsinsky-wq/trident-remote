@@ -219,6 +219,7 @@ const PEDALS={
   "CLOUD":{a:"big",c:"#dfe9f3",k:"default",ink:"#3a5674",scene:"clouds"},
   "ROOM":{a:"mini",c:"#6a4a8a",k:"default",ink:"#f3ecff",scene:"lounge"},
   "HALL":{a:"compact",c:"#26306e",k:"boss",ink:"#e6e9ff",scene:"cathedral"},
+  "COMPRESSOR":{a:"util",c:"#8a5a1e",k:"default",ink:"#fff0d2",scene:"gauge"},
   "NOISE GATE":{a:"util",c:"#3a3f46",k:"default",ink:"#e6e9ee",scene:"castle"},
   "SEND RETURN":{a:"util",c:"#3a3f46",k:"default",ink:"#e6e9ee",scene:"highway"}
 };

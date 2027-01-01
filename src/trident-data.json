@@ -63,7 +63,7 @@
        "label": "BOOST",
        "kind": "toggle",
        "min": 0,
-       "max": 100,
+       "max": 1,
        "row": 21,
        "off": 43
       }
@@ -474,12 +474,14 @@
       },
       {
        "k": 3,
-       "label": "SWITCH",
-       "kind": "toggle",
-       "min": 0,
-       "max": 100,
+       "label": "ATTACK",
+       "kind": "select",
        "row": 27,
-       "off": 50
+       "off": 50,
+       "options": [
+        "FAST",
+        "SLOW"
+       ]
       },
       {
        "k": 4,
@@ -827,12 +829,14 @@
       },
       {
        "k": 3,
-       "label": "SWITCH",
-       "kind": "toggle",
-       "min": 0,
-       "max": 100,
+       "label": "DIRECTION",
+       "kind": "select",
        "row": 27,
-       "off": 61
+       "off": 61,
+       "options": [
+        "DOWN",
+        "UP"
+       ]
       }
      ]
     },
@@ -4850,7 +4854,7 @@
        "label": "HPF",
        "kind": "toggle",
        "min": 0,
-       "max": 100,
+       "max": 1,
        "row": 86,
        "off": 119
       }
@@ -5157,12 +5161,14 @@
       },
       {
        "k": 4,
-       "label": "SWITCH",
-       "kind": "toggle",
-       "min": 0,
-       "max": 100,
+       "label": "CHORUS / VIBRATO",
+       "kind": "select",
        "row": 84,
-       "off": 127
+       "off": 127,
+       "options": [
+        "VIBRATO",
+        "CHORUS"
+       ]
       }
      ]
     },
