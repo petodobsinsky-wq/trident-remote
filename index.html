@@ -3168,10 +3168,10 @@ let l5=null, l5Sig="", l5Tab=0, l5Sent=0;
 const v45=()=>!!(cfw && lp && lp.ver>=45), l5Ask=()=>tpSend(30,0,0);
 const l5Set=(a,b)=>{ l5Sent=Date.now(); tpSend(30,a,b); setTimeout(l5Ask,160); };
 function l5Reply(e){ if (e.length<34 || !v45()) return; const u=i=>e[i]<<14|e[i+1]<<7|e[i+2], f=e[18], o=l5;
-  l5={bass:e[1],key:e[2],blev:e[3],type:e[4],mono:e[5],long:e[6],end:e[7],notes:e[8],ret:e[9],mem:e[10],n:e[11],seq:[...Array(32).keys()].map(i=>e[12+Math.floor(i/7)]>>i%7&1),eng:e[17],sel:f&1,cur:f>>1&1,run:f>>2&1,arm:f>>3&1,mute:[f>>4&1,f>>5&1],step:e[19],has:[e[20]&1,e[20]>>1&1],ok:e[20]>>2&1,len:[u(21),e[4]===2&&e[20]&2?u(21):u(24)],max:u(27),ns:e.slice(30,34)};
+  l5={bass:e[1],key:e[2],blev:e[3],type:e[4],mono:e[5],long:e[6],end:e[7],notes:e[8],ret:e[9],mem:e[10],n:e[11],seq:[...Array(32).keys()].map(i=>e[12+Math.floor(i/7)]>>i%7&1),eng:e[17],sel:f&1,cur:f>>1&1,run:f>>2&1,arm:f>>3&1,mute:[f>>4&1,f>>5&1],step:e[19],has:[e[20]&1,e[20]>>1&1],ok:e[20]>>2&1,len:[u(21),e[4]===2&&e[20]&2?u(21):u(24)],max:u(27),ns:e.slice(30,34),cut:e.length>34?e[34]:0};
   if (!o) lpDrawn=""; if (o && Date.now()-l5Sent<120) return; lpPaint(); l5Paint(); }
 // everything the card shows that does not move with the music
-const l5State=()=>l5?[l5.bass,l5.key,l5.blev,l5.type,l5.mono,l5.long,l5.end,l5.notes,l5.ret,l5.mem,l5.n,l5.seq.slice(0,l5.n).join(""),l5.has.join(""),l5.ok,l5.ns.join(),lp.rec,lp.play].join("|"):"";
+const l5State=()=>l5?[l5.bass,l5.key,l5.blev,l5.type,l5.mono,l5.long,l5.end,l5.notes,l5.ret,l5.mem,l5.n,l5.seq.slice(0,l5.n).join(""),l5.has.join(""),l5.ok,l5.ns.join(),l5.cut,lp.rec,lp.play].join("|"):"";
 const l5Bar=()=>60/lp.bpm*lp.bars, l5Sec=s=>s>=10?Math.round(s)+" s":s.toFixed(1)+" s";
 const l5Full=()=>l5 ? l5.type===1 ? Math.max(1,l5.max-l5.len[1-l5.sel]) : l5.max : 3000; // what one recording can still take, in 1/100 s
 function l5Left(p){ const left=Math.max(0,l5Full()-p)/100; return left<1?"full":l5Sec(left)+" left · "+Math.floor(left/l5Bar())+" bars"; }
@@ -3213,6 +3213,7 @@ function l5Bass(box,sec){
   box.append(el("div",{class:"cl"},el("span",{},"KEY"),el("span",{class:"val"},L5_KEY[l5.key])),g, renderControl({label:"BASS LEVEL",min:0,max:100,def:70},l5.blev,v=>l5Set(15,v)),
     renderControl({label:"NOTES",kind:"select",options:["Full line","Root notes only"]},l5.notes&1,v=>l5Set(22,l5.notes&2|v)), renderControl({label:"SPEED",kind:"select",options:["Like the drums","Half, calmer under fast drums"]},l5.notes>>1,v=>l5Set(22,l5.notes&1|v<<1)),
     el("div",{class:"note"},"The bass plays its own line for every drum style"+(lp.style===9?", only METRO has none":"")+". A new key starts with the next bar, so the line never breaks in the middle."+(lp.on?"":" It plays with the drums switched off too.")));
+  if (v48()) box.append(renderControl({label:"LAST NOTE",kind:"select",options:["Long root note, with a cymbal","Cut at once"]},l5.cut,v=>l5Set(24,v)), el("div",{class:"note"},"How the music ends. It rings at the end of a SONG that stops, and when you press STOP around the first beat of a bar with DRUMS START set to With recording. STOP in the middle of a bar always cuts at once."));
   if (v48()){ sec("CHORDS"); box.append(el("div",{id:"chbox"})); }
   if (!l5.ok) box.append(el("div",{class:"note"},"The pedal is still loading the sounds of the bass…"));
 }
