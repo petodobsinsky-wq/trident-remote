@@ -47,6 +47,7 @@ It also works in Chrome or Edge on a PC or Mac.
 - **Lights in OPEN** (version 41): each switch chooses lights for the press and for the hold, and how they shine: lit, slow or fast blink, in tempo, or lit when the job is off.
 - **Wait for the second switch** (version 41, off by default): with 20, 30 or 40 ms the first switch of BOOST + C or MOD + FX does nothing on its own when the second one follows in time; only the switches of the chosen pairs react that much later.
 - **Tabs above the chain**: Looper, Levels, Exp pedal, Settings, Load file and Backup open right under the header, one at a time. The settings of the pedal are sorted into groups that show their current value.
+- **More for the looper switches** (version 44): BANK UP and BANK DOWN get a second job on hold (drums start, style, drum, sync, count-in or bank), sync and count-in can be assigned to any of the switches, and the pedal shows each change in a large window.
 - **Factory presets off** (version 43): SELECT on the main screen no longer switches to the factory presets, so they cannot be edited and saved over your own by mistake.
 - **Switches in the looper** (version 42, off by default): BANK UP, BANK DOWN, A, B, C and BOOST can start the drums now or with the recording, step through the styles or turn the drum on and off while the looper is open.
 - **Faster loop saving** (version 42): the pedal clears the memory in advance and writes to the other of two places, so saving mostly only writes, and the old loop stays valid until the new one is complete.

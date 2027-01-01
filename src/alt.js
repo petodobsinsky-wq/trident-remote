@@ -21,7 +21,7 @@ const alFromNam=n=>{ if (!n) return null; const r=Array(31).fill(0); r[0]=0xA1; 
 function alSplit(b){ const m=b.slice(), r=Array(31).fill(0); r[0]=0xA0; AL_ID.forEach((_,j)=>{ if (!alHas("def",j)||!al.oth[j]) return; const l=alBytes(b,j), o=al.oth[j], a=alHas("act",j); if (a) alPut(m,j,o,b[AL_TY[j]]&64); if (!alSame(j,l,o)) alEnc(j,a?l:o,r); }); return {main:m, rec:(r[0]&31)?r:null}; }
 const alAsk=()=>{ tpSend(18,63); trAsk(); }, alSnap=()=>alOk()?al.act:undefined;
 function alReply(d){ // d = the answer that nbReply already took apart
-  if (d.length<33 || !v39()) return; const o=al, n={def:d[26],act:d[27],mask:d[28],led:d[29],loop:d[30],diff:d[31],free:d[32],wait:d[33]||0,ls:d.length>=40?d.slice(34,40):null,fac:d.length>=41?d[40]:null,tun:d[11],pre:d[20],oth:o&&o.pre===d[20]?o.oth:[]};
+  if (d.length<33 || !v39()) return; const o=al, n={def:d[26],act:d[27],mask:d[28],led:d[29],loop:d[30],diff:d[31],free:d[32],wait:d[33]||0,ls:d.length>=43?[...d.slice(34,40),d[41],d[42]]:d.length>=40?d.slice(34,40):null,fac:d.length>=41?d[40]:null,tun:d[11],pre:d[20],oth:o&&o.pre===d[20]?o.oth:[]};
   if (o && Date.now()-alT<200) return; al=n;
   AL_ID.forEach((_,j)=>{ if (!alHas("def",j)) n.oth[j]=null; else if (!n.oth[j] || !o || o.act!==n.act || o.def!==n.def) tpSend(25,j); });
   if (!o){ if (blob) render(curSlot); return; }
@@ -89,11 +89,13 @@ function alSettings(sec){
   return out;
 }
 // ---------- one loop kept in the pedal ----------
-// switches that control the drums while the looper is open (NEW LIGHT 42): "15 00 4C 04 16 <4-9> <0-4>"
-const LS_SW=["BANK UP","BANK DOWN","A","B","C","BOOST"], LS_JOB=["As before","Drums start: now / rec","Next style","Previous style","Drum on / off"];
+// switches that control the looper's drums (NEW LIGHT 42; holds of BANK UP and DOWN, sync and count-in from 44): "15 00 4C 04 16 <4-9, hold 11-12> <job>"
+const LS_SW=["BANK UP","BANK DOWN","A","B","C","BOOST","BANK UP","BANK DOWN"], LS_ORD=[0,6,1,7,2,3,4,5], LS_JOB=["As before","Drums start: now / rec","Next style","Previous style","Drum on / off","Sync on / off","Count-in off / 1 / 2 bars","Bank up or down"];
 function lsPaint(){ const e=$("lsbox"); if (!e || !al || !al.ls) return; const g=al.ls.join(); if (e.dataset.g===g || e.contains(document.activeElement)) return; e.dataset.g=g;
-  e.replaceChildren(el("div",{class:"lsgrid"},...LS_SW.map((n,i)=>{ const s=el("select",{"aria-label":n}); LS_JOB.forEach((t,k)=>s.append(el("option",{value:k},t))); s.value=String(al.ls[i]); s.onchange=()=>{ al.ls[i]=+s.value; alT=Date.now(); e.dataset.g=al.ls.join(); tpSend(22,4+i,+s.value); s.blur(); setTimeout(alAsk,260); }; return el("label",{},el("b",{},n),s); })),
-    el("div",{class:"note"},"Works only while the looper is open, outside it the switches keep their usual jobs. Next style goes round: after METRO comes ROCK 1. A loop recorded with drums accepts only styles with the same meter, the others are skipped. On the pedal: GLOBAL → LOOPER SWITCHES.")); }
+  const v44=al.ls.length>6;
+  e.replaceChildren(el("div",{class:"lsgrid"},...LS_ORD.filter(i=>i<al.ls.length).map(i=>{ const h=i>5, n=LS_SW[i], s=el("select",{"aria-label":n+(h?" hold":"")}); LS_JOB.slice(0,h?8:v44?7:5).forEach((t,k)=>s.append(el("option",{value:k},h&&!k?"Nothing":t))); s.value=String(al.ls[i]);
+      s.onchange=()=>{ al.ls[i]=+s.value; alT=Date.now(); e.dataset.g=al.ls.join(); tpSend(22,h?5+i:4+i,+s.value); s.blur(); setTimeout(alAsk,260); }; return el("label",{},el("b",{},n,h?el("i",{},"hold"):""),s); })),
+    el("div",{class:"note"},"Works only while the looper is open, outside it the switches keep their usual jobs. Next style goes round: after METRO comes ROCK 1. A loop recorded with drums accepts only styles with the same meter, the others are skipped."+(v44?" The pedal shows the change in a large window for 2 seconds. A switch with a hold job does its press job when you release it. To change presets in the looper, turn SELECT on the pedal.":"")+" On the pedal: GLOBAL → LOOPER SWITCHES.")); }
 const lmAsk=(a=0)=>tpSend(26,a);
 function lmReply(d){ const o=lm39; lm39={st:d[1],res:d[2],has:d[3],len:d[4]<<7|d[5],cur:d[6]<<7|d[7],p:d[8],drum:d[9]};
   if (o && o.st && !lm39.st && lm39.res){ const r=lm39.res; toast(["","✓ Loop saved in the pedal","✓ Loop loaded, press PLAY","","✗ The loop was not saved, try again","✗ Stopped, the looper was used meanwhile","✗ Nothing to do"][r],r<4?"ok":"bad"); lpPoll(); }
