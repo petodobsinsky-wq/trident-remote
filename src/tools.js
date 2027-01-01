@@ -23,6 +23,7 @@ const SET_G=[
   ["tempo","Tap tempo",["TAP TEMPO"],()=>tpOk()?tp.mode?"Global, "+tp.bpm+" BPM":"Own for each preset":""],
   ["tails","Preset tails and reverb freeze",["PRESET TAILS","REVERB FREEZE"],()=>tpOk()&&tp.v30?"Tails "+onOff(tp.tails).toLowerCase():"Freeze "+onOff(gset[16]).toLowerCase()],
   ["knob","Knob view and para follow",["KNOBS ON THE PEDAL","PARA FOLLOW"],()=>tpOk()&&tp.v27?"Knob view "+onOff(tp.kv).toLowerCase():"Para follow "+onOff(gset[5]).toLowerCase()],
+  ["fac","Factory presets",["FACTORY PRESETS"],()=>al&&al.fac!==null?onOff(!al.fac):""],
   ["out","Output mode, EQ and IR split",["OUTPUTS","OUTPUT"],()=>["Studio direct","Amp front","Amp rear"][gset[0]]||""],
   ["exp","Pedal calibration (expression)",["EXPRESSION PEDAL CALIBRATION"],()=>gset[10]+" – "+gset[11]],
   ["usb","USB audio and MIDI",["USB AUDIO","MIDI"],()=>gset[13]?"MIDI channel "+gset[13]:"MIDI all channels"],
