@@ -4,6 +4,8 @@ An unofficial browser-based controller for the **NUX Trident (NME-5)** multi-eff
 
 **Open it here:** https://petodobsinsky-wq.github.io/trident-remote/
 
+**NEW LIGHT manual:** [English](https://petodobsinsky-wq.github.io/trident-remote/manual.html) · [Slovensky](https://petodobsinsky-wq.github.io/trident-remote/prirucka.html)
+
 ## How to use it on iPhone / iPad
 
 1. Connect the Trident with a Lightning to USB adapter (or a USB-C cable).
