@@ -184,6 +184,7 @@ const PEDALS={
   "AUTO SWELL":{a:"big",c:"#2c5a63",k:"default",ink:"#e6fbff",scene:"rewind"},
   "AUTO WAH":{a:"big",c:"#7a2f12",k:"default",ink:"#ffe9d2",scene:"funk"},
   "OCTA FUZZ":{a:"big",c:"#5b2a86",k:"default",ink:"#ffd76a",fx:"shadow",scene:"psyche"},
+  "DROP TUNE":{a:"big",c:"#223a2e",k:"cream",ink:"#f2e6c4",fx:"plain",scene:"slack"},
   "MONO SYNTH":{a:"big",c:"#1d2430",k:"chrome",ink:"#ffb454",fx:"plain",scene:"synth"},
   "PITCH BENDER":{a:"rocker",c:"#b3261e",ink:"#ffffff",scene:"rocket"},
   "HARMONY":{a:"compact",c:"#1f8a96",k:"boss",ink:"#ffffff",scene:"wires"},
@@ -468,6 +469,11 @@ function pedalScene(kind,x,y,w,h,rx){
       b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${g})"/>`;
       b+=`<g class="spin slow" style="transform-origin:${x+w*.58}px ${y+h*.6}px"><circle cx="${x+w*.58}" cy="${y+h*.6}" r="${h*.42}" fill="#111"/>${[.38,.33,.28,.23].map(r=>`<circle cx="${x+w*.58}" cy="${y+h*.6}" r="${h*r}" fill="none" stroke="#2c2c2c"/>`).join("")}<circle cx="${x+w*.58}" cy="${y+h*.6}" r="${h*.13}" fill="#c4281f"/><path d="M${x+w*.58} ${y+h*.6-h*.13} a${h*.13} ${h*.13} 0 0 1 ${h*.13} ${h*.13}" fill="#f5d76e"/><circle cx="${x+w*.58}" cy="${y+h*.6}" r="1.6" fill="#ddd"/></g>`;
       b+=`<path d="M${x+w*.95} ${y+h*.2} L${x+w*.88} ${y+h*.62} L${x+w*.78} ${y+h*.7}" stroke="url(#chrome)" stroke-width="2.4" fill="none"/><circle cx="${x+w*.95}" cy="${y+h*.2}" r="4" fill="url(#chromeR)"/>`;
+      break;
+    case "slack":                                      // struny sa povoľujú a klesajú
+      d+=sky(g,[[0,"#e9a04a"],[.45,"#8a3f3a"],[1,"#1a1026"]]);
+      b+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${g})"/>`+[0,1,2,3,4,5].map(i=>`<path d="M${x-2} ${y+h*(.1+i*.11)} Q${cx} ${y+h*(.16+i*.2)} ${x+w+2} ${y+h*(.1+i*.11)}" fill="none" stroke="#f6e7c0" stroke-opacity="${.9-i*.07}" stroke-width="${1+i*.35}"/>`).join("");
+      b+=`<g class="pulse"><path d="M${cx-5} ${y+h*.3} h10 v${h*.26} h9 L${cx} ${y+h*.84} L${cx-14} ${y+h*.56} h9Z" fill="#1a1026" stroke="#f6e7c0" stroke-width="1.6" stroke-linejoin="round"/></g>`;
       break;
     case "twinmoon":
       d+=sky(g,[[0,"#141c2a"],[.62,"#3a4a62"],[.62,"#1a2434"],[1,"#0a1018"]]);
